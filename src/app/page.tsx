@@ -84,19 +84,19 @@ export default function Home() {
            </Button>
         </div>
 
-        { (currentUser || !process.env.NEXT_PUBLIC_FIREBASE_API_KEY) && <TypingTest /> }
+        <TypingTest />
         
         { !loading && !currentUser && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && (
-          <div className="mt-8 p-6 border rounded-md bg-card shadow-lg">
-            <p className="text-xl font-semibold text-primary">Please log in to start typing & save scores!</p>
-            <p className="text-muted-foreground mt-2">
-              Create an account or sign in to save your progress and track your improvement on the leaderboard.
+          <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
+            <p className="text-md font-semibold text-primary">Want to save your scores and compete?</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Log in or sign up to track your progress on the leaderboard.
             </p>
-            <div className="mt-6 flex justify-center gap-4">
-               <Button asChild variant="default" size="lg" className="bg-primary hover:bg-primary/90">
+            <div className="mt-4 flex justify-center gap-3">
+               <Button asChild variant="default" size="md" className="bg-primary hover:bg-primary/90">
                   <Link href="/login">Login</Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="text-primary border-primary hover:bg-primary/10">
+                <Button asChild variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10">
                   <Link href="/signup">Sign Up</Link>
                 </Button>
             </div>
@@ -109,8 +109,6 @@ export default function Home() {
         )}
       </div>
     </main>
-    {/* Render ScoreboardDialog conditionally, controlled by isScoreboardOpen state */}
-    {/* It can be triggered from multiple places, so manage its open state here or pass props */}
     <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
     </>
   );
