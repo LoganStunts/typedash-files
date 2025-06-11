@@ -16,7 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import UserProfileAvatar from "@/components/UserProfileAvatar"; // New import
+import UserProfileAvatar from "@/components/UserProfileAvatar";
 
 function ThemeSwitcher() {
   const { theme, setTheme, effectiveTheme } = useTheme();
@@ -68,44 +68,46 @@ export default function Home() {
     <>
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       
-      <div className="w-full flex justify-end items-center p-3 sm:p-4 gap-1 sm:gap-2 absolute top-0 right-0">
-        <ThemeSwitcher />
-        {currentUser && isFirebaseConfigured && (
-            <Button 
-              onClick={() => setIsScoreboardOpen(true)} 
-              variant="ghost" 
-              size="sm"
-              className="text-muted-foreground hover:text-primary px-2 sm:px-3"
-              title="View Scoreboard"
-            >
-              <Trophy className="h-5 w-5" />
-            </Button>
-        )}
-        {!loading && currentUser && isFirebaseConfigured ? (
-          <div className="flex items-center gap-1 sm:gap-2">
-            <UserProfileAvatar currentUser={currentUser} />
+      <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
+        <div className="flex items-center gap-1 sm:gap-2">
+          {/* Profile Avatar always visible, links to profile page */}
+          { !loading && <UserProfileAvatar currentUser={currentUser} /> }
+        </div>
+        
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeSwitcher />
+          {currentUser && isFirebaseConfigured && (
+              <Button 
+                onClick={() => setIsScoreboardOpen(true)} 
+                variant="ghost" 
+                size="sm"
+                className="text-muted-foreground hover:text-primary px-2 sm:px-3"
+                title="View Scoreboard"
+              >
+                <Trophy className="h-5 w-5" />
+              </Button>
+          )}
+          {!loading && currentUser && isFirebaseConfigured ? (
             <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
               <LogOut className="h-4 w-4 md:mr-2" />
               <span className="hidden md:inline">Logout</span>
             </Button>
-          </div>
-        ) : !loading && !currentUser && isFirebaseConfigured ? (
-          <div className="flex gap-1 sm:gap-2">
-            <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
-              <Link href="/login">Login</Link>
-            </Button>
-            <Button asChild variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
-              <Link href="/signup">Sign Up</Link>
-            </Button>
-          </div>
-        ) : !loading && !isFirebaseConfigured && (
-           <div className="text-xs text-destructive/80 flex items-center gap-1 px-2 py-1 bg-destructive/10 rounded-md border border-destructive/20" title="Firebase is not configured. Authentication features are disabled. Please check environment variables.">
-             <AlertTriangle className="h-3 w-3"/> Auth Disabled
-           </div>
-        )}
+          ) : !loading && !currentUser && isFirebaseConfigured ? (
+            <div className="flex gap-1 sm:gap-2">
+              <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
+                <Link href="/login">Login</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
+                <Link href="/signup">Sign Up</Link>
+              </Button>
+            </div>
+          ) : null }
+          {/* If Firebase is not configured, the login/signup buttons won't show, which is fine. 
+              The profile page will handle explaining the limited functionality. */}
+        </div>
       </div>
       
-      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-16 sm:mt-20">
+      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24"> {/* Increased top margin slightly */}
         <header className="flex flex-col items-center">
           <h1 className="text-5xl sm:text-6xl font-bold font-headline text-primary drop-shadow-sm">
             TypeDash
@@ -121,7 +123,7 @@ export default function Home() {
             variant="outline"
             size="lg"
             className="text-primary border-primary hover:bg-primary/10"
-            disabled={!isFirebaseConfigured && !process.env.NEXT_PUBLIC_FIREBASE_API_KEY} 
+            // Button is available, but scoreboard might show error if Firebase is down.
           >
             <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
           </Button>
@@ -129,7 +131,7 @@ export default function Home() {
 
         <TypingTest />
         
-        { !loading && !currentUser && isFirebaseConfigured && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim() !== "" && (
+        { !loading && !currentUser && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Want to save your scores and compete?</p>
             <p className="text-sm text-muted-foreground mt-1">
