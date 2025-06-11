@@ -3,59 +3,55 @@ import type { SVGProps } from 'react';
 import React from 'react';
 
 const TypeDashLogoIcon = ({ className, ...props }: SVGProps<SVGSVGElement>) => {
-  // Using CSS variables for colors to respect theme changes if SVG is inlined
-  // or if styles are applied via CSS.
-  const primaryColor = 'hsl(var(--primary))';
-  const accentColor = 'hsl(var(--accent))';
+  const primaryColor = 'hsl(var(--primary))'; // Blue
+  const accentColor = 'hsl(var(--accent))';   // Orange
   const cardColor = 'hsl(var(--card))';
   const borderColor = 'hsl(var(--border))';
 
   return (
     <svg
-      viewBox="0 0 170 100" // Adjusted for a reasonable aspect ratio
+      viewBox="0 0 130 90" // Adjusted viewBox for better proportions
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-label="TypeDash Logo"
       {...props}
     >
-      {/* Orange D shape - simplified curve on the right, straight on the left */}
+      {/* Motion lines for T - simplified */}
+      <rect x="8" y="34" width="12" height="5" rx="2.5" fill={primaryColor} />
+      <rect x="23" y="34" width="12" height="5" rx="2.5" fill={primaryColor} />
+      
+      {/* T Shape */}
+      <rect x="38" y="15" width="50" height="18" rx="4" fill={primaryColor} /> {/* Top bar */}
+      <rect x="55" y="15" width="18" height="60" rx="4" fill={primaryColor} /> {/* Vertical stem */}
+
+      {/* D Shape - more rounded */}
+      {/* Using a path for D: M startX startY L startX endY Q controlX1 controlY1, endX1 endY1 Q controlX2 controlY2, endX2 endY2 Z */}
       <path
-        d="M80 5 C125 5 145 25 145 50 C145 75 125 95 80 95 L80 5 Z"
+        d="M 80 15 L 80 75 C 115 75 125 55 125 45 C 125 35 115 15 80 15 Z"
         fill={accentColor}
       />
       
-      {/* Blue T shape - simplified */}
-      {/* Dots/dashes for "speed" effect - as rounded rectangles */}
-      <rect x="25" y="22" width="12" height="7" rx="3.5" fill={primaryColor} />
-      <rect x="42" y="22" width="12" height="7" rx="3.5" fill={primaryColor} />
-      <rect x="33" y="10" width="7" height="12" rx="3.5" fill={primaryColor} />
-      
-      {/* T - Vertical Bar */}
-      <rect x="60" y="5" width="20" height="90" rx="6" fill={primaryColor} />
-      {/* T - Horizontal Bar */}
-      <rect x="30" y="5" width="70" height="20" rx="6" fill={primaryColor} />
-
-      {/* Keycap - simplified 2D representation */}
-      {/* Nudge keycap slightly to the right to better overlay on D */}
-      <g transform="translate(10, 0)"> 
+      {/* Keycap - overlapping D slightly, more centered on D's curve */}
+      <g>
         <rect
-          x="105" // Positioned over the D
-          y="32.5"  // Vertically centered on D
-          width="50"
-          height="35"
-          rx="7"
+          x="100" // Adjusted for better overlap
+          y="30"  // Vertically centered on D's height
+          width="28" // Made slightly smaller
+          height="30"
+          rx="5"
           fill={cardColor}
           stroke={borderColor}
           strokeWidth="1.5"
         />
         <text
-          x="130" // Centered horizontally on keycap
-          y="56"  // Adjusted for text baseline
+          x="114" // Centered horizontally on new keycap width
+          y="45"  // Centered vertically
           fontFamily="Inter, sans-serif"
-          fontSize="18"
+          fontSize="14" // Slightly smaller text
           fontWeight="bold"
-          fill={primaryColor}
+          fill={primaryColor} 
           textAnchor="middle"
+          dominantBaseline="middle"
         >
           T
         </text>

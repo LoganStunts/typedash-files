@@ -65,46 +65,56 @@ export default function Home() {
 
   return (
     <>
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 flex items-center gap-1 sm:gap-2">
-        <ThemeSwitcher />
-        {currentUser && (
-           <Button 
-              onClick={() => setIsScoreboardOpen(true)} 
-              variant="ghost" 
-              size="sm"
-              className="hidden sm:inline-flex text-muted-foreground hover:text-primary px-2 sm:px-3"
-              title="View Scoreboard"
-            >
-              <Trophy className="h-5 w-5" />
-           </Button>
-        )}
-        {!loading && currentUser ? (
-          <div className="flex items-center gap-1 sm:gap-2">
-            <span className="text-sm text-muted-foreground hidden sm:inline">
-              <UserCircle className="inline mr-1 h-4 w-4" />
-              {currentUser.email}
-            </span>
-             <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
-              <LogOut className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Logout</span>
-            </Button>
-          </div>
-        ) : !loading && (
-          <div className="flex gap-1 sm:gap-2">
-            <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
-              <Link href="/login">Login</Link>
-            </Button>
-            <Button asChild variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
-              <Link href="/signup">Sign Up</Link>
-            </Button>
-          </div>
-        )}
-      </div>
+    <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+      
+      {/* Top Navigation Bar */}
+      <div className="w-full fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex justify-between items-center bg-background/80 backdrop-blur-sm shadow-sm border-b border-border">
+        {/* Left: Logo */}
+        <div>
+          <TypeDashLogoIcon className="h-10 w-auto sm:h-12" />
+        </div>
 
-      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center">
+        {/* Right: Actions (Theme Switcher, Scoreboard, Auth) */}
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeSwitcher />
+          {currentUser && (
+             <Button 
+                onClick={() => setIsScoreboardOpen(true)} 
+                variant="ghost" 
+                size="sm"
+                className="text-muted-foreground hover:text-primary px-2 sm:px-3"
+                title="View Scoreboard"
+              >
+                <Trophy className="h-5 w-5" />
+             </Button>
+          )}
+          {!loading && currentUser ? (
+            <div className="flex items-center gap-1 sm:gap-2">
+              <span className="text-sm text-muted-foreground hidden md:flex items-center"> {/* Changed sm:inline to md:flex and added items-center */}
+                <UserCircle className="inline mr-1 h-4 w-4" />
+                {currentUser.email}
+              </span>
+               <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
+                <LogOut className="h-4 w-4 md:mr-2" /> {/* Changed sm:mr-2 to md:mr-2 */}
+                <span className="hidden md:inline">Logout</span> {/* Changed sm:inline to md:inline */}
+              </Button>
+            </div>
+          ) : !loading && (
+            <div className="flex gap-1 sm:gap-2">
+              <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
+                <Link href="/login">Login</Link>
+              </Button>
+              <Button asChild variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
+                <Link href="/signup">Sign Up</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {/* Main Content Area - Pushed down to account for fixed top bar */}
+      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-24 sm:mt-28"> {/* Increased top margin */}
         <header className="flex flex-col items-center">
-          <TypeDashLogoIcon className="h-24 w-auto mb-3 sm:h-28" />
           <h1 className="text-5xl sm:text-6xl font-bold font-headline text-primary drop-shadow-sm">
             TypeDash
           </h1>
