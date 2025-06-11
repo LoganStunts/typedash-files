@@ -1,7 +1,7 @@
 
 "use client";
 
-import type { User } from "firebase/auth";
+import type { User, UserCredential } from "firebase/auth";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 // Rename imported 'auth' to 'firebaseAuth' to avoid naming conflict
 import { auth as firebaseAuth } from "@/lib/firebase";
@@ -10,15 +10,20 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+  GoogleAuthProvider,
+  FacebookAuthProvider,
+  signInWithPopup,
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 
 interface AuthContextType {
   currentUser: User | null;
   loading: boolean;
-  login: (email: string, pass: string) => Promise<any>;
-  signup: (email: string, pass: string) => Promise<any>;
+  login: (email: string, pass: string) => Promise<UserCredential>;
+  signup: (email: string, pass: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
+  signInWithGoogle: () => Promise<UserCredential>;
+  signInWithFacebook: () => Promise<UserCredential>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,18 +45,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Only attempt to use Firebase Auth if it has been initialized
     if (firebaseAuth) {
       const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
         setCurrentUser(user);
         setLoading(false);
       });
-      return unsubscribe; // Cleanup subscription on unmount
+      return unsubscribe; 
     } else {
-      // Firebase is not initialized (e.g., API key missing)
       setCurrentUser(null);
       setLoading(false);
-      // This warning will appear in the browser console
       console.warn(
         "Firebase is not configured or API key is missing. Authentication features will be disabled. " +
         "Please ensure all NEXT_PUBLIC_FIREBASE_ environment variables are correctly set in your .env.local file."
@@ -80,16 +82,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return signOut(firebaseAuth);
   };
 
+  const signInWithGoogle = () => {
+    if (!firebaseAuth) {
+      return Promise.reject(new Error("Firebase not configured. Google Sign-In disabled."));
+    }
+    const provider = new GoogleAuthProvider();
+    return signInWithPopup(firebaseAuth, provider);
+  };
+
+  const signInWithFacebook = () => {
+    if (!firebaseAuth) {
+      return Promise.reject(new Error("Firebase not configured. Facebook Sign-In disabled."));
+    }
+    const provider = new FacebookAuthProvider();
+    return signInWithPopup(firebaseAuth, provider);
+  };
+
   const value = {
     currentUser,
     loading,
     login,
     signup,
     logout,
+    signInWithGoogle,
+    signInWithFacebook,
   };
 
-  // The loading screen will still show briefly even if Firebase isn't configured,
-  // which is fine as setLoading(false) is called in both paths of the useEffect.
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
