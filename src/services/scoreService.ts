@@ -32,7 +32,7 @@ export async function addScore(
 
   try {
     await addDoc(collection(db, SCORES_COLLECTION), {
-      ...scoreData,
+      ...scoreData, // This will now include challengeText
       userId,
       userEmail: userEmail || "Anonymous",
       timestamp: serverTimestamp(),
@@ -63,7 +63,15 @@ export async function getTopScores(count: number = 10): Promise<ScoreEntry[]> {
       const data = doc.data();
       return {
         id: doc.id,
-        ...data,
+        userId: data.userId || "",
+        userEmail: data.userEmail || "Anonymous",
+        wpm: data.wpm || 0,
+        accuracy: data.accuracy || 0,
+        uncorrectedErrors: data.uncorrectedErrors || 0,
+        correctedErrors: data.correctedErrors || 0,
+        timeTaken: data.timeTaken || "00:00",
+        challengeWordCount: data.challengeWordCount || 0,
+        challengeText: data.challengeText || "Challenge text not available.", // Ensure challengeText is fetched
         // Convert Firestore Timestamp to JavaScript Date object
         timestamp: (data.timestamp as Timestamp)?.toDate ? (data.timestamp as Timestamp).toDate() : new Date(),
       } as ScoreEntry;
@@ -75,3 +83,4 @@ export async function getTopScores(count: number = 10): Promise<ScoreEntry[]> {
     return [];
   }
 }
+

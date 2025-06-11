@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { addScore } from "@/services/scoreService";
 import type { NewScoreData } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
+import { db } from "@/lib/firebase"; // Ensure db is imported if used directly, or rely on service
 
 
 interface CharStatus {
@@ -94,7 +95,6 @@ export default function TypingTest() {
   const loadNewTest = useCallback(async () => {
     setIsLoadingText(true);
     resetCommonStates();
-    // Set renderedChars to an empty array or a loading state immediately
     setRenderedChars(LOADING_TEXT_PLACEHOLDER.split("").map(char => ({ char, status: 'upcoming' })));
     setCurrentTextToType(LOADING_TEXT_PLACEHOLDER); 
     setChallengeWordCount(0);
@@ -195,9 +195,9 @@ export default function TypingTest() {
     }
 
     if (testStarted && newValue.length === 0) {
-        resetCommonStates(); // Resets timer, wpm, accuracy, etc.
-        setRenderedChars(prepareRenderedChars(currentTextToType, "")); // Reset visual state
-        return; // Exit early to prevent further processing on empty input
+        resetCommonStates(); 
+        setRenderedChars(prepareRenderedChars(currentTextToType, "")); 
+        return; 
     }
 
 
@@ -233,7 +233,6 @@ export default function TypingTest() {
         }
       }
 
-      // Save score if user is logged in
       if (currentUser && db) {
         const scoreData: NewScoreData = {
           wpm: finalWpm > 0 ? finalWpm : 0,
@@ -242,11 +241,11 @@ export default function TypingTest() {
           correctedErrors: correctedErrorCount,
           timeTaken: timerDisplay,
           challengeWordCount: challengeWordCount,
+          challengeText: currentTextToType, // Add challenge text here
         };
         try {
           await addScore(scoreData, currentUser.uid, currentUser.email);
         } catch (error) {
-          // Toast for error is handled in addScore
           console.error("Failed to save score from TypingTest:", error);
         }
       }
@@ -399,3 +398,4 @@ export default function TypingTest() {
     </>
   );
 }
+
