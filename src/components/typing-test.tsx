@@ -5,7 +5,14 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useToast } from "@/hooks/use-toast";
@@ -13,7 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { addScore } from "@/services/scoreService";
 import type { NewScoreData } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
-import { db } from "@/lib/firebase"; // Ensure db is imported if used directly, or rely on service
+import { db } from "@/lib/firebase"; 
 
 
 interface CharStatus {
@@ -34,11 +41,12 @@ export default function TypingTest() {
   const [accuracy, setAccuracy] = useState<number>(100);
   const [renderedChars, setRenderedChars] = useState<CharStatus[]>([]);
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
-  const [errorCount, setErrorCount] = useState<number>(0); // Uncorrected errors at the end
-  const [correctedErrorCount, setCorrectedErrorCount] = useState<number>(0); // Errors corrected with backspace
+  const [errorCount, setErrorCount] = useState<number>(0); 
+  const [correctedErrorCount, setCorrectedErrorCount] = useState<number>(0); 
   const [timerDisplay, setTimerDisplay] = useState<string>("00:00");
   const [challengeWordCount, setChallengeWordCount] = useState<number>(0);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -92,7 +100,8 @@ export default function TypingTest() {
   }, [currentTextToType]);
 
 
-  const loadNewTest = useCallback(async () => {
+  const loadNewTest = useCallback(async (languageToLoad?: string) => {
+    const lang = languageToLoad || selectedLanguage;
     setIsLoadingText(true);
     resetCommonStates();
     setRenderedChars(LOADING_TEXT_PLACEHOLDER.split("").map(char => ({ char, status: 'upcoming' })));
@@ -100,7 +109,7 @@ export default function TypingTest() {
     setChallengeWordCount(0);
 
     try {
-      const result = await generateTypingText({});
+      const result = await generateTypingText({ language: lang });
       const newText = result.text;
       if (!newText || newText.trim() === "") {
         throw new Error("Received empty text from AI.");
@@ -125,12 +134,11 @@ export default function TypingTest() {
          inputRef.current.focus();
       }
     }
-  }, [toast]);
+  }, [toast, selectedLanguage]);
 
   useEffect(() => {
     loadNewTest();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); 
+  }, [loadNewTest]); // loadNewTest is memoized and will call with selectedLanguage
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout | undefined;
@@ -168,8 +176,6 @@ export default function TypingTest() {
           setAccuracy(100);
         }
       }, 1000); 
-    } else if (!testStarted && !testFinished) {
-       // setTimerDisplay("00:00"); // Handled by resetCommonStates
     }
     
     return () => clearInterval(intervalId);
@@ -187,7 +193,7 @@ export default function TypingTest() {
       setStartTime(Date.now());
     }
     
-    if (testStarted && newValue.length < userInput.length) { // Backspace occurred
+    if (testStarted && newValue.length < userInput.length) { 
       const deletedCharIndex = newValue.length; 
       if (userInput[deletedCharIndex] !== currentTextToType[deletedCharIndex]) {
         setCorrectedErrorCount((prev) => prev + 1);
@@ -241,7 +247,7 @@ export default function TypingTest() {
           correctedErrors: correctedErrorCount,
           timeTaken: timerDisplay,
           challengeWordCount: challengeWordCount,
-          challengeText: currentTextToType, // Add challenge text here
+          challengeText: currentTextToType, 
         };
         try {
           await addScore(scoreData, currentUser.uid, currentUser.email);
@@ -251,12 +257,32 @@ export default function TypingTest() {
       }
     }
   };
+
+  const handleLanguageChange = (newLanguage: string) => {
+    setSelectedLanguage(newLanguage);
+    loadNewTest(newLanguage); // Pass the new language directly to loadNewTest
+  };
   
   return (
     <>
     <Card className="w-full shadow-xl">
       <CardHeader>
-        <CardTitle className="text-center text-3xl font-headline text-primary">Typing Challenge</CardTitle>
+        <div className="flex justify-between items-center">
+            <CardTitle className="text-center text-3xl font-headline text-primary">Typing Challenge</CardTitle>
+            <div className="w-40"> {/* Container for Select */}
+              <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
+                <SelectTrigger className="w-full" aria-label="Select language">
+                  <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <SelectValue placeholder="Language" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="en">English</SelectItem>
+                  <SelectItem value="es">Español</SelectItem>
+                  {/* Add more languages here if needed */}
+                </SelectContent>
+              </Select>
+            </div>
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
@@ -379,7 +405,7 @@ export default function TypingTest() {
             {testFinished ? "Try Same Again" : "Reset Test"}
           </Button>
           <Button 
-            onClick={loadNewTest} 
+            onClick={() => loadNewTest()} 
             variant="outline" 
             size="lg" 
             className="text-primary border-primary hover:bg-primary/10 flex-grow sm:flex-grow-0" 
@@ -398,4 +424,3 @@ export default function TypingTest() {
     </>
   );
 }
-
