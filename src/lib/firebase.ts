@@ -1,11 +1,13 @@
 
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
+import { getFirestore, type Firestore } from "firebase/firestore";
 
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
+let db: Firestore | null = null;
 
 // Only initialize Firebase if the API key is provided
 if (apiKey && apiKey.trim() !== "") {
@@ -24,6 +26,7 @@ if (apiKey && apiKey.trim() !== "") {
     app = getApp();
   }
   auth = getAuth(app);
+  db = getFirestore(app); // Initialize Firestore
 } else {
   // Log a warning for the developer if Firebase is not configured.
   // This will be visible in the server console during build/dev and potentially in the browser console if this module is bundled for client.
@@ -35,4 +38,5 @@ if (apiKey && apiKey.trim() !== "") {
   }
 }
 
-export { app, auth };
+export { app, auth, db };
+

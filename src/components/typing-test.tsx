@@ -5,10 +5,15 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/context/AuthContext";
+import { addScore } from "@/services/scoreService";
+import type { NewScoreData } from "@/types";
+import ScoreboardDialog from "./ScoreboardDialog";
+
 
 interface CharStatus {
   char: string;
@@ -32,9 +37,11 @@ export default function TypingTest() {
   const [correctedErrorCount, setCorrectedErrorCount] = useState<number>(0); // Errors corrected with backspace
   const [timerDisplay, setTimerDisplay] = useState<string>("00:00");
   const [challengeWordCount, setChallengeWordCount] = useState<number>(0);
+  const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const { currentUser } = useAuth();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
 
@@ -53,14 +60,14 @@ export default function TypingTest() {
       }
       return { char, status };
     });
-    if (currentInput.length === 0 && chars.length > 0 && !isErrorPlaceholder) {
-      // This ensures the first char is marked 'current' if input is empty
-      // and it's not an error/loading placeholder
+    if (currentInput.length === 0 && chars.length > 0 && !isErrorPlaceholder && chars[0].status !== 'current') {
+       chars[0].status = 'current';
     } else if (chars.length === 0 && text.length > 0) {
         return text.split("").map(char => ({char, status: 'upcoming'}));
     }
     return chars;
   };
+  
 
   const resetCommonStates = () => {
     setUserInput("");
@@ -78,6 +85,7 @@ export default function TypingTest() {
     resetCommonStates();
     setRenderedChars(prepareRenderedChars(currentTextToType, ""));
     if (inputRef.current) {
+      inputRef.current.disabled = false;
       inputRef.current.focus();
     }
   }, [currentTextToType]);
@@ -86,8 +94,9 @@ export default function TypingTest() {
   const loadNewTest = useCallback(async () => {
     setIsLoadingText(true);
     resetCommonStates();
+    // Set renderedChars to an empty array or a loading state immediately
     setRenderedChars(LOADING_TEXT_PLACEHOLDER.split("").map(char => ({ char, status: 'upcoming' })));
-    setCurrentTextToType(LOADING_TEXT_PLACEHOLDER); // Show loading text
+    setCurrentTextToType(LOADING_TEXT_PLACEHOLDER); 
     setChallengeWordCount(0);
 
     try {
@@ -124,54 +133,51 @@ export default function TypingTest() {
   }, []); 
 
   useEffect(() => {
-    if (!testStarted || testFinished || isLoadingText || !currentTextToType || isErrorPlaceholder || !startTime) {
-        if(!testStarted && !testFinished) { 
-          // setTimerDisplay("00:00"); // Handled by resetCommonStates
+    let intervalId: NodeJS.Timeout | undefined;
+
+    if (testStarted && !testFinished && startTime && !isLoadingText && !isErrorPlaceholder) {
+      intervalId = setInterval(() => {
+        const currentTime = Date.now();
+        const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
+        
+        const minutes = Math.floor(elapsedTimeInSeconds / 60);
+        const seconds = Math.floor(elapsedTimeInSeconds % 60);
+        setTimerDisplay(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
+
+        let currentUncorrectedErrors = 0;
+        for (let i = 0; i < userInput.length; i++) {
+          if (currentTextToType && userInput[i] !== currentTextToType[i]) {
+            currentUncorrectedErrors++;
+          }
         }
-        return;
+        
+        const correctChars = userInput.length - currentUncorrectedErrors;
+        const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
+        
+        if (elapsedTimeInMinutes > 0) {
+          const currentWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
+          setWpm(currentWpm > 0 ? currentWpm : 0);
+        } else {
+          setWpm(0);
+        }
+
+        if (userInput.length > 0) {
+          const currentAccuracy = Math.round((correctChars / userInput.length) * 100);
+          setAccuracy(currentAccuracy);
+        } else {
+          setAccuracy(100);
+        }
+      }, 1000); 
+    } else if (!testStarted && !testFinished) {
+       // setTimerDisplay("00:00"); // Handled by resetCommonStates
     }
-
-    const intervalId = setInterval(() => {
-      const currentTime = Date.now();
-      const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
-      
-      const minutes = Math.floor(elapsedTimeInSeconds / 60);
-      const seconds = Math.floor(elapsedTimeInSeconds % 60);
-      setTimerDisplay(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
-
-      let currentUncorrectedErrors = 0;
-      for (let i = 0; i < userInput.length; i++) {
-        if (userInput[i] !== currentTextToType[i]) {
-          currentUncorrectedErrors++;
-        }
-      }
-      // setErrorCount is for final uncorrected errors. Live error count for accuracy calc:
-      // setErrorCount(currentUncorrectedErrors); 
-      
-      const correctChars = userInput.length - currentUncorrectedErrors;
-      const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
-      
-      if (elapsedTimeInMinutes > 0) {
-        const currentWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
-        setWpm(currentWpm > 0 ? currentWpm : 0);
-      } else {
-        setWpm(0);
-      }
-
-      if (userInput.length > 0) {
-        const currentAccuracy = Math.round((correctChars / userInput.length) * 100);
-        setAccuracy(currentAccuracy);
-      } else {
-        setAccuracy(100);
-      }
-    }, 1000); 
-
+    
     return () => clearInterval(intervalId);
 
   }, [testStarted, testFinished, startTime, userInput, isLoadingText, currentTextToType, isErrorPlaceholder]);
 
 
-  const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (testFinished || isLoadingText || isErrorPlaceholder) return;
 
     const newValue = event.target.value;
@@ -182,34 +188,33 @@ export default function TypingTest() {
     }
     
     if (testStarted && newValue.length < userInput.length) { // Backspace occurred
-      const deletedCharIndex = newValue.length; // Index of the char that was just deleted from the *previous* userInput
+      const deletedCharIndex = newValue.length; 
       if (userInput[deletedCharIndex] !== currentTextToType[deletedCharIndex]) {
-        // The character that was deleted was incorrect
         setCorrectedErrorCount((prev) => prev + 1);
       }
     }
 
     if (testStarted && newValue.length === 0) {
-        setTestStarted(false);
-        setStartTime(null);
-        setWpm(0); 
-        setAccuracy(100);
-        // setErrorCount(0); // Don't reset errorCount here, only final uncorrected errors.
-        // setCorrectedErrorCount(0); // Don't reset correctedErrorCount here if it's attempt-based. Reset in resetCurrentAttempt/loadNewTest
-        setTimerDisplay("00:00"); 
+        resetCommonStates(); // Resets timer, wpm, accuracy, etc.
+        setRenderedChars(prepareRenderedChars(currentTextToType, "")); // Reset visual state
+        return; // Exit early to prevent further processing on empty input
     }
+
 
     setUserInput(newValue);
     setRenderedChars(prepareRenderedChars(currentTextToType, newValue));
 
     if (newValue.length === currentTextToType.length && !isErrorPlaceholder) {
       setTestFinished(true);
+      const finalTime = Date.now();
+      let finalWpm = 0;
+      let finalAccuracy = 100;
+      let finalUncorrectedErrors = 0;
+
       if (startTime) {
-        const currentTime = Date.now();
-        const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
+        const elapsedTimeInSeconds = (finalTime - startTime) / 1000;
         const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
         
-        let finalUncorrectedErrors = 0;
         for (let i = 0; i < newValue.length; i++) {
           if (newValue[i] !== currentTextToType[i]) {
             finalUncorrectedErrors++;
@@ -219,18 +224,37 @@ export default function TypingTest() {
 
         const correctChars = newValue.length - finalUncorrectedErrors;
         if (elapsedTimeInMinutes > 0) {
-          const finalWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
+          finalWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
           setWpm(finalWpm > 0 ? finalWpm : 0);
         }
         if (newValue.length > 0) {
-          const finalAccuracy = Math.round((correctChars / newValue.length) * 100);
+          finalAccuracy = Math.round((correctChars / newValue.length) * 100);
           setAccuracy(finalAccuracy);
+        }
+      }
+
+      // Save score if user is logged in
+      if (currentUser && db) {
+        const scoreData: NewScoreData = {
+          wpm: finalWpm > 0 ? finalWpm : 0,
+          accuracy: finalAccuracy,
+          uncorrectedErrors: finalUncorrectedErrors,
+          correctedErrors: correctedErrorCount,
+          timeTaken: timerDisplay,
+          challengeWordCount: challengeWordCount,
+        };
+        try {
+          await addScore(scoreData, currentUser.uid, currentUser.email);
+        } catch (error) {
+          // Toast for error is handled in addScore
+          console.error("Failed to save score from TypingTest:", error);
         }
       }
     }
   };
   
   return (
+    <>
     <Card className="w-full shadow-xl">
       <CardHeader>
         <CardTitle className="text-center text-3xl font-headline text-primary">Typing Challenge</CardTitle>
@@ -298,7 +322,7 @@ export default function TypingTest() {
                   </span>
                 ))
               ) : (
-                <span className="text-muted-foreground">No text loaded.</span> 
+                <span className="text-muted-foreground">No text loaded. Check console for errors.</span> 
               )}
             </div>
             <Input
@@ -327,9 +351,19 @@ export default function TypingTest() {
                 <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
                 <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
                 <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
+                <div><span className="font-semibold">Words:</span> <span className="text-muted-foreground float-right">{challengeWordCount}</span></div>
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
-                <div className="sm:col-span-2"><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
+                <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
+              {currentUser && (
+                 <Button 
+                    onClick={() => setIsScoreboardOpen(true)} 
+                    variant="link" 
+                    className="mt-3 text-primary"
+                  >
+                    <Trophy className="mr-2 h-4 w-4" /> View Scoreboard
+                  </Button>
+              )}
             </CardContent>
           </Card>
         )}
@@ -340,10 +374,10 @@ export default function TypingTest() {
             variant="default" 
             size="lg" 
             className="bg-primary hover:bg-primary/90 flex-grow sm:flex-grow-0" 
-            disabled={isLoadingText && !isErrorPlaceholder}
+            disabled={isLoadingText && !isErrorPlaceholder && !testFinished}
           >
             {(isLoadingText && currentTextToType === LOADING_TEXT_PLACEHOLDER && !isErrorPlaceholder) ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />} 
-            Reset Test
+            {testFinished ? "Try Same Again" : "Reset Test"}
           </Button>
           <Button 
             onClick={loadNewTest} 
@@ -352,8 +386,8 @@ export default function TypingTest() {
             className="text-primary border-primary hover:bg-primary/10 flex-grow sm:flex-grow-0" 
             disabled={isLoadingText}
           >
-            {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <SkipForward className="mr-2 h-5 w-5" />}
-            Skip to Next
+            {isLoadingText && currentTextToType !== ERROR_TEXT_PLACEHOLDER ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <SkipForward className="mr-2 h-5 w-5" />}
+            {testFinished ? "Next Challenge" : "Skip to Next"}
           </Button>
         </div>
          <p className="text-xs text-muted-foreground text-center pt-2 sm:pt-4">
@@ -361,6 +395,7 @@ export default function TypingTest() {
           </p>
       </CardContent>
     </Card>
+    {currentUser && <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />}
+    </>
   );
 }
-

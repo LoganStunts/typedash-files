@@ -1,16 +1,19 @@
 
 "use client";
 
+import { useState } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, UserCircle } from "lucide-react";
+import { LogOut, UserCircle, Trophy } from "lucide-react";
+import ScoreboardDialog from "@/components/ScoreboardDialog";
 
 export default function Home() {
   const { currentUser, logout, loading } = useAuth();
   const router = useRouter();
+  const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -23,8 +26,20 @@ export default function Home() {
   };
 
   return (
+    <>
     <main className="flex min-h-screen flex-col items-center justify-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-10 flex items-center gap-2 sm:gap-4">
+        {currentUser && (
+           <Button 
+              onClick={() => setIsScoreboardOpen(true)} 
+              variant="ghost" 
+              size="sm"
+              className="hidden sm:inline-flex text-muted-foreground hover:text-primary"
+              title="View Scoreboard"
+            >
+              <Trophy className="h-5 w-5" />
+           </Button>
+        )}
         {!loading && currentUser ? (
           <div className="flex items-center gap-2 sm:gap-4">
             <span className="text-sm text-muted-foreground hidden sm:inline">
@@ -57,12 +72,25 @@ export default function Home() {
             Sharpen Your Keystrokes, Master Your Speed.
           </p>
         </header>
+
+        <div className="my-4">
+           <Button 
+              onClick={() => setIsScoreboardOpen(true)} 
+              variant="outline"
+              size="lg"
+              className="text-primary border-primary hover:bg-primary/10"
+            >
+              <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
+           </Button>
+        </div>
+
         { (currentUser || !process.env.NEXT_PUBLIC_FIREBASE_API_KEY) && <TypingTest /> }
+        
         { !loading && !currentUser && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && (
           <div className="mt-8 p-6 border rounded-md bg-card shadow-lg">
-            <p className="text-xl font-semibold text-primary">Please log in to start typing!</p>
+            <p className="text-xl font-semibold text-primary">Please log in to start typing & save scores!</p>
             <p className="text-muted-foreground mt-2">
-              Create an account or sign in to save your progress and track your improvement.
+              Create an account or sign in to save your progress and track your improvement on the leaderboard.
             </p>
             <div className="mt-6 flex justify-center gap-4">
                <Button asChild variant="default" size="lg" className="bg-primary hover:bg-primary/90">
@@ -81,5 +109,9 @@ export default function Home() {
         )}
       </div>
     </main>
+    {/* Render ScoreboardDialog conditionally, controlled by isScoreboardOpen state */}
+    {/* It can be triggered from multiple places, so manage its open state here or pass props */}
+    <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
+    </>
   );
 }
