@@ -269,7 +269,7 @@ export default function TypingTest() {
       <CardHeader>
         <div className="flex justify-between items-center">
             <CardTitle className="text-center text-3xl font-headline text-primary">Typing Challenge</CardTitle>
-            <div className="w-40"> {/* Container for Select */}
+            <div className="w-48"> {/* Adjusted width for longer language names */}
               <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
                 <SelectTrigger className="w-full" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -278,6 +278,10 @@ export default function TypingTest() {
                 <SelectContent>
                   <SelectItem value="en">English</SelectItem>
                   <SelectItem value="es">Español</SelectItem>
+                  <SelectItem value="fr">Français</SelectItem>
+                  <SelectItem value="it">Italiano</SelectItem>
+                  <SelectItem value="de">Deutsch</SelectItem>
+                  <SelectItem value="pt">Português</SelectItem>
                   {/* Add more languages here if needed */}
                 </SelectContent>
               </Select>
@@ -424,3 +428,4 @@ export default function TypingTest() {
     </>
   );
 }
+

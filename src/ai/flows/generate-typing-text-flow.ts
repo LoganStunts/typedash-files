@@ -13,7 +13,7 @@ import {z} from 'genkit';
 
 // Input schema
 const GenerateTypingTextInputSchema = z.object({
-  language: z.string().optional().describe('The language for the typing text (e.g., "en", "es"). Defaults to English if not provided.'),
+  language: z.string().optional().describe('The language for the typing text (e.g., "en", "es", "fr", "it", "de", "pt"). Defaults to English if not provided.'),
 });
 export type GenerateTypingTextInput = z.infer<typeof GenerateTypingTextInputSchema>;
 
@@ -40,8 +40,14 @@ It should include varied punctuation such as commas, periods, and potentially se
 Do not use any markdown or special formatting (like bolding, italics, or lists).
 You must return the generated text in the 'text' field of your JSON output.
 
-Generate the text in the language specified by the 'language' input. If 'language' is 'es', generate text in Spanish. If 'language' is 'en' or not provided, generate text in English.
-For Spanish text, ensure appropriate accents and characters (e.g., ñ, á, é, í, ó, ú, ¿, ¡) are used correctly.
+Generate the text in the language specified by the 'language' input. If 'language' is not provided or is 'en', generate text in English.
+Ensure you use appropriate accents, special characters, and punctuation for the requested language. Examples:
+- For Spanish (es): ñ, á, é, í, ó, ú, ¿, ¡
+- For French (fr): ç, é, à, è, ù, â, ê, î, ô, û, ë, ï, ü, œ
+- For German (de): ä, ö, ü, ß
+- For Italian (it): à, è, é, ì, ò, ó, ù
+- For Portuguese (pt): ç, á, â, ã, à, é, ê, í, ó, ô, õ, ú
+
 Language: {{{language}}}
 `,
 });
@@ -62,3 +68,4 @@ const generateTypingTextFlow = ai.defineFlow(
     return output;
   }
 );
+
