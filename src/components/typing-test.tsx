@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Target, Zap } from "lucide-react";
+import { RefreshCcw, SkipForward } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TEXT_TO_TYPE = "The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs. How vexingly quick daft zebras jump! It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.";
@@ -33,6 +33,8 @@ export default function TypingTest() {
     setTestFinished(false);
     setWpm(0);
     setAccuracy(100);
+    const initialChars = TEXT_TO_TYPE.split("").map(char => ({ char, status: 'upcoming' as const }));
+    setRenderedChars(initialChars);
     if (inputRef.current) {
       inputRef.current.focus();
     }
@@ -111,7 +113,6 @@ export default function TypingTest() {
 
     if (value.length === TEXT_TO_TYPE.length) {
       setTestFinished(true);
-      // Final calculation is handled by useEffect interval or one last call
       if (startTime) {
         const currentTime = Date.now();
         const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
@@ -156,10 +157,10 @@ export default function TypingTest() {
           <>
             <div
               className="text-2xl leading-relaxed p-4 border rounded-md bg-input font-mono select-none"
-              onClick={() => inputRef.current?.focus()} // Allow clicking text area to focus input
+              onClick={() => inputRef.current?.focus()}
               role="textbox"
               aria-readonly="true"
-              tabIndex={-1} // Not focusable itself, but clickable
+              tabIndex={-1}
             >
               {renderedChars.map(({ char, status }, index) => (
                 <span
@@ -205,9 +206,12 @@ export default function TypingTest() {
           </Card>
         )}
 
-        <div className="text-center">
+        <div className="flex justify-center gap-4">
           <Button onClick={resetTest} variant="default" size="lg" className="bg-primary hover:bg-primary/90">
             <RefreshCcw className="mr-2 h-5 w-5" /> Reset Test
+          </Button>
+          <Button onClick={resetTest} variant="outline" size="lg" className="text-primary border-primary hover:bg-primary/10">
+            <SkipForward className="mr-2 h-5 w-5" /> Skip to Next
           </Button>
         </div>
          <p className="text-xs text-muted-foreground text-center pt-4">
