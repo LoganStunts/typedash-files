@@ -116,8 +116,6 @@ export default function Home() {
           </p>
         </header>
 
-        {/* Removed the main scoreboard button from here */}
-
         <TypingTest />
         
         { !loading && !currentUser && isFirebaseConfigured && (
@@ -148,14 +146,14 @@ export default function Home() {
             </div>
           </div>
         )}
+        {/* The following block was removed as AuthProvider handles the initial loading screen
           {loading && !currentUser && (
           <div className="mt-8 p-6">
           </div>
-        )}
+        )} */}
       </div>
     </main>
     <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
     </>
   );
 }
-

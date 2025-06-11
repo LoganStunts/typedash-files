@@ -16,6 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
 import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card"; // Import Card and CardContent
 
 interface ScoreDetailsDialogProps {
   isOpen: boolean;
@@ -85,17 +86,3 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: Scor
     </Dialog>
   );
 }
-
-// Minimal Card and CardContent for local use if not globally available or to avoid circular deps.
-// These should ideally come from your UI library.
-const Card: React.FC<{ className?: string, children: React.ReactNode }> = ({ className, children }) => (
-  <div className={`rounded-lg border bg-card text-card-foreground shadow-sm ${className}`}>
-    {children}
-  </div>
-);
-
-const CardContent: React.FC<{ className?: string, children: React.ReactNode }> = ({ className, children }) => (
-  <div className={`p-6 pt-0 ${className}`}>
-    {children}
-  </div>
-);

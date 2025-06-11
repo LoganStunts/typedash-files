@@ -2,9 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: var(--font-body), Arial, Helvetica, sans-serif;
-}
+/* 
+  The font-family rule for body was removed from here because 
+  it's already handled by the `font-body` Tailwind class 
+  applied in src/app/layout.tsx, which uses the 'Inter' font 
+  defined in tailwind.config.ts. This avoids redundancy.
+*/
 
 @layer base {
   :root {

@@ -71,9 +71,11 @@ export default function TypingTest() {
     });
     if (currentInput.length === 0 && chars.length > 0 && !isErrorPlaceholder && chars[0].status !== 'current') {
        chars[0].status = 'current';
-    } else if (chars.length === 0 && text.length > 0) {
-        return text.split("").map(char => ({char, status: 'upcoming'}));
     }
+    // The following condition was removed as it seemed redundant:
+    // else if (chars.length === 0 && text.length > 0) {
+    //     return text.split("").map(char => ({char, status: 'upcoming'}));
+    // }
     return chars;
   };
   
@@ -138,7 +140,7 @@ export default function TypingTest() {
 
   useEffect(() => {
     loadNewTest();
-  }, [loadNewTest]); // loadNewTest is memoized and will call with selectedLanguage
+  }, [loadNewTest]); 
 
   useEffect(() => {
     let intervalId: NodeJS.Timeout | undefined;
@@ -260,7 +262,7 @@ export default function TypingTest() {
 
   const handleLanguageChange = (newLanguage: string) => {
     setSelectedLanguage(newLanguage);
-    loadNewTest(newLanguage); // Pass the new language directly to loadNewTest
+    loadNewTest(newLanguage);
   };
   
   return (
@@ -269,7 +271,7 @@ export default function TypingTest() {
       <CardHeader>
         <div className="flex justify-between items-center">
             <CardTitle className="text-center text-3xl font-headline text-primary">Typing Challenge</CardTitle>
-            <div className="w-48"> {/* Adjusted width for longer language names */}
+            <div className="w-48"> 
               <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
                 <SelectTrigger className="w-full" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -282,7 +284,6 @@ export default function TypingTest() {
                   <SelectItem value="it">Italiano</SelectItem>
                   <SelectItem value="de">Deutsch</SelectItem>
                   <SelectItem value="pt">Português</SelectItem>
-                  {/* Add more languages here if needed */}
                 </SelectContent>
               </Select>
             </div>
@@ -428,4 +429,3 @@ export default function TypingTest() {
     </>
   );
 }
-
