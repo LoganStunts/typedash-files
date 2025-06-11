@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, UserCircle, Trophy, Sun, Moon, Laptop, AlertTriangle } from "lucide-react"; // Added AlertTriangle
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -16,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import UserProfileAvatar from "@/components/UserProfileAvatar"; // New import
 
 function ThemeSwitcher() {
   const { theme, setTheme, effectiveTheme } = useTheme();
@@ -49,7 +50,7 @@ function ThemeSwitcher() {
 
 
 export default function Home() {
-  const { currentUser, logout, loading, isFirebaseConfigured } = useAuth(); // Get isFirebaseConfigured
+  const { currentUser, logout, loading, isFirebaseConfigured } = useAuth();
   const router = useRouter();
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
 
@@ -69,7 +70,7 @@ export default function Home() {
       
       <div className="w-full flex justify-end items-center p-3 sm:p-4 gap-1 sm:gap-2 absolute top-0 right-0">
         <ThemeSwitcher />
-        {currentUser && isFirebaseConfigured && ( // Only show if firebase is configured
+        {currentUser && isFirebaseConfigured && (
             <Button 
               onClick={() => setIsScoreboardOpen(true)} 
               variant="ghost" 
@@ -82,10 +83,7 @@ export default function Home() {
         )}
         {!loading && currentUser && isFirebaseConfigured ? (
           <div className="flex items-center gap-1 sm:gap-2">
-            <span className="text-sm text-muted-foreground hidden md:flex items-center">
-              <UserCircle className="inline mr-1 h-4 w-4" />
-              {currentUser.email}
-            </span>
+            <UserProfileAvatar currentUser={currentUser} />
             <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
               <LogOut className="h-4 w-4 md:mr-2" />
               <span className="hidden md:inline">Logout</span>
@@ -123,8 +121,6 @@ export default function Home() {
             variant="outline"
             size="lg"
             className="text-primary border-primary hover:bg-primary/10"
-            // Scoreboard can still be viewed if db is available, even if auth is not fully configured for login/signup yet.
-            // However, if firebase is not configured at all, db will also be null.
             disabled={!isFirebaseConfigured && !process.env.NEXT_PUBLIC_FIREBASE_API_KEY} 
           >
             <Trophy className="mr-2 h-5 w-5" /> View Scoreboard

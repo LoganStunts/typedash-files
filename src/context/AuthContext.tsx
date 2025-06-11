@@ -3,7 +3,6 @@
 
 import type { User, UserCredential } from "firebase/auth";
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-// Import the actual firebaseAuth instance to check its initialization status
 import { auth as firebaseAuthInstance } from "@/lib/firebase"; 
 import {
   onAuthStateChanged,
@@ -13,19 +12,25 @@ import {
   GoogleAuthProvider,
   FacebookAuthProvider,
   signInWithPopup,
-  getAuth, // Keep getAuth for type if needed, but firebaseAuthInstance is key
+  updateProfile, // Import updateProfile
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
+
+interface UpdateProfileData {
+  displayName?: string | null;
+  photoURL?: string | null;
+}
 
 interface AuthContextType {
   currentUser: User | null;
   loading: boolean;
-  isFirebaseConfigured: boolean; // New state to indicate if Firebase is configured
+  isFirebaseConfigured: boolean;
   login: (email: string, pass: string) => Promise<UserCredential>;
   signup: (email: string, pass: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   signInWithFacebook: () => Promise<UserCredential>;
+  updateUserProfile: (data: UpdateProfileData) => Promise<void>; // New method
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -45,11 +50,9 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  // Determine if Firebase is configured by checking if the auth instance from lib/firebase is initialized
   const isFirebaseConfigured = !!firebaseAuthInstance;
 
   useEffect(() => {
-    // Only set up auth state listener if Firebase is configured and firebaseAuthInstance is available
     if (isFirebaseConfigured && firebaseAuthInstance) {
       const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
         setCurrentUser(user);
@@ -59,13 +62,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } else {
       setCurrentUser(null);
       setLoading(false);
-      // This warning is helpful for developers
       console.warn(
         "Firebase is not configured or API key is missing. Authentication features will be disabled. " +
         "Please ensure all NEXT_PUBLIC_FIREBASE_ environment variables are correctly set in your .env.local file."
       );
     }
-  }, [isFirebaseConfigured]); // Depend on isFirebaseConfigured
+  }, [isFirebaseConfigured]);
 
   const signup = (email: string, pass: string) => {
     if (!firebaseAuthInstance) {
@@ -104,25 +106,47 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return signInWithPopup(firebaseAuthInstance, provider);
   };
 
+  const updateUserProfileFunc = async (data: UpdateProfileData) => {
+    if (!firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
+      throw new Error("User not authenticated or Firebase not configured.");
+    }
+    // Filter out undefined properties to avoid errors with updateProfile
+    const profileUpdateData: { displayName?: string | null; photoURL?: string | null } = {};
+    if (data.displayName !== undefined) profileUpdateData.displayName = data.displayName;
+    if (data.photoURL !== undefined) profileUpdateData.photoURL = data.photoURL;
+
+    await updateProfile(firebaseAuthInstance.currentUser, profileUpdateData);
+    // Refresh the currentUser state manually if onAuthStateChanged doesn't pick it up fast enough
+    // or if properties on the user object itself need to be manually updated.
+    // For displayName and photoURL, onAuthStateChanged should eventually reflect it.
+    // For immediate UI update, you might set currentUser again here, but it can cause complexities.
+    // A simpler approach is to rely on onAuthStateChanged or trigger a re-fetch of user if needed.
+    // For now, we'll rely on onAuthStateChanged.
+    if (firebaseAuthInstance.currentUser) { // Check again as it might have changed
+        setCurrentUser(firebaseAuthInstance.currentUser); // Force a state update with the (potentially) new user object
+    }
+  };
+
+
   const value = {
     currentUser,
     loading,
-    isFirebaseConfigured, // Expose the configuration status
+    isFirebaseConfigured,
     login,
     signup,
     logout,
     signInWithGoogle,
     signInWithFacebook,
+    updateUserProfile: updateUserProfileFunc, // Expose the new function
   };
 
-  if (loading && isFirebaseConfigured) { // Only show full page loader if configured and loading
+  if (loading && isFirebaseConfigured) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
   }
-  // If not configured, or loading is complete, render children.
-  // Specific pages (login/signup) will handle the "not configured" message.
+  
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
