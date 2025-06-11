@@ -16,6 +16,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import TypeDashLogoIcon from '@/components/icons/TypeDashLogoIcon';
 
 function ThemeSwitcher() {
   const { theme, setTheme, effectiveTheme } = useTheme();
@@ -102,7 +103,8 @@ export default function Home() {
       </div>
 
       <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center">
-        <header>
+        <header className="flex flex-col items-center">
+          <TypeDashLogoIcon className="h-24 w-auto mb-3 sm:h-28" />
           <h1 className="text-5xl sm:text-6xl font-bold font-headline text-primary drop-shadow-sm">
             TypeDash
           </h1>
