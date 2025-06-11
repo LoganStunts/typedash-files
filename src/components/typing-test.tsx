@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -27,7 +28,8 @@ export default function TypingTest() {
   const [accuracy, setAccuracy] = useState<number>(100);
   const [renderedChars, setRenderedChars] = useState<CharStatus[]>([]);
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
-  const [errorCount, setErrorCount] = useState<number>(0);
+  const [errorCount, setErrorCount] = useState<number>(0); // Uncorrected errors at the end
+  const [correctedErrorCount, setCorrectedErrorCount] = useState<number>(0); // Errors corrected with backspace
   const [timerDisplay, setTimerDisplay] = useState<string>("00:00");
   const [challengeWordCount, setChallengeWordCount] = useState<number>(0);
   
@@ -68,6 +70,7 @@ export default function TypingTest() {
     setWpm(0);
     setAccuracy(100);
     setErrorCount(0);
+    setCorrectedErrorCount(0);
     setTimerDisplay("00:00");
   }
 
@@ -122,9 +125,8 @@ export default function TypingTest() {
 
   useEffect(() => {
     if (!testStarted || testFinished || isLoadingText || !currentTextToType || isErrorPlaceholder || !startTime) {
-        // If test not active or startTime is null (e.g. after clearing input), ensure timer doesn't run or is reset.
-        if(!testStarted && !testFinished) { // reset timer if test is paused/reset by clearing input
-           // setTimerDisplay("00:00"); // This is handled by resetCommonStates
+        if(!testStarted && !testFinished) { 
+          // setTimerDisplay("00:00"); // Handled by resetCommonStates
         }
         return;
     }
@@ -137,15 +139,16 @@ export default function TypingTest() {
       const seconds = Math.floor(elapsedTimeInSeconds % 60);
       setTimerDisplay(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
 
-      let currentErrors = 0;
+      let currentUncorrectedErrors = 0;
       for (let i = 0; i < userInput.length; i++) {
         if (userInput[i] !== currentTextToType[i]) {
-          currentErrors++;
+          currentUncorrectedErrors++;
         }
       }
-      setErrorCount(currentErrors);
+      // setErrorCount is for final uncorrected errors. Live error count for accuracy calc:
+      // setErrorCount(currentUncorrectedErrors); 
       
-      const correctChars = userInput.length - currentErrors;
+      const correctChars = userInput.length - currentUncorrectedErrors;
       const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
       
       if (elapsedTimeInMinutes > 0) {
@@ -171,51 +174,58 @@ export default function TypingTest() {
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (testFinished || isLoadingText || isErrorPlaceholder) return;
 
-    const value = event.target.value;
+    const newValue = event.target.value;
 
-    if (!testStarted && value.length > 0) {
+    if (!testStarted && newValue.length > 0) {
       setTestStarted(true);
       setStartTime(Date.now());
     }
     
-    if (testStarted && value.length === 0) {
-        // User cleared input, effectively pausing/resetting the current attempt's stats
+    if (testStarted && newValue.length < userInput.length) { // Backspace occurred
+      const deletedCharIndex = newValue.length; // Index of the char that was just deleted from the *previous* userInput
+      if (userInput[deletedCharIndex] !== currentTextToType[deletedCharIndex]) {
+        // The character that was deleted was incorrect
+        setCorrectedErrorCount((prev) => prev + 1);
+      }
+    }
+
+    if (testStarted && newValue.length === 0) {
         setTestStarted(false);
         setStartTime(null);
         setWpm(0); 
         setAccuracy(100);
-        setErrorCount(0);
+        // setErrorCount(0); // Don't reset errorCount here, only final uncorrected errors.
+        // setCorrectedErrorCount(0); // Don't reset correctedErrorCount here if it's attempt-based. Reset in resetCurrentAttempt/loadNewTest
         setTimerDisplay("00:00"); 
     }
 
-    setUserInput(value);
-    setRenderedChars(prepareRenderedChars(currentTextToType, value));
+    setUserInput(newValue);
+    setRenderedChars(prepareRenderedChars(currentTextToType, newValue));
 
-    if (value.length === currentTextToType.length && !isErrorPlaceholder) {
+    if (newValue.length === currentTextToType.length && !isErrorPlaceholder) {
       setTestFinished(true);
       if (startTime) {
         const currentTime = Date.now();
         const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
         const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
         
-        let finalErrors = 0;
-        for (let i = 0; i < value.length; i++) {
-          if (value[i] !== currentTextToType[i]) {
-            finalErrors++;
+        let finalUncorrectedErrors = 0;
+        for (let i = 0; i < newValue.length; i++) {
+          if (newValue[i] !== currentTextToType[i]) {
+            finalUncorrectedErrors++;
           }
         }
-        setErrorCount(finalErrors);
+        setErrorCount(finalUncorrectedErrors);
 
-        const correctChars = value.length - finalErrors;
+        const correctChars = newValue.length - finalUncorrectedErrors;
         if (elapsedTimeInMinutes > 0) {
           const finalWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
           setWpm(finalWpm > 0 ? finalWpm : 0);
         }
-        if (value.length > 0) {
-          const finalAccuracy = Math.round((correctChars / value.length) * 100);
+        if (newValue.length > 0) {
+          const finalAccuracy = Math.round((correctChars / newValue.length) * 100);
           setAccuracy(finalAccuracy);
         }
-        // Final timer display is set by the last interval or kept as is
       }
     }
   };
@@ -313,9 +323,13 @@ export default function TypingTest() {
             </CardHeader>
             <CardContent className="mt-2 space-y-1">
               <p className="text-lg text-muted-foreground">Your final score:</p>
-              <p className="text-3xl font-bold text-primary">WPM: {wpm}</p>
-              <p className="text-3xl font-bold text-primary">Accuracy: {accuracy}%</p>
-              <p className="text-2xl font-semibold text-destructive">Errors: {errorCount}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-left mx-auto max-w-xs">
+                <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
+                <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
+                <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
+                <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
+                <div className="sm:col-span-2"><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -348,3 +362,5 @@ export default function TypingTest() {
       </CardContent>
     </Card>
   );
+}
+
