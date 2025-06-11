@@ -73,20 +73,38 @@ export default function Home() {
           </p>
         </header>
 
-        <div className="my-4">
-           <Button 
-              onClick={() => setIsScoreboardOpen(true)} 
-              variant="outline"
-              size="lg"
-              className="text-primary border-primary hover:bg-primary/10"
-            >
-              <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
-           </Button>
-        </div>
+        {/* Central Scoreboard button: Show if logged in OR if Firebase is not configured (local play mode) */}
+        { (currentUser || (process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim() === "")) && (
+           <div className="my-4">
+             <Button 
+                onClick={() => setIsScoreboardOpen(true)} 
+                variant="outline"
+                size="lg"
+                className="text-primary border-primary hover:bg-primary/10"
+              >
+                <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
+             </Button>
+           </div>
+        )}
+         {/* Show central scoreboard button also if Firebase is configured but user is not logged in, it makes sense to view scores */}
+         { !currentUser && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim() !== "" && (
+            <div className="my-4">
+             <Button 
+                onClick={() => setIsScoreboardOpen(true)} 
+                variant="outline"
+                size="lg"
+                className="text-primary border-primary hover:bg-primary/10"
+              >
+                <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
+             </Button>
+           </div>
+         )}
 
-        <TypingTest />
+
+        <TypingTest /> {/* TypingTest is now always rendered here */}
         
-        { !loading && !currentUser && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && (
+        {/* Prompt to login/signup, shown only if not loading, not logged in, AND Firebase is configured */}
+        { !loading && !currentUser && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim() !== "" && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Want to save your scores and compete?</p>
             <p className="text-sm text-muted-foreground mt-1">
@@ -102,9 +120,10 @@ export default function Home() {
             </div>
           </div>
         )}
+         {/* Placeholder for content while auth is loading, if needed (currently minimal) */}
          {loading && !currentUser && (
           <div className="mt-8 p-6">
-            {/* Placeholder or minimal content while auth is loading if needed */}
+            {/* Minimal content or loader if TypingTest itself doesn't cover loading state sufficiently */}
           </div>
         )}
       </div>
