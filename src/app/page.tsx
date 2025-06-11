@@ -73,33 +73,17 @@ export default function Home() {
           </p>
         </header>
 
-        {/* Central Scoreboard button: Show if logged in OR if Firebase is not configured (local play mode) */}
-        { (currentUser || (process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim() === "")) && (
-           <div className="my-4">
-             <Button 
-                onClick={() => setIsScoreboardOpen(true)} 
-                variant="outline"
-                size="lg"
-                className="text-primary border-primary hover:bg-primary/10"
-              >
-                <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
-             </Button>
-           </div>
-        )}
-         {/* Show central scoreboard button also if Firebase is configured but user is not logged in, it makes sense to view scores */}
-         { !currentUser && process.env.NEXT_PUBLIC_FIREBASE_API_KEY && process.env.NEXT_PUBLIC_FIREBASE_API_KEY.trim() !== "" && (
-            <div className="my-4">
-             <Button 
-                onClick={() => setIsScoreboardOpen(true)} 
-                variant="outline"
-                size="lg"
-                className="text-primary border-primary hover:bg-primary/10"
-              >
-                <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
-             </Button>
-           </div>
-         )}
-
+        {/* Central Scoreboard button: Always visible */}
+        <div className="my-4">
+          <Button 
+            onClick={() => setIsScoreboardOpen(true)} 
+            variant="outline"
+            size="lg"
+            className="text-primary border-primary hover:bg-primary/10"
+          >
+            <Trophy className="mr-2 h-5 w-5" /> View Scoreboard
+          </Button>
+        </div>
 
         <TypingTest /> {/* TypingTest is now always rendered here */}
         
