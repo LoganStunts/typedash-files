@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,9 @@ const signupSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   confirmPassword: z.string(),
+  agreeToTOS: z.boolean().refine((val) => val === true, {
+    message: "You must accept the Terms of Service to sign up.",
+  }),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
   path: ["confirmPassword"], // path of error
@@ -39,8 +43,13 @@ export default function SignupPage() {
     register,
     handleSubmit,
     formState: { errors },
+    setValue,
+    trigger,
   } = useForm<SignupFormInputs>({
     resolver: zodResolver(signupSchema),
+    defaultValues: {
+      agreeToTOS: false,
+    }
   });
 
   const onSubmit: SubmitHandler<SignupFormInputs> = async (data) => {
@@ -68,6 +77,9 @@ export default function SignupPage() {
   };
 
   const handleSocialSignup = async (provider: "google" | "facebook") => {
+    // For social signups, we can assume TOS acceptance implicitly or handle it differently.
+    // For this example, we'll proceed without explicit checkbox for social.
+    // A more robust solution might involve a separate TOS confirmation step after social signup if required.
     if (provider === "google") setIsGoogleLoading(true);
     if (provider === "facebook") setIsFacebookLoading(true);
     try {
@@ -125,6 +137,30 @@ export default function SignupPage() {
               <Input id="confirmPassword" type="password" {...register("confirmPassword")} placeholder="••••••••"/>
               {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
             </div>
+
+            <div className="items-top flex space-x-2">
+              <Checkbox 
+                id="agreeToTOS"
+                checked={register("agreeToTOS").value}
+                onCheckedChange={(checked) => {
+                  setValue("agreeToTOS", checked as boolean, { shouldValidate: true });
+                }}
+                aria-label="Agree to Terms of Service"
+              />
+              <div className="grid gap-1.5 leading-none">
+                <label
+                  htmlFor="agreeToTOS"
+                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                >
+                  I agree to the{" "}
+                  <Link href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                    Terms of Service
+                  </Link>
+                </label>
+                {errors.agreeToTOS && <p className="text-sm text-destructive">{errors.agreeToTOS.message}</p>}
+              </div>
+            </div>
+
             <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up"}
             </Button>

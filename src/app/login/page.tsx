@@ -154,6 +154,12 @@ export default function LoginPage() {
               Sign up
             </Link>
           </p>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            By logging in or signing up, you agree to our{" "}
+            <Link href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+              Terms of Service
+            </Link>.
+          </p>
         </CardContent>
       </Card>
     </main>
