@@ -12,7 +12,16 @@ interface UserProfileAvatarProps {
 
 export default function UserProfileAvatar({ currentUser }: UserProfileAvatarProps) {
   if (!currentUser) {
-    return null;
+    return (
+      <Link href="/login" className="flex items-center gap-2 text-muted-foreground hover:text-primary" title="Login / Sign Up">
+        <Avatar className="h-8 w-8">
+          <AvatarFallback>
+            <UserCircle className="h-6 w-6" />
+          </AvatarFallback>
+        </Avatar>
+        <span className="text-sm hidden md:inline">Login</span>
+      </Link>
+    );
   }
 
   return (
@@ -29,3 +38,4 @@ export default function UserProfileAvatar({ currentUser }: UserProfileAvatarProp
     </Link>
   );
 }
+
