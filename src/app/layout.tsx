@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 export const metadata: Metadata = {
   title: 'TypeDash',
   description: 'Test your typing speed and accuracy.',
+  manifest: '/manifest.json', // Added manifest link
 };
 
 export default function RootLayout({
@@ -16,11 +17,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>{/* suppressHydrationWarning is helpful for theming */}
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet" />
+        <meta name="theme-color" content="#64B5F6" /> {/* Added theme-color meta tag */}
+        {/* You would place your actual app icons here as link rel="icon" or apple-touch-icon if not solely relying on manifest */}
       </head>
       <body className="font-body antialiased">
         <ThemeProvider>{/* Uses default props from ThemeContext.tsx */}
