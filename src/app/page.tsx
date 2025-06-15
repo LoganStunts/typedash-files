@@ -53,17 +53,34 @@ export default function Home() {
   const [enteredGuestName, setEnteredGuestName] = useState("");
 
   useEffect(() => {
-    const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
-    if (hideIntroPreference === 'true') {
+    if (loading) {
+      // Still determining auth state, wait before deciding on dialogs
+      return;
+    }
+
+    // If user is logged in or already a guest, no initial dialogs needed
+    if (currentUser || isGuest) {
       setShowIntroDialog(false);
-      if (!currentUser && !isGuest && !loading) { // Check loading state
-        const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
-        if (hideAuthChoicePreference !== 'true') {
-          setShowAuthChoiceDialog(true);
-        }
+      setShowAuthChoiceDialog(false);
+      return;
+    }
+
+    // User is not logged in and not a guest. Decide which dialog to show.
+    const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
+    const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+
+    if (hideIntroPreference === 'true') {
+      setShowIntroDialog(false); // Ensure intro is hidden
+      if (hideAuthChoicePreference !== 'true') {
+        setShowAuthChoiceDialog(true); // Show auth choice
+      } else {
+        setShowAuthChoiceDialog(false); // Ensure auth choice is hidden
       }
-    } else if (!loading) { // Only show intro if not loading and preference not set
+    } else {
+      // Intro not hidden (or preference not set), so show intro dialog.
+      // Auth choice dialog will be handled when intro is closed.
       setShowIntroDialog(true);
+      setShowAuthChoiceDialog(false); 
     }
   }, [currentUser, isGuest, loading]);
 
@@ -72,6 +89,7 @@ export default function Home() {
       localStorage.setItem(HIDE_INTRO_KEY, 'true');
     }
     setShowIntroDialog(false);
+    // After intro closes, if user is still not identified, check if auth choice should show
     if (!currentUser && !isGuest) {
         const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
         if (hideAuthChoicePreference !== 'true') {
@@ -95,12 +113,14 @@ export default function Home() {
   const handleLogout = async () => {
     try {
       await logout(); 
-      // After logout, re-evaluate if auth choice dialog should be shown
+      // After logout, re-evaluate if auth choice dialog should be shown,
+      // but only if the user hasn't chosen to hide it.
       const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
       }
-      router.push("/"); 
+      // No explicit router.push("/") here, as AuthContext state change should trigger re-render
+      // and the useEffect will handle dialog visibility if needed.
     } catch (error) {
       console.error("Failed to log out", error);
     }
@@ -160,7 +180,7 @@ export default function Home() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-4 py-4">
-          <div className="text-center">
+        <div className="text-center">
             <Label htmlFor="guestName" className="text-sm font-medium text-center">Enter Guest Name (Optional)</Label>
             <Input
               id="guestName"
@@ -333,7 +353,3 @@ export default function Home() {
     </>
   );
 }
-
-    
-
-    
