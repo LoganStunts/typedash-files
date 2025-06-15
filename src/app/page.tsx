@@ -66,7 +66,7 @@ export default function Home() {
   useEffect(() => {
     if (loading) return;
 
-    // If user is logged into Firebase, don't show initial dialogs
+    // Only fully authenticated Firebase users bypass dialogs completely.
     if (currentUser) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
@@ -76,7 +76,7 @@ export default function Home() {
     // For new users or guests (even persisted guests from localStorage, due to new sessionStore check for dialogs)
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-
+    
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
       if (hideAuthChoicePreference !== 'true') {
@@ -86,7 +86,7 @@ export default function Home() {
       }
     } else {
       setShowIntroDialog(true);
-      setShowAuthChoiceDialog(false);
+      setShowAuthChoiceDialog(false); // Auth choice will be triggered after intro closes if needed
     }
   }, [currentUser, loading]);
 
@@ -97,7 +97,8 @@ export default function Home() {
     }
     setShowIntroDialog(false);
 
-    if (!currentUser) {
+    // If user is not logged in (currentUser is null), decide if AuthChoice dialog should show
+    if (!currentUser) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
@@ -110,7 +111,7 @@ export default function Home() {
       sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
 
-    setShowAuthChoiceDialog(false); // This line closes the dialog
+    setShowAuthChoiceDialog(false); 
 
     if (action === "guest") {
       signInAsGuest(enteredGuestName);
@@ -122,6 +123,7 @@ export default function Home() {
   const handleLogout = async () => {
     try {
       await logout();
+      // After logout, check if AuthChoice should be shown (if not persisted as hidden for the session)
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -138,16 +140,16 @@ export default function Home() {
 
   // This is called when Login or Signup dialogs close
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
-    if (!open && !currentUser) {
+    if (!open && !currentUser) { // If dialog closed AND user is still not authenticated
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true);
+            setShowAuthChoiceDialog(true); // Re-show auth choice if not hidden for session
         }
     }
   };
 
 
-  if (loading && !currentUser && !isGuest) {
+  if (loading && !currentUser && !isGuest) { // Initial loading check for non-guest, non-authenticated users
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -181,7 +183,7 @@ export default function Home() {
               onCheckedChange={(checked) => setDontShowIntroAgain(checked as boolean)}
             />
             <Label htmlFor="dont-show-intro-again" className="text-sm font-normal text-muted-foreground">
-              Don't show this again
+              Don't show this again (this session)
             </Label>
           </div>
           <AlertDialogAction onClick={handleIntroDialogClose} className="w-full sm:w-auto bg-primary hover:bg-primary/90">Got it!</AlertDialogAction>
@@ -192,19 +194,12 @@ export default function Home() {
     <Dialog
       open={showAuthChoiceDialog}
       onOpenChange={(openValue) => {
-        // If an attempt is made to close it via X, overlay, or Esc key,
-        // openValue will be false. We want to prevent this.
-        // The dialog should only close if one of its internal action buttons
-        // explicitly sets showAuthChoiceDialog to false.
-        if (openValue) { // If something is trying to open it (programmatically), allow it.
+        if (openValue) { 
           setShowAuthChoiceDialog(true);
         }
-        // If openValue is false (attempt to close by non-button means), we do nothing,
-        // keeping the dialog open. It will only close if an internal button
-        // calls setShowAuthChoiceDialog(false) (e.g., via handleAuthChoiceDialogAction or handleOpenLoginDialogFromAuthChoice).
       }}
     >
-      <DialogContent>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</DialogTitle>
           <DialogDescription className="text-center text-sm">
@@ -256,7 +251,6 @@ export default function Home() {
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            // Directly call signInAsGuest, AuthChoiceDialog is already closed or will be by its own logic.
             signInAsGuest(enteredGuestName);
         }}
     />
@@ -377,21 +371,22 @@ export default function Home() {
             </div>
           </div>
         )}
-        { /* General warning if Firebase is not configured, shown to users not logged in and not guests */ }
-        { !loading && !isFirebaseConfigured && !isGuest && !currentUser && (
+        { /* General warning if Firebase is not configured, shown to ALL users if Firebase is not set up */ }
+        { !loading && !isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
             <div>
               <p className="text-md font-semibold">Online Features Unavailable</p>
               <p className="text-sm mt-1">
                 Firebase is not configured, so online leaderboards and profile sync are disabled.
-                 Your scores are saved locally on this device.
+                 {!isGuest && "Your scores will be saved locally on this device."}
+                 {isGuest && "Your scores are currently saved locally on this device."}
               </p>
               <p className="text-xs mt-1">(Developers: Please check your Firebase configuration.)</p>
             </div>
           </div>
         )}
-        { /* Message specifically for GUESTS */ }
+        { /* Message specifically for GUESTS, shown REGARDLESS of firebase config */ }
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
@@ -413,8 +408,3 @@ export default function Home() {
     </>
   );
 }
-    
-
-    
-
-    
