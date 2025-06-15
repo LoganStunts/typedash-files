@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, ChangeEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2 } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -26,57 +26,104 @@ import UserProfileAvatar from "@/components/UserProfileAvatar";
 import {
   AlertDialog,
   AlertDialogAction,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
+const HIDE_INTRO_KEY = 'typedash-hide-intro';
+const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice';
+
 export default function Home() {
-  const { currentUser, logout, loading, isFirebaseConfigured } = useAuth();
+  const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
   const router = useRouter();
+  
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
+  
   const [showIntroDialog, setShowIntroDialog] = useState(false);
   const [dontShowIntroAgain, setDontShowIntroAgain] = useState(false);
 
+  const [showAuthChoiceDialog, setShowAuthChoiceDialog] = useState(false);
+  const [dontShowAuthChoiceAgain, setDontShowAuthChoiceAgain] = useState(false);
+  const [enteredGuestName, setEnteredGuestName] = useState("");
+
   useEffect(() => {
-    const hideIntroPreference = localStorage.getItem('typedash-hide-intro');
+    const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
+      // If intro is hidden, check if auth choice should be shown
+      if (!currentUser && !isGuest) { // Only show auth choice if not logged in and not guest
+        const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+        if (hideAuthChoicePreference !== 'true') {
+          setShowAuthChoiceDialog(true);
+        }
+      }
     } else {
-      setShowIntroDialog(true); // Default to show if not set or not 'true'
+      setShowIntroDialog(true); // Default to show intro if not set or not 'true'
     }
-  }, []);
+  }, [currentUser, isGuest]); // Rerun if auth state changes
 
   const handleIntroDialogClose = () => {
     if (dontShowIntroAgain) {
-      localStorage.setItem('typedash-hide-intro', 'true');
+      localStorage.setItem(HIDE_INTRO_KEY, 'true');
     }
     setShowIntroDialog(false);
+    // After closing intro, if not logged in and not guest, show auth choice dialog
+    if (!currentUser && !isGuest) {
+      const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+      if (hideAuthChoicePreference !== 'true') {
+        setShowAuthChoiceDialog(true);
+      }
+    }
+  };
+
+  const handleAuthChoiceDialogClose = (action: "guest" | "login" | "dismiss") => {
+    if (dontShowAuthChoiceAgain && action === "dismiss") { // Only save preference if explicitly dismissed
+      localStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
+    }
+    setShowAuthChoiceDialog(false);
+
+    if (action === "guest") {
+      signInAsGuest(enteredGuestName);
+    } else if (action === "login") {
+      router.push("/login");
+    }
   };
 
   const handleLogout = async () => {
-    if (!isFirebaseConfigured) return;
+    if (!isFirebaseConfigured && !isGuest) return; // No action if Firebase not configured and not a guest
     try {
-      await logout();
-      router.push("/login"); 
+      await logout(); // This now handles both Firebase logout and clearing guest state
+      setShowAuthChoiceDialog(true); // Show auth choice after logout
+      router.push("/"); 
     } catch (error) {
       console.error("Failed to log out", error);
     }
   };
 
+  if (loading) {
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+      </main>
+    );
+  }
+
   return (
     <>
+    {/* Bluetooth Intro Dialog */}
     <AlertDialog open={showIntroDialog} onOpenChange={setShowIntroDialog}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</AlertDialogTitle>
         </AlertDialogHeader>
-        {/* Main content of the dialog, moved out of AlertDialogDescription */}
         <div className="flex flex-col items-center text-center space-y-4 pt-3 text-foreground/90">
           <div className="flex items-center space-x-3">
             <Keyboard className="h-8 w-8 text-accent" />
@@ -91,11 +138,11 @@ export default function Home() {
         <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
           <div className="flex items-center space-x-2 mt-4 sm:mt-0">
             <Checkbox
-              id="dont-show-again"
+              id="dont-show-intro-again"
               checked={dontShowIntroAgain}
               onCheckedChange={(checked) => setDontShowIntroAgain(checked as boolean)}
             />
-            <Label htmlFor="dont-show-again" className="text-sm font-normal text-muted-foreground">
+            <Label htmlFor="dont-show-intro-again" className="text-sm font-normal text-muted-foreground">
               Don't show this again
             </Label>
           </div>
@@ -104,11 +151,57 @@ export default function Home() {
       </AlertDialogContent>
     </AlertDialog>
 
+    {/* Auth Choice Dialog */}
+    <AlertDialog open={showAuthChoiceDialog} onOpenChange={(open) => {
+        if (!open) handleAuthChoiceDialogClose("dismiss"); // Handle closing via overlay click or X
+        else setShowAuthChoiceDialog(open);
+      }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</AlertDialogTitle>
+          <AlertDialogDescription className="text-center">
+            Sign in to save your progress online or continue as a guest.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="space-y-4 py-4">
+          <div>
+            <Label htmlFor="guestName" className="text-sm font-medium">Enter Guest Name (Optional)</Label>
+            <Input 
+              id="guestName" 
+              placeholder="Guest" 
+              value={enteredGuestName}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => setEnteredGuestName(e.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <Button onClick={() => handleAuthChoiceDialogClose("guest")} className="w-full bg-primary hover:bg-primary/90">
+            <User className="mr-2 h-4 w-4" /> Continue as Guest
+          </Button>
+          <Button onClick={() => handleAuthChoiceDialogClose("login")} variant="outline" className="w-full">
+            <LogIn className="mr-2 h-4 w-4" /> Sign In / Sign Up
+          </Button>
+        </div>
+        <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
+           <div className="flex items-center space-x-2 mt-4 sm:mt-0">
+            <Checkbox
+              id="dont-show-auth-choice-again"
+              checked={dontShowAuthChoiceAgain}
+              onCheckedChange={(checked) => setDontShowAuthChoiceAgain(checked as boolean)}
+            />
+            <Label htmlFor="dont-show-auth-choice-again" className="text-sm font-normal text-muted-foreground">
+              Don't show this again
+            </Label>
+          </div>
+          {/* No explicit close button needed here as actions handle it, or X button from AlertDialogContent */}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
-        <div className="flex items-center gap-1 sm:gap-2"> {/* Reduced gap for tighter icon grouping */}
-          <UserProfileAvatar currentUser={currentUser} />
+        <div className="flex items-center gap-1 sm:gap-2">
+          <UserProfileAvatar currentUser={currentUser} isGuest={isGuest} guestName={guestName} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary px-2">
@@ -139,14 +232,14 @@ export default function Home() {
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
               </DropdownMenuSub>
-              {isFirebaseConfigured && (
+              {isFirebaseConfigured && !isGuest && (
                 <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
                   <Trophy className="mr-2 h-4 w-4" /> View Scoreboard
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
-          {isFirebaseConfigured && (
+          {isFirebaseConfigured && !isGuest && (
             <Button 
               variant="ghost" 
               size="sm" 
@@ -161,12 +254,12 @@ export default function Home() {
         </div>
         
         <div className="flex items-center gap-1 sm:gap-2">
-          {!loading && currentUser && isFirebaseConfigured ? (
+          {!loading && (currentUser || isGuest) ? (
             <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
               <LogOut className="h-4 w-4 md:mr-2" />
-              <span className="hidden md:inline">Logout</span>
+              <span className="hidden md:inline">{isGuest ? "End Guest Session" : "Logout"}</span>
             </Button>
-          ) : !loading && !currentUser && isFirebaseConfigured ? (
+          ) : !loading && !currentUser && !isGuest && isFirebaseConfigured ? (
             <div className="flex gap-1 sm:gap-2">
               <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
                 <Link href="/login">Login</Link>
@@ -191,7 +284,7 @@ export default function Home() {
 
         <TypingTest />
         
-        { !loading && !currentUser && isFirebaseConfigured && (
+        { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Want to save your scores and compete?</p>
             <p className="text-sm text-muted-foreground mt-1">
@@ -207,21 +300,32 @@ export default function Home() {
             </div>
           </div>
         )}
-        { !loading && !currentUser && !isFirebaseConfigured && (
+        { !loading && !isFirebaseConfigured && !isGuest && ( // Show if firebase not configured and not a guest
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
             <div>
               <p className="text-md font-semibold">Authentication Unavailable</p>
               <p className="text-sm mt-1">
                 Saving scores and competing on the leaderboard requires login/signup, which is currently disabled.
+                 You can continue as a guest, but scores won't be saved online.
               </p>
               <p className="text-xs mt-1">(Developers: Please check your Firebase configuration.)</p>
             </div>
           </div>
         )}
+        {isGuest && (
+          <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
+            <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Your scores are not being saved to the online leaderboard in guest mode.
+              <Link href="/signup" className="font-medium text-primary hover:underline ml-1">Sign up</Link> to save your progress!
+            </p>
+          </div>
+        )}
       </div>
     </main>
-    <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
+    {!isGuest && <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />}
     </>
   );
 }
+

@@ -2,7 +2,7 @@
 "use client";
 
 import type { User, UserCredential } from "firebase/auth";
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
 import { auth as firebaseAuthInstance } from "@/lib/firebase"; 
 import {
   onAuthStateChanged,
@@ -12,7 +12,7 @@ import {
   GoogleAuthProvider,
   FacebookAuthProvider,
   signInWithPopup,
-  updateProfile, // Import updateProfile
+  updateProfile,
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 
@@ -25,12 +25,17 @@ interface AuthContextType {
   currentUser: User | null;
   loading: boolean;
   isFirebaseConfigured: boolean;
+  isGuest: boolean;
+  guestName: string | null;
   login: (email: string, pass: string) => Promise<UserCredential>;
   signup: (email: string, pass: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   signInWithFacebook: () => Promise<UserCredential>;
-  updateUserProfile: (data: UpdateProfileData) => Promise<void>; // New method
+  updateUserProfile: (data: UpdateProfileData) => Promise<void>;
+  signInAsGuest: (name?: string) => void;
+  signOutGuest: () => void;
+  updateGuestName: (newName: string) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -47,14 +52,42 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
+const GUEST_NAME_STORAGE_KEY = 'typedash-guest-name';
+const IS_GUEST_STORAGE_KEY = 'typedash-is-guest';
+
 export function AuthProvider({ children }: AuthProviderProps) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isGuest, setIsGuest] = useState<boolean>(false);
+  const [guestName, setGuestName] = useState<string | null>(null);
   const isFirebaseConfigured = !!firebaseAuthInstance;
 
   useEffect(() => {
+    // Check for persisted guest state first
+    try {
+      const storedIsGuest = localStorage.getItem(IS_GUEST_STORAGE_KEY);
+      const storedGuestName = localStorage.getItem(GUEST_NAME_STORAGE_KEY);
+
+      if (storedIsGuest === 'true') {
+        setIsGuest(true);
+        setGuestName(storedGuestName || "Guest");
+        setCurrentUser(null); // Ensure no Firebase user if guest
+        setLoading(false);
+        return; // Don't attach Firebase auth listener if identified as guest
+      }
+    } catch (e) {
+      console.warn("Could not read guest state from localStorage", e);
+    }
+
+    // If not a guest, proceed with Firebase auth
     if (isFirebaseConfigured && firebaseAuthInstance) {
       const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
+        if (user) { // If Firebase user logs in, ensure guest mode is off
+          setIsGuest(false);
+          setGuestName(null);
+          localStorage.removeItem(IS_GUEST_STORAGE_KEY);
+          localStorage.removeItem(GUEST_NAME_STORAGE_KEY);
+        }
         setCurrentUser(user);
         setLoading(false);
       });
@@ -62,85 +95,145 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } else {
       setCurrentUser(null);
       setLoading(false);
-      console.warn(
-        "Firebase is not configured or API key is missing. Authentication features will be disabled. " +
-        "Please ensure all NEXT_PUBLIC_FIREBASE_ environment variables are correctly set in your .env.local file."
-      );
+      if (typeof window !== 'undefined' && !localStorage.getItem(IS_GUEST_STORAGE_KEY)) {
+         console.warn(
+          "Firebase is not configured. Authentication features will be disabled. " +
+          "Users can proceed as guest if guest mode is entered."
+        );
+      }
     }
   }, [isFirebaseConfigured]);
 
-  const signup = (email: string, pass: string) => {
+  const clearGuestState = () => {
+    setIsGuest(false);
+    setGuestName(null);
+    try {
+      localStorage.removeItem(IS_GUEST_STORAGE_KEY);
+      localStorage.removeItem(GUEST_NAME_STORAGE_KEY);
+    } catch (e) {
+      console.warn("Could not clear guest state from localStorage", e);
+    }
+  };
+  
+  const commonAuthActionCleanup = async () => {
+    clearGuestState();
+    // If there was a Firebase user, onAuthStateChanged will set it.
+    // If there wasn't (e.g. guest signing up), onAuthStateChanged will handle new user.
+  };
+
+  const signup = async (email: string, pass: string) => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Signup disabled."));
     }
+    await commonAuthActionCleanup();
     return createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
   };
 
-  const login = (email: string, pass: string) => {
+  const login = async (email: string, pass: string) => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Login disabled."));
     }
+    await commonAuthActionCleanup();
     return signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
   };
 
-  const logout = () => {
+  const logout = async () => {
     if (!firebaseAuthInstance) {
-      return Promise.reject(new Error("Firebase not configured. Logout disabled."));
+      // If firebase isn't configured, this is effectively a guest logout
+      signOutGuest();
+      return Promise.resolve();
     }
-    return signOut(firebaseAuthInstance);
+    await commonAuthActionCleanup(); // Clear guest state first
+    return signOut(firebaseAuthInstance); // Then sign out Firebase user
   };
 
-  const signInWithGoogle = () => {
+  const signInWithGoogle = async () => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Google Sign-In disabled."));
     }
+    await commonAuthActionCleanup();
     const provider = new GoogleAuthProvider();
     return signInWithPopup(firebaseAuthInstance, provider);
   };
 
-  const signInWithFacebook = () => {
+  const signInWithFacebook = async () => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Facebook Sign-In disabled."));
     }
+    await commonAuthActionCleanup();
     const provider = new FacebookAuthProvider();
     return signInWithPopup(firebaseAuthInstance, provider);
   };
 
   const updateUserProfileFunc = async (data: UpdateProfileData) => {
-    if (!firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
+    if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
-    // Filter out undefined properties to avoid errors with updateProfile
     const profileUpdateData: { displayName?: string | null; photoURL?: string | null } = {};
     if (data.displayName !== undefined) profileUpdateData.displayName = data.displayName;
     if (data.photoURL !== undefined) profileUpdateData.photoURL = data.photoURL;
 
     await updateProfile(firebaseAuthInstance.currentUser, profileUpdateData);
-    // Refresh the currentUser state manually if onAuthStateChanged doesn't pick it up fast enough
-    // or if properties on the user object itself need to be manually updated.
-    // For displayName and photoURL, onAuthStateChanged should eventually reflect it.
-    // For immediate UI update, you might set currentUser again here, but it can cause complexities.
-    // A simpler approach is to rely on onAuthStateChanged or trigger a re-fetch of user if needed.
-    // For now, we'll rely on onAuthStateChanged.
-    if (firebaseAuthInstance.currentUser) { // Check again as it might have changed
-        setCurrentUser(firebaseAuthInstance.currentUser); // Force a state update with the (potentially) new user object
+    if (firebaseAuthInstance.currentUser) {
+        setCurrentUser(firebaseAuthInstance.currentUser);
     }
   };
+
+  const signInAsGuest = useCallback((name?: string) => {
+    const finalGuestName = name && name.trim() !== "" ? name.trim() : "Guest";
+    if (firebaseAuthInstance && firebaseAuthInstance.currentUser) {
+      signOut(firebaseAuthInstance).catch(err => console.error("Error signing out Firebase user for guest mode:", err));
+    }
+    setCurrentUser(null);
+    setIsGuest(true);
+    setGuestName(finalGuestName);
+    try {
+      localStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
+      localStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
+    } catch (e) {
+      console.warn("Could not save guest state to localStorage", e);
+    }
+    setLoading(false); // Ensure loading is false
+  }, [firebaseAuthInstance]);
+
+  const signOutGuest = useCallback(() => {
+    clearGuestState();
+    setCurrentUser(null); // Ensure no lingering user state
+    // No need to interact with firebaseAuthInstance here, as guest is local
+  }, []);
+
+  const updateGuestName = useCallback((newName: string) => {
+    const finalNewName = newName && newName.trim() !== "" ? newName.trim() : "Guest";
+    if (isGuest) {
+      setGuestName(finalNewName);
+      try {
+        localStorage.setItem(GUEST_NAME_STORAGE_KEY, finalNewName);
+      } catch (e) {
+        console.warn("Could not update guest name in localStorage", e);
+      }
+    }
+  }, [isGuest]);
 
 
   const value = {
     currentUser,
     loading,
     isFirebaseConfigured,
+    isGuest,
+    guestName,
     login,
     signup,
     logout,
     signInWithGoogle,
     signInWithFacebook,
-    updateUserProfile: updateUserProfileFunc, // Expose the new function
+    updateUserProfile: updateUserProfileFunc,
+    signInAsGuest,
+    signOutGuest,
+    updateGuestName,
   };
-
-  if (loading && isFirebaseConfigured) {
+  
+  // Initial loading state if neither guest nor Firebase user is determined yet.
+  if (loading && typeof window !== 'undefined' && !localStorage.getItem(IS_GUEST_STORAGE_KEY) && !currentUser) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />

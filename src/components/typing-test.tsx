@@ -51,7 +51,7 @@ export default function TypingTest() {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
   const { toast } = useToast();
-  const { currentUser } = useAuth();
+  const { currentUser, isGuest, guestName, isFirebaseConfigured } = useAuth();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
 
@@ -250,7 +250,7 @@ export default function TypingTest() {
         }
       }
 
-      if (currentUser && db) {
+      if (currentUser && !isGuest && db && isFirebaseConfigured) {
         const scoreData: NewScoreData = {
           wpm: finalWpm > 0 ? finalWpm : 0,
           accuracy: finalAccuracy,
@@ -265,6 +265,12 @@ export default function TypingTest() {
         } catch (error) {
           console.error("Failed to save score from TypingTest:", error);
         }
+      } else if (isGuest) {
+         toast({
+            title: "Guest Mode",
+            description: "Scores are not saved to the online leaderboard in guest mode.",
+            variant: "default",
+          });
       }
     }
   };
@@ -333,7 +339,7 @@ export default function TypingTest() {
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
                 "text-xs sm:text-sm md:text-base lg:text-lg", 
-                "h-[74px] sm:h-[92px] md:h-[102px] lg:h-[112px]",
+                "h-[74px] sm:h-[92px] md:h-[102px] lg:h-[112px]", // Adjusted height for mobile
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -399,7 +405,7 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
-              {currentUser && (
+              {currentUser && !isGuest && isFirebaseConfigured && (
                  <Button 
                     onClick={() => setIsScoreboardOpen(true)} 
                     variant="link" 
@@ -407,6 +413,11 @@ export default function TypingTest() {
                   >
                     <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Scoreboard
                   </Button>
+              )}
+              {isGuest && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  You are playing as a guest. Scores are not saved to the online leaderboard.
+                </p>
               )}
             </CardContent>
           </Card>
@@ -439,8 +450,7 @@ export default function TypingTest() {
           </p>
       </CardContent>
     </Card>
-    {currentUser && <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />}
+    {currentUser && !isGuest && isFirebaseConfigured && <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />}
     </>
   );
 }
-
