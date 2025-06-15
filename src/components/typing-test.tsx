@@ -20,6 +20,7 @@ import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
+import { useRouter } from 'next/navigation';
 
 
 interface CharStatus {
@@ -51,6 +52,7 @@ export default function TypingTest() {
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
   const { toast } = useToast();
   const { currentUser, isGuest, guestName, isFirebaseConfigured } = useAuth();
+  const router = useRouter();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
 
@@ -259,15 +261,13 @@ export default function TypingTest() {
         challengeText: currentTextToType, 
       };
       
-      // Save score locally for all users
-      const currentUserNameForLocal = currentUser?.displayName || guestName || "Anonymous";
+      const currentUserNameForDisplay = currentUser?.displayName || guestName || "Anonymous";
       try {
-        await addLocalScore(scoreData, currentUserNameForLocal);
+        await addLocalScore(scoreData, currentUserNameForDisplay);
       } catch (error) {
         console.error("Failed to save score locally from TypingTest:", error);
       }
 
-      // Save score online if user is logged in via Firebase
       if (currentUser && isFirebaseConfigured) {
         try {
           await addOnlineScore(scoreData, currentUser);
@@ -327,8 +327,8 @@ export default function TypingTest() {
         </div>
         
         {!isLoadingText && !isErrorPlaceholder && challengeWordCount > 0 && (
-          <div className="text-center -mt-1 mb-0 sm:mb-1">
-            <p className="text-xs text-muted-foreground">
+          <div className="text-center -mt-1 mb-0 sm:mb-1 md:mb-2">
+            <p className="text-xs md:text-sm text-muted-foreground">
               Challenge Length: {challengeWordCount} words
             </p>
           </div>
@@ -341,7 +341,7 @@ export default function TypingTest() {
               ref={scrollableTextContainerRef}
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                "text-xs h-[74px] sm:text-sm sm:h-[92px] md:text-base md:h-[102px] lg:text-lg lg:h-[112px]",
+                "text-xs h-[74px] sm:text-sm sm:h-[92px] md:text-base md:h-[120px] lg:text-lg lg:h-[150px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -455,3 +455,6 @@ export default function TypingTest() {
     </>
   );
 }
+
+
+    
