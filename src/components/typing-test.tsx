@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -282,6 +282,28 @@ export default function TypingTest() {
     setSelectedLanguage(newLanguage);
     loadNewTest(newLanguage);
   };
+
+  const handleShareScore = async () => {
+    const shareText = `I just scored ${wpm} WPM with ${accuracy}% accuracy on TypeDash! Try to beat my score at ${window.location.href}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'My TypeDash Score',
+          text: shareText,
+        });
+        toast({ title: "Score Shared!", description: "Your score has been shared." });
+      } catch (error) {
+        console.error('Error sharing score:', error);
+        toast({ title: "Share Cancelled", description: "Score sharing was cancelled or failed.", variant: "default" });
+      }
+    } else {
+      toast({
+        title: "Share Not Supported",
+        description: "Your browser doesn't support direct sharing. You can copy your score details manually!",
+        variant: "default",
+      });
+    }
+  };
   
   return (
     <>
@@ -407,17 +429,35 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
-              <Button 
-                  onClick={() => setIsScoreboardOpen(true)} 
-                  variant="link" 
-                  className="mt-1 text-primary text-xs sm:text-sm p-0 h-auto"
-                >
-                  <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Leaderboards
-              </Button>
+              <div className="mt-3 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
+                  <Button 
+                    onClick={() => setIsScoreboardOpen(true)} 
+                    variant="outline"
+                    size="sm" 
+                    className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto"
+                  >
+                    <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
+                  </Button>
+                  <Button 
+                    onClick={handleShareScore} 
+                    variant="outline" 
+                    size="sm"
+                    className="w-full sm:w-auto"
+                  >
+                    <Share2 className="mr-1.5 h-4 w-4" /> Share Score
+                  </Button>
+              </div>
+
               {isGuest && isFirebaseConfigured && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Playing as {guestName || "Guest"}. Your scores are saved on this device.
                   <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button> to compete online!
+                </p>
+              )}
+               {!isGuest && !currentUser && isFirebaseConfigured && (
+                 <p className="mt-2 text-xs text-muted-foreground">
+                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs">Log in</Button> or 
+                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button> to save to online leaderboards!
                 </p>
               )}
             </CardContent>
