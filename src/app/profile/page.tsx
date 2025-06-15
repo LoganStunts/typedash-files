@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter }
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, Image as ImageIcon, LogOut, UserPlus } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, Image as ImageIcon, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import Image from 'next/image';
@@ -217,7 +217,7 @@ export default function ProfilePage() {
                 className="w-full"
                 onClick={() => router.push('/signup')}
               >
-                <UserPlus className="mr-2 h-4 w-4" /> Sign Up to Save Progress Online
+                Sign Up to Save Progress Online
               </Button>
               <Button 
                 variant="destructive" 
@@ -244,3 +244,4 @@ export default function ProfilePage() {
     </main>
   );
 }
+

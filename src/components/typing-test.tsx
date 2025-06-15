@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, LogIn, UserPlus } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -491,18 +491,18 @@ export default function TypingTest() {
                 <p className="mt-2 text-xs text-muted-foreground">
                   Playing as {guestName || "Guest"}. Scores saved locally.{" "}
                   <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
-                    <UserPlus className="mr-1 h-3 w-3" />Sign up
-                  </Button> or 
+                    Sign up
+                  </Button> or {" "}
                   <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
-                    <LogIn className="mr-1 h-3 w-3" />Log in
+                    Log in
                   </Button>
                   {" "}to join the online leaderboard!
                 </p>
               )}
-               {!isGuest && !currentUser && isFirebaseConfigured && ( // If not guest, not current user, but firebase is configured (i.e. logged out state)
+               {!isGuest && !currentUser && isFirebaseConfigured && ( 
                  <p className="mt-2 text-xs text-muted-foreground">
-                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs inline-flex items-center"><LogIn className="mr-1 h-3 w-3" />Log in</Button> or 
-                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center"><UserPlus className="mr-1 h-3 w-3" />Sign up</Button> to save to online leaderboards!
+                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs inline-flex items-center">Log in</Button> or {" "}
+                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">Sign up</Button> to save to online leaderboards!
                 </p>
               )}
             </CardContent>

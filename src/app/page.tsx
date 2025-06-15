@@ -6,7 +6,7 @@ import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2, Globe, UserPlus } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -230,7 +230,7 @@ export default function Home() {
             <User className="mr-2 h-4 w-4" /> Continue as Guest
           </Button>
           <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
-              <LogIn className="mr-2 h-4 w-4" /> Sign In / Sign Up
+              Sign In / Sign Up
           </Button>
         </div>
         <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
@@ -260,7 +260,7 @@ export default function Home() {
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            signInAsGuest(enteredGuestName); // Use enteredGuestName from main page state
+            signInAsGuest(enteredGuestName); 
         }}
     />
     <SignupDialog
@@ -272,7 +272,7 @@ export default function Home() {
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => {
             setIsSignupDialogOpen(false);
-            signInAsGuest(enteredGuestName); // Use enteredGuestName from main page state
+            signInAsGuest(enteredGuestName); 
         }}
     />
 
@@ -401,10 +401,10 @@ export default function Home() {
              <p className="text-sm text-muted-foreground mt-1">
                 Your scores are saved locally.{" "}
                 <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
-                  <UserPlus className="mr-1 h-3 w-3" />Sign up
+                  Sign up
                 </Button> or {" "}
                 <Button onClick={() => { setIsLoginDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
-                  <LogIn className="mr-1 h-3 w-3" />Log in
+                  Log in
                 </Button>
                 {" "}to see your scores on the online leaderboard and compete with others!
             </p>
