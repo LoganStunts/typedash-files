@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, ChangeEvent } from "react";
+import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -120,6 +120,13 @@ export default function Home() {
     }
   };
 
+  const handleGuestNameInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault(); // Prevent any default form submission behavior
+      handleAuthChoiceDialogAction("guest");
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -197,6 +204,7 @@ export default function Home() {
         if (openValue) { 
           setShowAuthChoiceDialog(true);
         }
+        // Do not set showAuthChoiceDialog(false) here to make it non-dismissible by overlay click/esc
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -214,6 +222,7 @@ export default function Home() {
               placeholder="Guest"
               value={enteredGuestName}
               onChange={(e: ChangeEvent<HTMLInputElement>) => setEnteredGuestName(e.target.value)}
+              onKeyDown={handleGuestNameInputKeyDown}
               className="mt-1 text-center"
             />
           </div>
@@ -251,7 +260,7 @@ export default function Home() {
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            signInAsGuest(enteredGuestName);
+            signInAsGuest(enteredGuestName); // Use enteredGuestName from main page state
         }}
     />
     <SignupDialog
@@ -263,7 +272,7 @@ export default function Home() {
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => {
             setIsSignupDialogOpen(false);
-            signInAsGuest(enteredGuestName);
+            signInAsGuest(enteredGuestName); // Use enteredGuestName from main page state
         }}
     />
 
@@ -371,31 +380,30 @@ export default function Home() {
             </div>
           </div>
         )}
-        { /* General warning if Firebase is not configured, shown to ALL users if Firebase is not set up */ }
-        { !loading && !isFirebaseConfigured && (
+        { /* General warning if Firebase is not configured, shown if Firebase is not set up, unless user is a guest already or logged in */ }
+        { !loading && !isFirebaseConfigured && !currentUser && !isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
             <div>
               <p className="text-md font-semibold">Online Features Unavailable</p>
               <p className="text-sm mt-1">
                 Firebase is not configured, so online leaderboards and profile sync are disabled.
-                 {!isGuest && "Your scores will be saved locally on this device."}
-                 {isGuest && "Your scores are currently saved locally on this device."}
+                Your scores will be saved locally on this device.
               </p>
               <p className="text-xs mt-1">(Developers: Please check your Firebase configuration.)</p>
             </div>
           </div>
         )}
-        { /* Message specifically for GUESTS, shown REGARDLESS of firebase config */ }
+        { /* Message specifically for GUESTS */ }
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
              <p className="text-sm text-muted-foreground mt-1">
                 Your scores are saved locally.{" "}
-                <Button onClick={() => { handleAuthChoiceDialogAction("login"); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
                   <UserPlus className="mr-1 h-3 w-3" />Sign up
                 </Button> or {" "}
-                <Button onClick={() => { handleAuthChoiceDialogAction("login"); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { setIsLoginDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
                   <LogIn className="mr-1 h-3 w-3" />Log in
                 </Button>
                 {" "}to see your scores on the online leaderboard and compete with others!
@@ -408,3 +416,6 @@ export default function Home() {
     </>
   );
 }
+
+
+    
