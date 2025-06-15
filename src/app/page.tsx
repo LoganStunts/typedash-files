@@ -36,7 +36,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { useIsMobile } from "@/hooks/use-mobile"; // Import useIsMobile
 
 const HIDE_INTRO_KEY = 'typedash-hide-intro';
 const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice';
@@ -45,7 +44,6 @@ export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
   const router = useRouter();
-  const isMobile = useIsMobile(); // Use the hook
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [showIntroDialog, setShowIntroDialog] = useState(false);
@@ -230,11 +228,9 @@ export default function Home() {
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
               </DropdownMenuSub>
-              {isFirebaseConfigured && (
-                <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
-                  <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
-                </DropdownMenuItem>
-              )}
+              <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
+                <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button
@@ -278,7 +274,7 @@ export default function Home() {
             TypeDash
           </h1>
           <p className="mt-2 text-lg text-muted-foreground">
-            {isMobile ? "Tap & Type!" : "Sharpen Your Keystrokes, Master Your Speed."}
+            Sharpen Your Keystrokes, Master Your Speed.
           </p>
         </header>
 
@@ -307,7 +303,7 @@ export default function Home() {
               <p className="text-md font-semibold">Online Features Unavailable</p>
               <p className="text-sm mt-1">
                 Firebase is not configured, so online leaderboards and profile sync are disabled.
-                 You can continue as a guest; scores are saved locally on this device.
+                 Your scores are saved locally on this device.
               </p>
               <p className="text-xs mt-1">(Developers: Please check your Firebase configuration.)</p>
             </div>
