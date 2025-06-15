@@ -327,19 +327,17 @@ export default function Home() {
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Your scores are saved locally on this device.
-              {isFirebaseConfigured ? (
-                <>
+            {isFirebaseConfigured ? (
+                <p className="text-sm text-muted-foreground mt-1">
+                  Your scores are saved locally.{" "}
                   <Link href="/signup" className="font-medium text-primary hover:underline">Sign up</Link>
-                  {" or "}
-                  <Link href="/login" className="font-medium text-primary hover:underline">Log in</Link>
-                  {" "}to join the online leaderboards and see how your scores compare!
-                </>
+                  {" "}to see your scores on the online leaderboard and compete with others!
+                </p>
               ) : (
-                " Online competition and profile sync are currently unavailable."
+                <p className="text-sm text-muted-foreground mt-1">
+                  Your scores are saved locally on this device. Online competition and profile sync are currently unavailable.
+                </p>
               )}
-            </p>
           </div>
         )}
       </div>
@@ -348,3 +346,5 @@ export default function Home() {
     </>
   );
 }
+
+    

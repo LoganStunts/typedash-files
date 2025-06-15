@@ -379,8 +379,8 @@ export default function TypingTest() {
         </div>
         
         {!isLoadingText && !isErrorPlaceholder && challengeWordCount > 0 && (
-          <div className="text-center -mt-1 mb-0 sm:mb-1 md:mb-2">
-            <p className="text-xs md:text-sm text-muted-foreground">
+          <div className="text-center -mt-1 mb-0 sm:mb-1 md:mb-2 md:text-sm text-xs text-muted-foreground">
+            <p>
               Challenge Length: {challengeWordCount} words
             </p>
           </div>
@@ -490,8 +490,9 @@ export default function TypingTest() {
 
               {isGuest && isFirebaseConfigured && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  Playing as {guestName || "Guest"}. Your scores are saved on this device.
-                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button> to compete online!
+                  Playing as {guestName || "Guest"}. Scores saved locally.{" "}
+                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button>
+                  {" "}to join the online leaderboard!
                 </p>
               )}
                {!isGuest && !currentUser && isFirebaseConfigured && (
@@ -535,3 +536,5 @@ export default function TypingTest() {
     </>
   );
 }
+
+    
