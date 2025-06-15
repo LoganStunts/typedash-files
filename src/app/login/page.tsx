@@ -13,7 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, AlertTriangle } from "lucide-react"; // Added AlertTriangle
+import { Loader2, AlertTriangle } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 const loginSchema = z.object({
@@ -27,7 +27,7 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook, isFirebaseConfigured } = useAuth(); // Get isFirebaseConfigured
+  const { login, signInWithGoogle, signInWithFacebook, isFirebaseConfigured } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -40,7 +40,7 @@ export default function LoginPage() {
   });
 
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
-    if (!isFirebaseConfigured) return; // Prevent submission if not configured
+    if (!isFirebaseConfigured) return;
     setIsLoading(true);
     try {
       await login(data.email, data.password);
@@ -65,7 +65,7 @@ export default function LoginPage() {
   };
 
   const handleSocialLogin = async (provider: "google" | "facebook") => {
-    if (!isFirebaseConfigured) return; // Prevent submission if not configured
+    if (!isFirebaseConfigured) return;
     if (provider === "google") setIsGoogleLoading(true);
     if (provider === "facebook") setIsFacebookLoading(true);
 
@@ -74,8 +74,8 @@ export default function LoginPage() {
       if (provider === "facebook") await signInWithFacebook();
       toast({ title: "Login Successful", description: "Welcome!" });
       router.push("/");
-    } catch (error: any) {
-      let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
+    } catch (error: any)
+       let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
        if (error.code === 'auth/account-exists-with-different-credential') {
         errorMessage = 'An account already exists with the same email address but different sign-in credentials. Try signing in with a different method linked to this email.';
       } else if (error.code === 'auth/popup-closed-by-user') {
@@ -108,15 +108,15 @@ export default function LoginPage() {
         </CardHeader>
         <CardContent>
           {!isFirebaseConfigured && (
-            <div className="mb-6 p-4 bg-destructive/10 border border-destructive text-destructive text-sm rounded-md flex items-start space-x-2">
+            <div className="mb-4 p-3 sm:p-4 bg-destructive/10 border border-destructive text-destructive rounded-md flex items-start space-x-2">
               <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold">Firebase Not Configured</p>
-                <p>Authentication is currently disabled. Developers: Please ensure your Firebase environment variables (<code>NEXT_PUBLIC_FIREBASE_...</code>) are correctly set in your <code>.env.local</code> file and that Firebase is properly initialized.</p>
+                <p className="font-semibold text-sm sm:text-base">Firebase Not Configured</p>
+                <p className="text-xs sm:text-sm">Authentication is currently disabled. Developers: Please ensure your Firebase environment variables (<code>NEXT_PUBLIC_FIREBASE_...</code>) are correctly set in your <code>.env.local</code> file and that Firebase is properly initialized.</p>
               </div>
             </div>
           )}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input id="email" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured} />
@@ -132,9 +132,9 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="my-6 flex items-center">
+          <div className="my-4 sm:my-6 flex items-center">
             <Separator className="flex-grow" />
-            <span className="mx-4 text-xs text-muted-foreground">OR CONTINUE WITH</span>
+            <span className="mx-2 sm:mx-4 text-xs text-muted-foreground">OR CONTINUE WITH</span>
             <Separator className="flex-grow" />
           </div>
 
@@ -159,7 +159,7 @@ export default function LoginPage() {
             </Button>
           </div>
 
-          <p className="mt-6 text-center text-sm text-muted-foreground">
+          <p className="mt-4 sm:mt-6 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
             <Link href="/signup" className="font-medium text-primary hover:underline">
               Sign up
