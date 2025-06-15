@@ -74,7 +74,7 @@ export default function LoginPage() {
       if (provider === "facebook") await signInWithFacebook();
       toast({ title: "Login Successful", description: "Welcome!" });
       router.push("/");
-    } catch (error: any)
+    } catch (error: any) {
        let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
        if (error.code === 'auth/account-exists-with-different-credential') {
         errorMessage = 'An account already exists with the same email address but different sign-in credentials. Try signing in with a different method linked to this email.';
@@ -132,9 +132,9 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="my-4 sm:my-6 flex items-center">
+          <div className="my-3 sm:my-4 flex items-center">
             <Separator className="flex-grow" />
-            <span className="mx-2 sm:mx-4 text-xs text-muted-foreground">OR CONTINUE WITH</span>
+            <span className="mx-2 sm:mx-3 text-xs text-muted-foreground">OR CONTINUE WITH</span>
             <Separator className="flex-grow" />
           </div>
 
