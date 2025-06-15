@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2 } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -31,6 +31,30 @@ interface CharStatus {
 const LOADING_TEXT_PLACEHOLDER = "Loading new text...";
 const ERROR_TEXT_PLACEHOLDER = "Error: Could not load text. Click Skip or Reset to try again.";
 
+const typingTips = [
+  "Keep your wrists straight and fingers curved over the keys.",
+  "Use all your fingers, not just your index fingers. Each finger has its designated keys.",
+  "Practice regularly, even if it's just for 10-15 minutes a day. Consistency is key.",
+  "Focus on accuracy before speed. Speed will naturally increase as your accuracy improves.",
+  "Try not to look at the keyboard while typing. This helps build muscle memory.",
+  "Take short breaks during long typing sessions to avoid fatigue and strain.",
+  "Maintain good posture: sit up straight, feet flat on the floor, and elbows at a 90-degree angle.",
+  "Use online typing tutors and games to make practice more engaging.",
+  "Learn common keyboard shortcuts for your operating system and favorite apps to boost overall productivity.",
+  "The home row (ASDF JKL;) is your anchor. Always return your fingers there.",
+  "Stretch your fingers, wrists, and shoulders occasionally, especially during long sessions.",
+  "Minimize unnecessary hand and finger movements to type more efficiently.",
+  "Listen to the rhythm of your typing. Aim for a steady, consistent pace rather than bursts of speed.",
+  "Warm up your fingers with some light typing exercises before starting a speed test or long document.",
+  "Customize your workspace for comfort. An ergonomic keyboard and mouse can make a big difference.",
+  "Don't get discouraged by mistakes. Everyone makes them. Learn and move on!",
+  "Challenge yourself with different types of texts: prose, code, or even random characters.",
+  "Pay attention to punctuation and capitalization. They are part of accurate typing.",
+  "The 'Shift' key should be pressed with the pinky finger of the opposite hand from the letter being capitalized.",
+  "Practice typing words or phrases that you frequently misspell or find difficult."
+];
+
+
 export default function TypingTest() {
   const [currentTextToType, setCurrentTextToType] = useState<string>("");
   const [userInput, setUserInput] = useState<string>("");
@@ -47,6 +71,7 @@ export default function TypingTest() {
   const [challengeWordCount, setChallengeWordCount] = useState<number>(0);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
+  const [currentTip, setCurrentTip] = useState<string>("");
   
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
@@ -88,6 +113,7 @@ export default function TypingTest() {
     setErrorCount(0);
     setCorrectedErrorCount(0);
     setTimerDisplay("00:00");
+    setCurrentTip(""); // Clear the tip on reset
   }
 
   const resetCurrentAttempt = useCallback(() => {
@@ -275,6 +301,10 @@ export default function TypingTest() {
           console.error("Failed to save score online from TypingTest:", error);
         }
       }
+      
+      // Select and set a random tip
+      const randomIndex = Math.floor(Math.random() * typingTips.length);
+      setCurrentTip(typingTips[randomIndex]);
     }
   };
 
@@ -429,6 +459,16 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
+              
+              {currentTip && (
+                <div className="mt-3 pt-3 border-t border-green-500/30 text-xs sm:text-sm text-muted-foreground text-left">
+                  <p className="flex items-start">
+                    <Lightbulb className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
+                    <span><strong>Typing Tip:</strong> {currentTip}</span>
+                  </p>
+                </div>
+              )}
+
               <div className="mt-3 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                   <Button 
                     onClick={() => setIsScoreboardOpen(true)} 
@@ -495,6 +535,3 @@ export default function TypingTest() {
     </>
   );
 }
-
-
-    
