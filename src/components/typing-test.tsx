@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, LogIn, UserPlus } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -302,7 +302,6 @@ export default function TypingTest() {
         }
       }
       
-      // Select and set a random tip
       const randomIndex = Math.floor(Math.random() * typingTips.length);
       setCurrentTip(typingTips[randomIndex]);
     }
@@ -379,7 +378,7 @@ export default function TypingTest() {
         </div>
         
         {!isLoadingText && !isErrorPlaceholder && challengeWordCount > 0 && (
-          <div className="text-center -mt-1 mb-0 sm:mb-1 md:mb-2 md:text-sm text-xs text-muted-foreground">
+          <div className="text-center -mt-1 mb-1 md:mb-2 md:text-sm text-xs text-muted-foreground">
             <p>
               Challenge Length: {challengeWordCount} words
             </p>
@@ -488,17 +487,22 @@ export default function TypingTest() {
                   </Button>
               </div>
 
-              {isGuest && isFirebaseConfigured && (
+              {isGuest && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Playing as {guestName || "Guest"}. Scores saved locally.{" "}
-                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button>
+                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
+                    <UserPlus className="mr-1 h-3 w-3" />Sign up
+                  </Button> or 
+                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
+                    <LogIn className="mr-1 h-3 w-3" />Log in
+                  </Button>
                   {" "}to join the online leaderboard!
                 </p>
               )}
-               {!isGuest && !currentUser && isFirebaseConfigured && (
+               {!isGuest && !currentUser && isFirebaseConfigured && ( // If not guest, not current user, but firebase is configured (i.e. logged out state)
                  <p className="mt-2 text-xs text-muted-foreground">
-                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs">Log in</Button> or 
-                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button> to save to online leaderboards!
+                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs inline-flex items-center"><LogIn className="mr-1 h-3 w-3" />Log in</Button> or 
+                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center"><UserPlus className="mr-1 h-3 w-3" />Sign up</Button> to save to online leaderboards!
                 </p>
               )}
             </CardContent>
@@ -536,5 +540,4 @@ export default function TypingTest() {
     </>
   );
 }
-
     
