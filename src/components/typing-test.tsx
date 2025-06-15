@@ -448,7 +448,7 @@ export default function TypingTest() {
             <CardHeader className="p-0 mb-1 sm:mb-2">
               <CardTitle className="text-md sm:text-lg text-green-700 dark:text-green-300">Test Completed!</CardTitle>
             </CardHeader>
-            <CardContent className="mt-1 space-y-0.5 text-xs sm:text-sm">
+            <CardContent className="mt-1 space-y-3 text-xs sm:text-sm">
               <p className="text-xs sm:text-sm text-muted-foreground">Your final score:</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
                 <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
@@ -460,15 +460,15 @@ export default function TypingTest() {
               </div>
               
               {currentTip && (
-                <div className="mt-3 pt-3 border-t border-green-500/30 text-xs sm:text-sm text-muted-foreground text-left">
+                <div className="mt-4 pt-4 border-t border-green-500/30 text-sm sm:text-base text-muted-foreground text-left">
                   <p className="flex items-start">
-                    <Lightbulb className="h-4 w-4 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
+                    <Lightbulb className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
                     <span><strong>Typing Tip:</strong> {currentTip}</span>
                   </p>
                 </div>
               )}
 
-              <div className="mt-3 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
+              <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                   <Button 
                     onClick={() => setIsScoreboardOpen(true)} 
                     variant="outline"
@@ -488,7 +488,7 @@ export default function TypingTest() {
               </div>
 
               {isGuest && (
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Playing as {guestName || "Guest"}. Scores saved locally.{" "}
                   <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
                     Sign up
@@ -500,7 +500,7 @@ export default function TypingTest() {
                 </p>
               )}
                {!isGuest && !currentUser && isFirebaseConfigured && ( 
-                 <p className="mt-2 text-xs text-muted-foreground">
+                 <p className="text-xs text-muted-foreground">
                   <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs inline-flex items-center">Log in</Button> or {" "}
                   <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">Sign up</Button> to save to online leaderboards!
                 </p>
@@ -541,3 +541,4 @@ export default function TypingTest() {
   );
 }
     
+
