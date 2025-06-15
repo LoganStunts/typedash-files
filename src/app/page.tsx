@@ -107,7 +107,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1 sm:gap-2"> {/* Reduced gap for tighter icon grouping */}
           <UserProfileAvatar currentUser={currentUser} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -146,6 +146,18 @@ export default function Home() {
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          {isFirebaseConfigured && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="text-muted-foreground hover:text-primary px-2" 
+              onClick={() => setIsScoreboardOpen(true)}
+              title="View Scoreboard"
+            >
+              <Trophy className="h-5 w-5" />
+              <span className="sr-only">View Scoreboard</span>
+            </Button>
+          )}
         </div>
         
         <div className="flex items-center gap-1 sm:gap-2">
