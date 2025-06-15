@@ -1,13 +1,13 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -23,12 +23,41 @@ import {
   DropdownMenuPortal,
 } from "@/components/ui/dropdown-menu";
 import UserProfileAvatar from "@/components/UserProfileAvatar";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
   const router = useRouter();
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
+  const [showIntroDialog, setShowIntroDialog] = useState(false);
+  const [dontShowIntroAgain, setDontShowIntroAgain] = useState(false);
+
+  useEffect(() => {
+    const hideIntroPreference = localStorage.getItem('typedash-hide-intro');
+    if (hideIntroPreference === 'true') {
+      setShowIntroDialog(false);
+    } else {
+      setShowIntroDialog(true); // Default to show if not set or not 'true'
+    }
+  }, []);
+
+  const handleIntroDialogClose = () => {
+    if (dontShowIntroAgain) {
+      localStorage.setItem('typedash-hide-intro', 'true');
+    }
+    setShowIntroDialog(false);
+  };
 
   const handleLogout = async () => {
     if (!isFirebaseConfigured) return;
@@ -42,6 +71,38 @@ export default function Home() {
 
   return (
     <>
+    <AlertDialog open={showIntroDialog} onOpenChange={setShowIntroDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</AlertDialogTitle>
+          <AlertDialogDescription className="flex flex-col items-center text-center space-y-4 pt-3 text-foreground/90">
+            <div className="flex items-center space-x-3">
+              <Keyboard className="h-8 w-8 text-accent" />
+              <Bluetooth className="h-8 w-8 text-accent" />
+            </div>
+            <p className="text-base">
+              TypeDash is designed to help you boost your typing speed and accuracy,
+              especially when using a <strong>Bluetooth keyboard</strong> with your mobile device or computer.
+            </p>
+            <p className="text-sm text-muted-foreground">Practice regularly to see improvement!</p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
+          <div className="flex items-center space-x-2 mt-4 sm:mt-0">
+            <Checkbox
+              id="dont-show-again"
+              checked={dontShowIntroAgain}
+              onCheckedChange={(checked) => setDontShowIntroAgain(checked as boolean)}
+            />
+            <Label htmlFor="dont-show-again" className="text-sm font-normal text-muted-foreground">
+              Don't show this again
+            </Label>
+          </div>
+          <AlertDialogAction onClick={handleIntroDialogClose} className="w-full sm:w-auto bg-primary hover:bg-primary/90">Got it!</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
@@ -87,7 +148,6 @@ export default function Home() {
         </div>
         
         <div className="flex items-center gap-1 sm:gap-2">
-          {/* Auth buttons will remain here */}
           {!loading && currentUser && isFirebaseConfigured ? (
             <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
               <LogOut className="h-4 w-4 md:mr-2" />
@@ -146,11 +206,6 @@ export default function Home() {
             </div>
           </div>
         )}
-        {/* The following block was removed as AuthProvider handles the initial loading screen
-          {loading && !currentUser && (
-          <div className="mt-8 p-6">
-          </div>
-        )} */}
       </div>
     </main>
     <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
