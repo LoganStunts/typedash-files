@@ -49,6 +49,7 @@ export default function TypingTest() {
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   
   const inputRef = useRef<HTMLInputElement>(null);
+  const scrollableTextContainerRef = useRef<HTMLDivElement>(null); // Ref for the scrollable text area
   const { toast } = useToast();
   const { currentUser } = useAuth();
 
@@ -174,11 +175,24 @@ export default function TypingTest() {
           setAccuracy(100);
         }
       }, 1000); 
+
+      // Auto-scroll logic
+      if (scrollableTextContainerRef.current) {
+        const container = scrollableTextContainerRef.current;
+        const currentCharElement = container.querySelector<HTMLElement>('span[data-is-current="true"]');
+        if (currentCharElement) {
+          currentCharElement.scrollIntoView({
+            behavior: 'smooth', // Can be 'auto' for instant scroll
+            block: 'center',    // Tries to keep the current line in the vertical center
+            inline: 'nearest',  // Ensures horizontal visibility if line wrapping occurs
+          });
+        }
+      }
     }
     
     return () => clearInterval(intervalId);
 
-  }, [testStarted, testFinished, startTime, userInput, isLoadingText, currentTextToType, isErrorPlaceholder]);
+  }, [testStarted, testFinished, startTime, userInput, isLoadingText, currentTextToType, isErrorPlaceholder, renderedChars]);
 
 
   const handleInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -266,7 +280,7 @@ export default function TypingTest() {
     <Card className="w-full shadow-xl">
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-            <CardTitle className="text-center text-xl sm:text-2xl md:text-3xl font-headline text-primary">Typing Challenge</CardTitle>
+            <CardTitle className="text-center text-lg sm:text-xl md:text-2xl font-headline text-primary">Typing Challenge</CardTitle>
             <div className="w-full sm:w-48"> 
               <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
                 <SelectTrigger className="w-full text-xs sm:text-sm" aria-label="Select language">
@@ -285,20 +299,20 @@ export default function TypingTest() {
             </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3 sm:space-y-4">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="rounded-lg border bg-card p-2 shadow">
+      <CardContent className="space-y-2 sm:space-y-3">
+        <div className="grid grid-cols-3 gap-1 sm:gap-2 text-center">
+          <div className="rounded-lg border bg-card p-1 sm:p-2 shadow">
             <p className="text-xs font-medium text-muted-foreground">WPM</p>
-            <p className="text-xl sm:text-2xl font-bold text-accent">{wpm}</p>
+            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent">{wpm}</p>
           </div>
-          <div className="rounded-lg border bg-card p-2 shadow">
+          <div className="rounded-lg border bg-card p-1 sm:p-2 shadow">
             <p className="text-xs font-medium text-muted-foreground">Accuracy</p>
-            <p className="text-xl sm:text-2xl font-bold text-accent">{accuracy}%</p>
+            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent">{accuracy}%</p>
           </div>
-          <div className="rounded-lg border bg-card p-2 shadow">
+          <div className="rounded-lg border bg-card p-1 sm:p-2 shadow">
             <p className="text-xs font-medium text-muted-foreground">Time</p>
-            <p className="text-xl sm:text-2xl font-bold text-accent flex items-center justify-center">
-              <TimerIcon className="h-4 w-4 mr-1 sm:h-5 sm:w-5 sm:mr-2 hidden sm:inline" />
+            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent flex items-center justify-center">
+              <TimerIcon className="h-3 w-3 mr-1 sm:h-4 sm:w-4 sm:mr-1.5 md:h-5 md:w-5 md:mr-2 hidden sm:inline" />
               {timerDisplay}
             </p>
           </div>
@@ -316,8 +330,15 @@ export default function TypingTest() {
         {!testFinished ? (
           <>
             <div
+              ref={scrollableTextContainerRef}
               className={cn(
-                "text-base sm:text-lg md:text-xl leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none min-h-[70px] sm:min-h-[80px] md:min-h-[100px]",
+                "text-sm sm:text-base md:text-lg leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
+                // Set explicit heights for ~3 lines of text visibility + padding.
+                // Base: 14px * 1.625 (leading-relaxed) * 3 lines = ~68px. Padding p-2 (8px*2=16px). Total ~84px.
+                // SM: 16px * 1.625 * 3 lines = ~78px. Padding p-3 (12px*2=24px). Total ~102px.
+                // MD: 18px * 1.625 * 3 lines = ~88px. Padding p-3 (12px*2=24px). Total ~112px.
+                "h-[84px] sm:h-[102px] md:h-[112px]",
+                "overflow-y-auto", // Enable vertical scrolling
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
               onClick={() => !(isLoadingText || isErrorPlaceholder) && inputRef.current?.focus()}
@@ -343,6 +364,7 @@ export default function TypingTest() {
                       },
                       'transition-colors duration-100 ease-in-out'
                     )}
+                    data-is-current={status === 'current' ? 'true' : undefined}
                   >
                     {char}
                   </span>
@@ -357,7 +379,7 @@ export default function TypingTest() {
               value={userInput}
               onChange={handleInputChange}
               placeholder={isLoadingText ? "Loading..." : (isErrorPlaceholder ? "Cannot type, error in text." : "Start typing here...")}
-              className="w-full text-sm sm:text-base p-2 text-center border-2 focus:border-primary"
+              className="w-full text-xs sm:text-sm p-2 text-center border-2 focus:border-primary"
               disabled={testFinished || isLoadingText || isErrorPlaceholder}
               autoFocus
               autoComplete="off"
@@ -367,13 +389,13 @@ export default function TypingTest() {
             />
           </>
         ) : (
-          <Card className="text-center p-4 sm:p-6 bg-green-50 dark:bg-green-900/50 border-green-500/50 rounded-lg shadow-md">
-            <CardHeader className="p-0 mb-2 sm:mb-3">
-              <CardTitle className="text-lg sm:text-xl text-green-700 dark:text-green-300">Test Completed!</CardTitle>
+          <Card className="text-center p-3 sm:p-4 bg-green-50 dark:bg-green-900/50 border-green-500/50 rounded-lg shadow-md">
+            <CardHeader className="p-0 mb-1 sm:mb-2">
+              <CardTitle className="text-md sm:text-lg text-green-700 dark:text-green-300">Test Completed!</CardTitle>
             </CardHeader>
-            <CardContent className="mt-2 space-y-1 text-xs sm:text-sm">
-              <p className="text-sm sm:text-base text-muted-foreground">Your final score:</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-left mx-auto max-w-xs">
+            <CardContent className="mt-1 space-y-0.5 text-xs sm:text-sm">
+              <p className="text-xs sm:text-sm text-muted-foreground">Your final score:</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
                 <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
                 <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
                 <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
@@ -385,9 +407,9 @@ export default function TypingTest() {
                  <Button 
                     onClick={() => setIsScoreboardOpen(true)} 
                     variant="link" 
-                    className="mt-2 text-primary text-xs sm:text-sm"
+                    className="mt-1 text-primary text-xs sm:text-sm p-0 h-auto"
                   >
-                    <Trophy className="mr-2 h-4 w-4" /> View Scoreboard
+                    <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Scoreboard
                   </Button>
               )}
             </CardContent>
@@ -398,25 +420,25 @@ export default function TypingTest() {
           <Button 
             onClick={resetCurrentAttempt} 
             variant="default" 
-            size="default"
-            className="bg-primary hover:bg-primary/90 flex-grow sm:flex-grow-0 text-sm" 
+            size="sm" // Make buttons slightly smaller
+            className="bg-primary hover:bg-primary/90 flex-grow sm:flex-grow-0 text-xs sm:text-sm" 
             disabled={isLoadingText && !isErrorPlaceholder && !testFinished}
           >
-            {(isLoadingText && currentTextToType === LOADING_TEXT_PLACEHOLDER && !isErrorPlaceholder) ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />} 
+            {(isLoadingText && currentTextToType === LOADING_TEXT_PLACEHOLDER && !isErrorPlaceholder) ? <Loader2 className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />} 
             {testFinished ? "Try Same Again" : "Reset Test"}
           </Button>
           <Button 
             onClick={() => loadNewTest()} 
             variant="outline" 
-            size="default"
-            className="text-primary border-primary hover:bg-primary/10 flex-grow sm:flex-grow-0 text-sm" 
+            size="sm" // Make buttons slightly smaller
+            className="text-primary border-primary hover:bg-primary/10 flex-grow sm:flex-grow-0 text-xs sm:text-sm" 
             disabled={isLoadingText}
           >
-            {isLoadingText && currentTextToType !== ERROR_TEXT_PLACEHOLDER ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <SkipForward className="mr-2 h-5 w-5" />}
+            {isLoadingText && currentTextToType !== ERROR_TEXT_PLACEHOLDER ? <Loader2 className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5 animate-spin" /> : <SkipForward className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />}
             {testFinished ? "Next Challenge" : "Skip to Next"}
           </Button>
         </div>
-         <p className="text-xs text-muted-foreground text-center pt-1 sm:pt-2">
+         <p className="text-xs text-muted-foreground text-center pt-1">
             Tip: Focus on accuracy first, speed will follow. WPM is based on 5-character words.
           </p>
       </CardContent>
@@ -425,4 +447,3 @@ export default function TypingTest() {
     </>
   );
 }
-
