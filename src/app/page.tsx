@@ -25,14 +25,22 @@ import {
 } from "@/components/ui/dropdown-menu";
 import UserProfileAvatar from "@/components/UserProfileAvatar";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
+  AlertDialogFooter as IntroAlertDialogFooter,
+  AlertDialogHeader as IntroAlertDialogHeader,
+  AlertDialogTitle as IntroAlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -56,7 +64,9 @@ export default function Home() {
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (currentUser || isGuest || loading) {
+    if (loading) return; // Wait until auth state is resolved
+
+    if (currentUser || isGuest) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
@@ -90,7 +100,7 @@ export default function Home() {
     }
   };
 
-  const handleAuthChoiceDialogClose = (action: "guest" | "login" | "dismiss") => {
+  const handleAuthChoiceDialogClose = (action?: "guest" | "login" | "dismiss") => {
     if (dontShowAuthChoiceAgain && (action === "dismiss" || action === "guest")) {
       localStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
@@ -114,12 +124,12 @@ export default function Home() {
     }
   };
   
-  const handleOpenLoginDialog = () => {
+  const handleOpenLoginDialogFromAuthChoice = () => {
     setShowAuthChoiceDialog(false); // Close auth choice if open
     setIsLoginDialogOpen(true);
   };
 
-  const handleOpenSignupDialog = () => {
+  const handleOpenSignupDialogFromAuthChoice = () => {
     setShowAuthChoiceDialog(false); // Close auth choice if open
     setIsSignupDialogOpen(true);
   };
@@ -146,9 +156,9 @@ export default function Home() {
     <>
     <AlertDialog open={showIntroDialog} onOpenChange={(open) => { if (!open) handleIntroDialogClose(); else setShowIntroDialog(open); }}>
       <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</AlertDialogTitle>
-        </AlertDialogHeader>
+        <IntroAlertDialogHeader>
+          <IntroAlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</IntroAlertDialogTitle>
+        </IntroAlertDialogHeader>
         <div className="flex flex-col items-center text-center space-y-4 pt-3 text-foreground/90">
           <div className="flex items-center space-x-3">
             <Keyboard className="h-8 w-8 text-accent" />
@@ -160,7 +170,7 @@ export default function Home() {
           </p>
           <p className="text-sm text-muted-foreground">Practice regularly to see improvement!</p>
         </div>
-        <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
+        <IntroAlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
           <div className="flex items-center space-x-2 mt-4 sm:mt-0">
             <Checkbox
               id="dont-show-intro-again"
@@ -172,21 +182,21 @@ export default function Home() {
             </Label>
           </div>
           <AlertDialogAction onClick={handleIntroDialogClose} className="w-full sm:w-auto bg-primary hover:bg-primary/90">Got it!</AlertDialogAction>
-        </AlertDialogFooter>
+        </IntroAlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
 
-    <AlertDialog open={showAuthChoiceDialog} onOpenChange={(open) => {
-        if (!open) handleAuthChoiceDialogClose("dismiss");
+    <Dialog open={showAuthChoiceDialog} onOpenChange={(open) => {
+        if (!open) handleAuthChoiceDialogClose("dismiss"); // Handles X and overlay click
         else setShowAuthChoiceDialog(open);
       }}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</AlertDialogTitle>
-          <AlertDialogDescription className="text-center text-sm">
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</DialogTitle>
+          <DialogDescription className="text-center text-sm">
             Sign in/up to compete online, or continue as guest for local play.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+          </DialogDescription>
+        </DialogHeader>
         <div className="space-y-4 py-4">
         <div className="text-center">
             <Label htmlFor="guestName" className="text-sm font-medium text-center">Enter Guest Name (Optional)</Label>
@@ -207,8 +217,8 @@ export default function Home() {
             </Button>
           )}
         </div>
-        <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
-           <div className="flex items-center space-x-2 mt-4 sm:mt-0">
+        <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
+           <div className="flex items-center space-x-2 mt-2 sm:mt-0">
             <Checkbox
               id="dont-show-auth-choice-again"
               checked={dontShowAuthChoiceAgain}
@@ -218,9 +228,14 @@ export default function Home() {
               Don't show this again
             </Label>
           </div>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+           {!isFirebaseConfigured && (
+              <Button onClick={() => handleAuthChoiceDialogClose("login")} variant="link" className="text-sm">
+                Login / Sign Up
+              </Button>
+            )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <LoginDialog 
         isOpen={isLoginDialogOpen} 
@@ -307,10 +322,10 @@ export default function Home() {
             </Button>
           ) : !loading && !currentUser && !isGuest && isFirebaseConfigured ? (
             <div className="flex gap-1 sm:gap-2">
-              <Button onClick={handleOpenLoginDialog} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
+              <Button onClick={() => setIsLoginDialogOpen(true)} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
                 Login
               </Button>
-              <Button onClick={handleOpenSignupDialog} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
+              <Button onClick={() => setIsSignupDialogOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
                 Sign Up
               </Button>
             </div>
@@ -341,10 +356,10 @@ export default function Home() {
               Sign up or log in to save your scores to the online leaderboards and see how you rank against other players.
             </p>
             <div className="mt-4 flex justify-center gap-3">
-                <Button onClick={handleOpenLoginDialog} variant="default" size="md" className="bg-primary hover:bg-primary/90">
+                <Button onClick={() => setIsLoginDialogOpen(true)} variant="default" size="md" className="bg-primary hover:bg-primary/90">
                   Login
                 </Button>
-                <Button onClick={handleOpenSignupDialog} variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10">
+                <Button onClick={() => setIsSignupDialogOpen(true)} variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10">
                   Sign Up
                 </Button>
             </div>
@@ -368,10 +383,10 @@ export default function Home() {
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
              <p className="text-sm text-muted-foreground mt-1">
                 Your scores are saved locally.{" "}
-                <Button onClick={handleOpenSignupDialog} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
                   <UserPlus className="mr-1 h-3 w-3" />Sign up
                 </Button> or {" "}
-                <Button onClick={handleOpenLoginDialog} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { setIsLoginDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
                   <LogIn className="mr-1 h-3 w-3" />Log in
                 </Button>
                 {" "}to see your scores on the online leaderboard and compete with others!
@@ -385,4 +400,3 @@ export default function Home() {
   );
 }
     
-
