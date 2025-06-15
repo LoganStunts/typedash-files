@@ -19,7 +19,7 @@ export type GenerateTypingTextInput = z.infer<typeof GenerateTypingTextInputSche
 
 // Output schema
 const GenerateTypingTextOutputSchema = z.object({
-  text: z.string().describe('A single paragraph of text suitable for a typing test, between 250 and 350 characters long, sourced from famous speeches or encyclopedia excerpts in the specified language, with varied punctuation and no markdown formatting.'),
+  text: z.string().describe('A single paragraph of text suitable for a typing test, between 250 and 350 characters long, sourced from famous speeches, encyclopedia excerpts, classic literature, or factual articles in the specified language, with varied punctuation and no markdown formatting.'),
 });
 export type GenerateTypingTextOutput = z.infer<typeof GenerateTypingTextOutputSchema>;
 
@@ -33,7 +33,8 @@ const typingTextPrompt = ai.definePrompt({
   output: {schema: GenerateTypingTextOutputSchema},
   prompt: `You are an assistant that provides text for typing speed tests.
 Your goal is to generate a single paragraph of text suitable for a typing test.
-The text should be sourced from famous speeches or encyclopedia excerpts.
+The text should be sourced from a WIDE and VARIED range of materials such as famous speeches, encyclopedia excerpts, classic literature, or factual articles.
+Please ensure that EACH generated text is unique and different from previous requests, even for the same language.
 It must be between 250 and 350 characters long.
 It should contain a mix of common and less common words for the specified language.
 It should include varied punctuation such as commas, periods, and potentially semicolons, exclamation marks, or question marks, appropriate for the language.
@@ -50,6 +51,9 @@ Ensure you use appropriate accents, special characters, and punctuation for the 
 
 Language: {{{language}}}
 `,
+  config: {
+    temperature: 0.9, // Higher temperature for more diverse outputs
+  }
 });
 
 const generateTypingTextFlow = ai.defineFlow(
