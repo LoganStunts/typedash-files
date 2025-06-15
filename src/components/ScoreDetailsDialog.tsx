@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
 import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card"; // Import Card and CardContent
+import { Card, CardContent } from "@/components/ui/card";
 
 interface ScoreDetailsDialogProps {
   isOpen: boolean;
@@ -44,11 +44,11 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: Scor
         <DialogHeader>
           <DialogTitle className="text-2xl">Score Details</DialogTitle>
           <DialogDescription>
-            Detailed performance for {score.userEmail || 'Anonymous'} on {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy 'at' HH:mm") : 'N/A'}.
+            Detailed performance for {score.userEmail || 'Anonymous'} on {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy 'at' HH:mm") : format(new Date(score.timestamp), "MMM d, yyyy 'at' HH:mm")}.
           </DialogDescription>
         </DialogHeader>
         
-        <ScrollArea className="flex-grow pr-6 -mr-6"> {/* Add padding for scrollbar */}
+        <ScrollArea className="flex-grow pr-6 -mr-6"> 
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
               <StatItem icon={BarChart} label="WPM" value={score.wpm} />

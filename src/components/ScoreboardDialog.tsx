@@ -19,11 +19,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Loader2, Trophy, AlertTriangle, Info } from "lucide-react";
-import { getTopScores } from "@/services/scoreService";
+import { Loader2, Trophy, AlertTriangle, Info, UserCircle } from "lucide-react"; // Added UserCircle
+import { getLocalScores } from "@/services/scoreService"; // Changed from getTopScores
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
-import ScoreDetailsDialog from "./ScoreDetailsDialog"; // Import the new details dialog
+import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
 
 interface ScoreboardDialogProps {
   isOpen: boolean;
@@ -39,25 +39,26 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, triggerButton }
   const [selectedScoreForDetails, setSelectedScoreForDetails] = useState<ScoreEntry | null>(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      fetchScores();
-    }
-  }, [isOpen]);
-
-  const fetchScores = async () => {
+  const fetchLocalScores = async () => { // Renamed function
     setIsLoading(true);
     setError(null);
     try {
-      const topScores = await getTopScores(10);
-      setScores(topScores);
+      const localScores = await getLocalScores(20); // Fetch top 20 local scores
+      setScores(localScores);
     } catch (err) {
-      setError("Failed to load scores. Please try again.");
+      setError("Failed to load local scores. Please try again.");
       console.error(err);
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchLocalScores();
+    }
+  }, [isOpen]);
+
 
   const handleOpenDetails = (score: ScoreEntry) => {
     setSelectedScoreForDetails(score);
@@ -68,14 +69,14 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, triggerButton }
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         {triggerButton && <DialogTrigger asChild>{triggerButton}</DialogTrigger>}
-        <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col"> {/* Increased width for new column */}
+        <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="text-2xl flex items-center">
               <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
-              Top Scores
+              Local High Scores
             </DialogTitle>
             <DialogDescription>
-              See who's topping the leaderboard. Scores are ranked by WPM, then Accuracy.
+              Your top scores on this device. Scores are ranked by WPM, then Accuracy.
             </DialogDescription>
           </DialogHeader>
           <div className="flex-grow overflow-y-auto">
@@ -87,11 +88,13 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, triggerButton }
               <div className="flex flex-col justify-center items-center h-full text-destructive">
                 <AlertTriangle className="h-12 w-12 mb-2" />
                 <p>{error}</p>
-                <Button onClick={fetchScores} variant="outline" className="mt-4">Retry</Button>
+                <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
               </div>
             ) : scores.length === 0 ? (
-              <div className="flex justify-center items-center h-full text-muted-foreground">
-                <p>No scores recorded yet. Be the first!</p>
+              <div className="flex flex-col justify-center items-center h-full text-muted-foreground">
+                <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                <p className="text-lg">No scores recorded yet on this device.</p>
+                <p className="text-sm">Complete a typing test to see your scores here!</p>
               </div>
             ) : (
               <Table>
@@ -115,7 +118,8 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, triggerButton }
                       <TableCell className="text-right">{score.wpm}</TableCell>
                       <TableCell className="text-right">{score.accuracy}%</TableCell>
                       <TableCell className="text-right text-xs">
-                        {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy") : 'N/A'}
+                        {/* Timestamp is now always a Date object */}
+                        {format(score.timestamp, "MMM d, yyyy")} 
                       </TableCell>
                       <TableCell className="text-center">
                         <Button 

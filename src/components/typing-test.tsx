@@ -17,10 +17,10 @@ import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
-import { addScore } from "@/services/scoreService";
+import { addLocalScore } from "@/services/scoreService"; // Changed from addScore
 import type { NewScoreData } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
-import { db } from "@/lib/firebase"; 
+// import { db } from "@/lib/firebase"; // No longer needed for scores
 
 
 interface CharStatus {
@@ -51,7 +51,7 @@ export default function TypingTest() {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
   const { toast } = useToast();
-  const { currentUser, isGuest, guestName, isFirebaseConfigured } = useAuth();
+  const { currentUser, isGuest, guestName } = useAuth(); // isFirebaseConfigured no longer directly gates score saving here
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
 
@@ -250,27 +250,22 @@ export default function TypingTest() {
         }
       }
 
-      if (currentUser && !isGuest && db && isFirebaseConfigured) {
-        const scoreData: NewScoreData = {
-          wpm: finalWpm > 0 ? finalWpm : 0,
-          accuracy: finalAccuracy,
-          uncorrectedErrors: finalUncorrectedErrors,
-          correctedErrors: correctedErrorCount,
-          timeTaken: timerDisplay,
-          challengeWordCount: challengeWordCount,
-          challengeText: currentTextToType, 
-        };
-        try {
-          await addScore(scoreData, currentUser.uid, currentUser.email);
-        } catch (error) {
-          console.error("Failed to save score from TypingTest:", error);
-        }
-      } else if (isGuest) {
-         toast({
-            title: "Guest Mode",
-            description: "Scores are not saved to the online leaderboard in guest mode.",
-            variant: "default",
-          });
+      // Save score locally regardless of login state
+      const scoreData: NewScoreData = {
+        wpm: finalWpm > 0 ? finalWpm : 0,
+        accuracy: finalAccuracy,
+        uncorrectedErrors: finalUncorrectedErrors,
+        correctedErrors: correctedErrorCount,
+        timeTaken: timerDisplay,
+        challengeWordCount: challengeWordCount,
+        challengeText: currentTextToType, 
+      };
+      const currentUserName = currentUser?.displayName || guestName || "Anonymous";
+      try {
+        await addLocalScore(scoreData, currentUserName);
+      } catch (error) {
+        console.error("Failed to save score locally from TypingTest:", error);
+        // Toast notification is handled within addLocalScore
       }
     }
   };
@@ -339,7 +334,7 @@ export default function TypingTest() {
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
                 "text-xs sm:text-sm md:text-base lg:text-lg", 
-                "h-[74px] sm:h-[92px] md:h-[102px] lg:h-[112px]", // Adjusted height for mobile
+                "h-[74px] sm:h-[92px] md:h-[102px] lg:h-[112px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -405,18 +400,17 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
-              {currentUser && !isGuest && isFirebaseConfigured && (
-                 <Button 
-                    onClick={() => setIsScoreboardOpen(true)} 
-                    variant="link" 
-                    className="mt-1 text-primary text-xs sm:text-sm p-0 h-auto"
-                  >
-                    <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Scoreboard
-                  </Button>
-              )}
+              {/* Scoreboard button is now always available for local scores */}
+              <Button 
+                  onClick={() => setIsScoreboardOpen(true)} 
+                  variant="link" 
+                  className="mt-1 text-primary text-xs sm:text-sm p-0 h-auto"
+                >
+                  <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Local High Scores
+              </Button>
               {isGuest && (
                 <p className="mt-2 text-xs text-muted-foreground">
-                  You are playing as a guest. Scores are not saved to the online leaderboard.
+                  Playing as {guestName || "Guest"}. Your scores are saved on this device.
                 </p>
               )}
             </CardContent>
@@ -450,7 +444,8 @@ export default function TypingTest() {
           </p>
       </CardContent>
     </Card>
-    {currentUser && !isGuest && isFirebaseConfigured && <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />}
+    {/* ScoreboardDialog is now always available for local scores */}
+    <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
     </>
   );
 }
