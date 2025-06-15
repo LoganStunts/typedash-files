@@ -53,34 +53,33 @@ export default function Home() {
   const [enteredGuestName, setEnteredGuestName] = useState("");
 
   useEffect(() => {
-    if (loading) {
-      // Still determining auth state, wait before deciding on dialogs
-      return;
-    }
-
-    // If user is logged in or already a guest, no initial dialogs needed
-    if (currentUser || isGuest) {
+    // If user is logged in or already a guest or auth is still loading,
+    // ensure no initial dialogs are shown.
+    if (currentUser || isGuest || loading) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
 
-    // User is not logged in and not a guest. Decide which dialog to show.
+    // At this point: not loading, not currentUser, and not isGuest.
+    // User is unidentified. Decide which dialog to show based on preferences.
     const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
     const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
 
     if (hideIntroPreference === 'true') {
-      setShowIntroDialog(false); // Ensure intro is hidden
+      // User has chosen to hide the intro dialog.
+      setShowIntroDialog(false); // Ensure intro is hidden.
       if (hideAuthChoicePreference !== 'true') {
-        setShowAuthChoiceDialog(true); // Show auth choice
+        // User has NOT chosen to hide the auth choice dialog, so show it.
+        setShowAuthChoiceDialog(true);
       } else {
-        setShowAuthChoiceDialog(false); // Ensure auth choice is hidden
+        // User has chosen to hide both.
+        setShowAuthChoiceDialog(false); // Ensure auth choice is hidden.
       }
     } else {
-      // Intro not hidden (or preference not set), so show intro dialog.
-      // Auth choice dialog will be handled when intro is closed.
+      // User has NOT chosen to hide the intro dialog (or no preference set), so show intro.
       setShowIntroDialog(true);
-      setShowAuthChoiceDialog(false); 
+      setShowAuthChoiceDialog(false); // Auth choice will be handled when intro dialog closes.
     }
   }, [currentUser, isGuest, loading]);
 
@@ -112,21 +111,17 @@ export default function Home() {
 
   const handleLogout = async () => {
     try {
-      await logout(); 
-      // After logout, re-evaluate if auth choice dialog should be shown,
-      // but only if the user hasn't chosen to hide it.
+      await logout();
       const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
       }
-      // No explicit router.push("/") here, as AuthContext state change should trigger re-render
-      // and the useEffect will handle dialog visibility if needed.
     } catch (error) {
       console.error("Failed to log out", error);
     }
   };
 
-  if (loading && !isGuest && !currentUser) { 
+  if (loading && !isGuest && !currentUser) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -333,7 +328,7 @@ export default function Home() {
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Your scores are saved locally on this device. 
+              Your scores are saved locally on this device.
               {isFirebaseConfigured ? (
                 <>
                   <Link href="/signup" className="font-medium text-primary hover:underline">Sign up</Link>
