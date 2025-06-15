@@ -46,8 +46,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-const HIDE_INTRO_KEY = 'typedash-hide-intro';
-const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice';
+const HIDE_INTRO_KEY = 'typedash-hide-intro-session'; // Changed for sessionStorage
+const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session'; // Changed for sessionStorage
 
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
@@ -64,15 +64,15 @@ export default function Home() {
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (loading) return; // Wait until auth state is resolved
+    if (loading) return; 
 
     if (currentUser || isGuest) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
-    const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
-    const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+    const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
+    const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
 
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false); 
@@ -88,12 +88,12 @@ export default function Home() {
   }, [currentUser, isGuest, loading]);
 
   const handleIntroDialogClose = () => {
-    if (dontShowIntroAgain) {
-      localStorage.setItem(HIDE_INTRO_KEY, 'true');
+    if (dontShowIntroAgain && typeof window !== "undefined") {
+      sessionStorage.setItem(HIDE_INTRO_KEY, 'true');
     }
     setShowIntroDialog(false);
     if (!currentUser && !isGuest) {
-        const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+        const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
         }
@@ -101,8 +101,8 @@ export default function Home() {
   };
 
   const handleAuthChoiceDialogClose = (action?: "guest" | "login" | "dismiss") => {
-    if (dontShowAuthChoiceAgain && (action === "dismiss" || action === "guest")) {
-      localStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
+    if (dontShowAuthChoiceAgain && (action === "dismiss" || action === "guest") && typeof window !== "undefined") {
+      sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
     setShowAuthChoiceDialog(false);
     if (action === "guest") {
@@ -115,7 +115,7 @@ export default function Home() {
   const handleLogout = async () => {
     try {
       await logout();
-      const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+      const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
       }
@@ -125,18 +125,18 @@ export default function Home() {
   };
   
   const handleOpenLoginDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false); // Close auth choice if open
+    setShowAuthChoiceDialog(false); 
     setIsLoginDialogOpen(true);
   };
 
   const handleOpenSignupDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false); // Close auth choice if open
+    setShowAuthChoiceDialog(false); 
     setIsSignupDialogOpen(true);
   };
   
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
     if (!open && !currentUser && !isGuest) {
-        const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+        const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
         }
@@ -187,7 +187,7 @@ export default function Home() {
     </AlertDialog>
 
     <Dialog open={showAuthChoiceDialog} onOpenChange={(open) => {
-        if (!open) handleAuthChoiceDialogClose("dismiss"); // Handles X and overlay click
+        if (!open) handleAuthChoiceDialogClose("dismiss"); 
         else setShowAuthChoiceDialog(open);
       }}>
       <DialogContent>
@@ -212,7 +212,7 @@ export default function Home() {
             <User className="mr-2 h-4 w-4" /> Continue as Guest
           </Button>
           {isFirebaseConfigured && (
-            <Button onClick={() => handleAuthChoiceDialogClose("login")} variant="outline" className="w-full">
+            <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
                 <LogIn className="mr-2 h-4 w-4" /> Sign In / Sign Up
             </Button>
           )}
@@ -228,11 +228,9 @@ export default function Home() {
               Don't show this again
             </Label>
           </div>
-           {!isFirebaseConfigured && (
-              <Button onClick={() => handleAuthChoiceDialogClose("login")} variant="link" className="text-sm">
-                Login / Sign Up
-              </Button>
-            )}
+          <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="link" className="text-sm">
+            Login / Sign Up
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
