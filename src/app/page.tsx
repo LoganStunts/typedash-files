@@ -316,7 +316,10 @@ export default function Home() {
               Your scores are saved locally on this device. 
               {isFirebaseConfigured ? (
                 <>
-                  <Link href="/signup" className="font-medium text-primary hover:underline ml-1">Sign up</Link> to compete with other players online!
+                  <Link href="/signup" className="font-medium text-primary hover:underline">Sign up</Link>
+                  {" or "}
+                  <Link href="/login" className="font-medium text-primary hover:underline">Log in</Link>
+                  {" "}to join the online leaderboards and see how your scores compare!
                 </>
               ) : (
                 " Online competition and profile sync are currently unavailable."
@@ -330,5 +333,7 @@ export default function Home() {
     </>
   );
 }
+
+    
 
     
