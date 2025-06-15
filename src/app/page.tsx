@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe, UserPlus, LogIn } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -17,10 +17,6 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  // DropdownMenuSub, // Temporarily removed for troubleshooting
-  // DropdownMenuSubContent, // Temporarily removed
-  // DropdownMenuSubTrigger, // Temporarily removed
-  // DropdownMenuPortal, // Temporarily removed
 } from "@/components/ui/dropdown-menu";
 import UserProfileAvatar from "@/components/UserProfileAvatar";
 import {
@@ -106,6 +102,13 @@ export default function Home() {
     }
   };
 
+  const handleIntroDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Enter' && showIntroDialog) {
+      event.preventDefault();
+      handleIntroDialogClose();
+    }
+  };
+
   const handleAuthChoiceDialogAction = (action: "guest" | "login") => {
     if (action === "guest" && dontShowAuthChoiceAgain && typeof window !== "undefined") {
       sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
@@ -164,7 +167,11 @@ export default function Home() {
 
   return (
     <>
-    <AlertDialog open={showIntroDialog} onOpenChange={(open) => { if (!open) handleIntroDialogClose(); else setShowIntroDialog(open); }}>
+    <AlertDialog 
+      open={showIntroDialog} 
+      onOpenChange={(open) => { if (!open) handleIntroDialogClose(); else setShowIntroDialog(open); }}
+      onKeyDown={handleIntroDialogKeyDown}
+    >
       <AlertDialogContent>
         <IntroAlertDialogHeader>
           <IntroAlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</IntroAlertDialogTitle>
@@ -400,6 +407,8 @@ export default function Home() {
     </>
   );
 }
+    
+
     
 
     
