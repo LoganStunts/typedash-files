@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2, Globe } from "lucide-react"; // Added Globe
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2, Globe } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -36,6 +36,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { useIsMobile } from "@/hooks/use-mobile"; // Import useIsMobile
 
 const HIDE_INTRO_KEY = 'typedash-hide-intro';
 const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice';
@@ -44,6 +45,7 @@ export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
   const router = useRouter();
+  const isMobile = useIsMobile(); // Use the hook
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [showIntroDialog, setShowIntroDialog] = useState(false);
@@ -56,13 +58,13 @@ export default function Home() {
     const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
-      if (!currentUser && !isGuest) {
+      if (!currentUser && !isGuest && !loading) { // Check loading state
         const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
         if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
         }
       }
-    } else {
+    } else if (!loading) { // Only show intro if not loading and preference not set
       setShowIntroDialog(true);
     }
   }, [currentUser, isGuest, loading]);
@@ -95,6 +97,7 @@ export default function Home() {
   const handleLogout = async () => {
     try {
       await logout(); 
+      // After logout, re-evaluate if auth choice dialog should be shown
       const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -105,7 +108,7 @@ export default function Home() {
     }
   };
 
-  if (loading && !isGuest && !currentUser) { // Show loader if not guest and no user yet.
+  if (loading && !isGuest && !currentUser) { 
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -155,12 +158,12 @@ export default function Home() {
         <AlertDialogHeader>
           <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</AlertDialogTitle>
           <AlertDialogDescription className="text-center text-sm">
-            Sign in/up to save scores online and compete, or continue as guest for local play.
+            Sign in/up to compete online, or continue as guest for local play.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-4 py-4">
           <div className="text-center">
-            <Label htmlFor="guestName" className="text-sm font-medium">Enter Guest Name (Optional)</Label>
+            <Label htmlFor="guestName" className="text-sm font-medium text-center">Enter Guest Name (Optional)</Label>
             <Input
               id="guestName"
               placeholder="Guest"
@@ -227,9 +230,11 @@ export default function Home() {
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
               </DropdownMenuSub>
-              <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
-                <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
-              </DropdownMenuItem>
+              {isFirebaseConfigured && (
+                <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
+                  <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
+                </DropdownMenuItem>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
           <Button
@@ -273,7 +278,7 @@ export default function Home() {
             TypeDash
           </h1>
           <p className="mt-2 text-lg text-muted-foreground">
-            Sharpen Your Keystrokes, Master Your Speed.
+            {isMobile ? "Tap & Type!" : "Sharpen Your Keystrokes, Master Your Speed."}
           </p>
         </header>
 
@@ -295,7 +300,7 @@ export default function Home() {
             </div>
           </div>
         )}
-        { !loading && !isFirebaseConfigured && !isGuest && (
+        { !loading && !isFirebaseConfigured && !isGuest && !currentUser && (
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
             <div>
@@ -318,7 +323,7 @@ export default function Home() {
                   <Link href="/signup" className="font-medium text-primary hover:underline ml-1">Sign up</Link> to compete with other players online!
                 </>
               ) : (
-                " Online competition is currently unavailable."
+                " Online competition and profile sync are currently unavailable."
               )}
             </p>
           </div>
@@ -329,3 +334,5 @@ export default function Home() {
     </>
   );
 }
+
+    
