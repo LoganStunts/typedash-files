@@ -15,7 +15,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, AlertTriangle } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
 const signupSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
@@ -173,11 +172,16 @@ export default function SignupPage() {
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up"}
             </Button>
           </form>
-
-          <div className="my-4 sm:my-6 flex items-center">
-            <Separator className="flex-grow" />
-            <span className="mx-2 sm:mx-4 text-xs text-muted-foreground text-center">OR SIGN UP WITH</span>
-            <Separator className="flex-grow" />
+          
+          <div className="my-4 sm:my-6 relative">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-card px-2 text-muted-foreground">
+                OR SIGN UP WITH
+              </span>
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -206,6 +210,9 @@ export default function SignupPage() {
             <Link href="/login" className="font-medium text-primary hover:underline">
               Login
             </Link>
+          </p>
+          <p className="mt-2 text-center text-sm">
+            Or <Link href="/" className="font-medium text-primary hover:underline">continue as Guest</Link>
           </p>
         </CardContent>
       </Card>

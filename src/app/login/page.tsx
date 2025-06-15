@@ -14,7 +14,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, AlertTriangle } from "lucide-react";
-import { Separator } from "@/components/ui/separator";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
@@ -132,10 +131,15 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="my-3 sm:my-4 flex items-center">
-            <Separator className="flex-grow" />
-            <span className="mx-2 sm:mx-3 text-xs text-muted-foreground text-center">OR CONTINUE WITH</span>
-            <Separator className="flex-grow" />
+          <div className="my-3 sm:my-4 relative">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-card px-2 text-muted-foreground">
+                OR CONTINUE WITH
+              </span>
+            </div>
           </div>
 
           <div className="space-y-3">
@@ -164,6 +168,9 @@ export default function LoginPage() {
             <Link href="/signup" className="font-medium text-primary hover:underline">
               Sign up
             </Link>
+          </p>
+          <p className="mt-2 text-center text-sm">
+            Or <Link href="/" className="font-medium text-primary hover:underline">continue as Guest</Link>
           </p>
           <p className="mt-2 text-center text-xs text-muted-foreground">
             By logging in or signing up, you agree to our{" "}
