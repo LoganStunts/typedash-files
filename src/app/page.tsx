@@ -75,18 +75,19 @@ export default function Home() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</AlertDialogTitle>
-          <AlertDialogDescription className="flex flex-col items-center text-center space-y-4 pt-3 text-foreground/90">
-            <div className="flex items-center space-x-3">
-              <Keyboard className="h-8 w-8 text-accent" />
-              <Bluetooth className="h-8 w-8 text-accent" />
-            </div>
-            <p className="text-base">
-              TypeDash is designed to help you boost your typing speed and accuracy,
-              especially when using a <strong>Bluetooth keyboard</strong> with your mobile device or computer.
-            </p>
-            <p className="text-sm text-muted-foreground">Practice regularly to see improvement!</p>
-          </AlertDialogDescription>
         </AlertDialogHeader>
+        {/* Main content of the dialog, moved out of AlertDialogDescription */}
+        <div className="flex flex-col items-center text-center space-y-4 pt-3 text-foreground/90">
+          <div className="flex items-center space-x-3">
+            <Keyboard className="h-8 w-8 text-accent" />
+            <Bluetooth className="h-8 w-8 text-accent" />
+          </div>
+          <p className="text-base">
+            TypeDash is designed to help you boost your typing speed and accuracy,
+            especially when using a <strong>Bluetooth keyboard</strong> with your mobile device or computer.
+          </p>
+          <p className="text-sm text-muted-foreground">Practice regularly to see improvement!</p>
+        </div>
         <AlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
           <div className="flex items-center space-x-2 mt-4 sm:mt-0">
             <Checkbox
