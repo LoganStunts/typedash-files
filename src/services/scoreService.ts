@@ -1,88 +1,138 @@
 
-// Remove Firebase Firestore imports
-// import { db } from "@/lib/firebase";
-// import { 
-//   collection, 
-//   addDoc, 
-//   query, 
-//   orderBy, 
-//   limit, 
-//   getDocs, 
-//   serverTimestamp,
-//   Timestamp
-// } from "firebase/firestore";
-
+import type { User as FirebaseUser } from "firebase/auth";
+import { db, auth } from "@/lib/firebase"; 
+import { 
+  collection, 
+  addDoc, 
+  query, 
+  orderBy, 
+  limit, 
+  getDocs, 
+  serverTimestamp,
+  Timestamp
+} from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
 import { toast } from "@/hooks/use-toast";
 
 const LOCAL_SCORES_KEY = "typedash-local-scores";
-const MAX_LOCAL_SCORES = 50; // Max scores to keep in localStorage
+const MAX_LOCAL_SCORES = 50;
+const ONLINE_SCORES_COLLECTION = "onlineScores";
 
-// Helper to generate a simple unique ID
 const generateLocalId = () => `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
 export async function addLocalScore(
   scoreData: NewScoreData, 
-  userName: string // This will be guestName or currentUser.displayName
+  userName: string 
 ): Promise<void> {
   try {
-    const existingScores = await getLocalScores(MAX_LOCAL_SCORES + 5); // Get a bit more to trim
+    const existingScores = await getLocalScores(MAX_LOCAL_SCORES + 5); 
     
     const newScore: ScoreEntry = {
       ...scoreData,
       id: generateLocalId(),
-      userId: userName, // Store the provided name as userId for local context
-      userEmail: userName, // And also as userEmail for display
+      userId: userName, 
+      userEmail: userName, 
       timestamp: new Date(),
     };
 
     let updatedScores = [...existingScores, newScore];
-
-    // Sort scores: WPM (desc), Accuracy (desc), then Timestamp (desc for tie-breaking)
     updatedScores.sort((a, b) => {
       if (b.wpm !== a.wpm) return b.wpm - a.wpm;
       if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
-      return b.timestamp.getTime() - a.timestamp.getTime();
+      const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : (a.timestamp as Timestamp).toMillis();
+      const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : (b.timestamp as Timestamp).toMillis();
+      return timeB - timeA;
     });
-
-    // Limit the number of scores stored
     updatedScores = updatedScores.slice(0, MAX_LOCAL_SCORES);
 
     localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(updatedScores));
-    
-    toast({ title: "Score Saved Locally!", description: "Your score has been saved on this device." });
-
+    toast({ title: "Score Saved Locally!", description: "Your performance has been saved on this device." });
   } catch (error) {
     console.error("Error adding score to localStorage: ", error);
-    toast({ title: "Error Saving Score", description: "Could not save your score locally.", variant: "destructive" });
-    // Don't throw error to break app flow, just notify
+    toast({ title: "Local Save Failed", description: "Could not save your score locally.", variant: "destructive" });
   }
 }
 
-export async function getLocalScores(count: number = 10): Promise<ScoreEntry[]> {
+export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> {
   try {
     const storedScores = localStorage.getItem(LOCAL_SCORES_KEY);
-    if (!storedScores) {
-      return [];
-    }
+    if (!storedScores) return [];
     
     const scores: ScoreEntry[] = JSON.parse(storedScores).map((score: any) => ({
       ...score,
-      timestamp: new Date(score.timestamp), // Ensure timestamp is a Date object
+      timestamp: new Date(score.timestamp), 
     }));
 
-    // Scores are already sorted when saved, but re-sort here just in case or if count is different
     scores.sort((a, b) => {
       if (b.wpm !== a.wpm) return b.wpm - a.wpm;
       if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
-      return b.timestamp.getTime() - a.timestamp.getTime();
+      return (b.timestamp as Date).getTime() - (a.timestamp as Date).getTime();
     });
     
     return scores.slice(0, count);
-
   } catch (error) {
     console.error("Error fetching scores from localStorage: ", error);
-    toast({ title: "Error Fetching Scores", description: "Could not load scores from this device.", variant: "destructive" });
+    return [];
+  }
+}
+
+export async function addOnlineScore(
+  scoreData: NewScoreData,
+  user: FirebaseUser
+): Promise<void> {
+  if (!db) {
+    toast({ title: "Online Save Failed", description: "Database not available for online scores.", variant: "destructive" });
+    return;
+  }
+  try {
+    await addDoc(collection(db, ONLINE_SCORES_COLLECTION), {
+      ...scoreData,
+      userId: user.uid,
+      userEmail: user.displayName || user.email || "Anonymous Online", // For display
+      timestamp: serverTimestamp(),
+    });
+    toast({ title: "Score Saved Online!", description: "Your score has been added to the online rankings." });
+  } catch (error) {
+    console.error("Error adding online score to Firestore: ", error);
+    toast({ title: "Online Save Failed", description: "Could not save your score to online rankings.", variant: "destructive" });
+  }
+}
+
+export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]> {
+  if (!db) {
+    console.warn("Firestore (db) is not initialized. Cannot fetch online scores.");
+    return [];
+  }
+  try {
+    const scoresQuery = query(
+      collection(db, ONLINE_SCORES_COLLECTION),
+      orderBy("wpm", "desc"),
+      orderBy("accuracy", "desc"),
+      orderBy("timestamp", "desc"),
+      limit(count)
+    );
+    const querySnapshot = await getDocs(scoresQuery);
+    const scores: ScoreEntry[] = [];
+    querySnapshot.forEach((doc) => {
+      const data = doc.data();
+      scores.push({
+        id: doc.id,
+        userId: data.userId,
+        userEmail: data.userEmail, // This holds the displayName
+        wpm: data.wpm,
+        accuracy: data.accuracy,
+        uncorrectedErrors: data.uncorrectedErrors,
+        correctedErrors: data.correctedErrors,
+        timeTaken: data.timeTaken,
+        challengeWordCount: data.challengeWordCount,
+        challengeText: data.challengeText,
+        timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0), // Convert Firestore Timestamp
+      });
+    });
+    return scores;
+  } catch (error) {
+    console.error("Error fetching online scores: ", error);
+    toast({ title: "Error Fetching Online Scores", description: "Could not load online rankings.", variant: "destructive" });
     return [];
   }
 }

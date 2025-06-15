@@ -7,7 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2 } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2, Globe } from "lucide-react"; // Added Globe
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import { useTheme } from "@/context/ThemeContext";
 import {
@@ -46,10 +46,8 @@ export default function Home() {
   const router = useRouter();
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
-
   const [showIntroDialog, setShowIntroDialog] = useState(false);
   const [dontShowIntroAgain, setDontShowIntroAgain] = useState(false);
-
   const [showAuthChoiceDialog, setShowAuthChoiceDialog] = useState(false);
   const [dontShowAuthChoiceAgain, setDontShowAuthChoiceAgain] = useState(false);
   const [enteredGuestName, setEnteredGuestName] = useState("");
@@ -58,7 +56,6 @@ export default function Home() {
     const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
-      // Check if we need to show auth choice dialog only if not logged in and not a guest
       if (!currentUser && !isGuest) {
         const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
         if (hideAuthChoicePreference !== 'true') {
@@ -68,15 +65,14 @@ export default function Home() {
     } else {
       setShowIntroDialog(true);
     }
-  }, [currentUser, isGuest, loading]); // Added loading to dependencies
+  }, [currentUser, isGuest, loading]);
 
   const handleIntroDialogClose = () => {
     if (dontShowIntroAgain) {
       localStorage.setItem(HIDE_INTRO_KEY, 'true');
     }
     setShowIntroDialog(false);
-    // Check if we need to show auth choice dialog
-    if (!currentUser && !isGuest) { // Only if not logged in (Firebase) and not already a guest
+    if (!currentUser && !isGuest) {
         const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
@@ -85,11 +81,10 @@ export default function Home() {
   };
 
   const handleAuthChoiceDialogClose = (action: "guest" | "login" | "dismiss") => {
-    if (dontShowAuthChoiceAgain && (action === "dismiss" || action === "guest")) { // also save pref if chose guest
+    if (dontShowAuthChoiceAgain && (action === "dismiss" || action === "guest")) {
       localStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
     setShowAuthChoiceDialog(false);
-
     if (action === "guest") {
       signInAsGuest(enteredGuestName);
     } else if (action === "login") {
@@ -98,21 +93,19 @@ export default function Home() {
   };
 
   const handleLogout = async () => {
-    // For local scores, logout might mean ending guest session or Firebase logout
     try {
-      await logout(); // AuthContext's logout handles both guest and Firebase
-      // After logout, decide if auth choice dialog should reappear
+      await logout(); 
       const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
       }
-      router.push("/"); // Ensure redirection to home
+      router.push("/"); 
     } catch (error) {
       console.error("Failed to log out", error);
     }
   };
 
-  if (loading) {
+  if (loading && !isGuest && !currentUser) { // Show loader if not guest and no user yet.
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -161,8 +154,8 @@ export default function Home() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</AlertDialogTitle>
-          <AlertDialogDescription className="text-center">
-            Sign in/up for online features (profile sync) or continue as guest for local play.
+          <AlertDialogDescription className="text-center text-sm">
+            Sign in/up to save scores online and compete, or continue as guest for local play.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="space-y-4 py-4">
@@ -201,7 +194,6 @@ export default function Home() {
     </AlertDialog>
 
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
         <div className="flex items-center gap-1 sm:gap-2">
           <UserProfileAvatar currentUser={currentUser} isGuest={isGuest} guestName={guestName} />
@@ -235,22 +227,20 @@ export default function Home() {
                   </DropdownMenuSubContent>
                 </DropdownMenuPortal>
               </DropdownMenuSub>
-              {/* Local Scoreboard item always available */}
               <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
-                <Trophy className="mr-2 h-4 w-4" /> View Local Scores
+                <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          {/* Local Scoreboard button always available */}
           <Button
             variant="ghost"
             size="sm"
             className="text-muted-foreground hover:text-primary px-2"
             onClick={() => setIsScoreboardOpen(true)}
-            title="View Local High Scores"
+            title="View Leaderboards"
           >
             <Trophy className="h-5 w-5" />
-            <span className="sr-only">View Local High Scores</span>
+            <span className="sr-only">View Leaderboards</span>
           </Button>
         </div>
 
@@ -261,7 +251,6 @@ export default function Home() {
               <span className="hidden md:inline">{isGuest ? "End Guest Session" : "Logout"}</span>
             </Button>
           ) : !loading && !currentUser && !isGuest && isFirebaseConfigured ? (
-            // This block is for when Firebase is configured but user is neither logged in via Firebase nor as guest
             <div className="flex gap-1 sm:gap-2">
               <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
                 <Link href="/login">Login</Link>
@@ -271,7 +260,6 @@ export default function Home() {
               </Button>
             </div>
           ) : !loading && !currentUser && !isGuest && !isFirebaseConfigured ? (
-            // This block is for when Firebase is NOT configured and user is not a guest (initial state before choosing guest)
              <Button onClick={() => setShowAuthChoiceDialog(true)} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
                 Play as Guest / Options
             </Button>
@@ -291,12 +279,11 @@ export default function Home() {
 
         <TypingTest />
 
-        { /* Prompt to login/signup if Firebase is configured AND user is not logged in AND not a guest */ }
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
-            <p className="text-md font-semibold text-primary">Want to sync your profile (display name, avatar)?</p>
+            <p className="text-md font-semibold text-primary flex items-center justify-center"><Globe className="mr-2 h-5 w-5"/>Compete Online!</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Log in or sign up. Scores are saved locally on this device.
+              Sign up or log in to save your scores to the online leaderboards and see how you rank against other players.
             </p>
             <div className="mt-4 flex justify-center gap-3">
                 <Button asChild variant="default" size="md" className="bg-primary hover:bg-primary/90">
@@ -308,17 +295,16 @@ export default function Home() {
             </div>
           </div>
         )}
-        { /* Message if Firebase is NOT configured AND user is not a guest */ }
         { !loading && !isFirebaseConfigured && !isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
             <div>
-              <p className="text-md font-semibold">Online Profile Sync Unavailable</p>
+              <p className="text-md font-semibold">Online Features Unavailable</p>
               <p className="text-sm mt-1">
-                Firebase is not configured, so online profile features like display name and avatar sync are disabled.
+                Firebase is not configured, so online leaderboards and profile sync are disabled.
                  You can continue as a guest; scores are saved locally on this device.
               </p>
-              <p className="text-xs mt-1">(Developers: Please check your Firebase configuration for online profile features.)</p>
+              <p className="text-xs mt-1">(Developers: Please check your Firebase configuration.)</p>
             </div>
           </div>
         )}
@@ -328,17 +314,17 @@ export default function Home() {
             <p className="text-sm text-muted-foreground mt-1">
               Your scores are saved locally on this device. 
               {isFirebaseConfigured ? (
-                <Link href="/signup" className="font-medium text-primary hover:underline ml-1">Sign up</Link>
+                <>
+                  <Link href="/signup" className="font-medium text-primary hover:underline ml-1">Sign up</Link> to compete with other players online!
+                </>
               ) : (
-                " Sign up"
+                " Online competition is currently unavailable."
               )}
-              {isFirebaseConfigured ? " to sync your profile online." : "."}
             </p>
           </div>
         )}
       </div>
     </main>
-    {/* ScoreboardDialog is now always available to show local scores */}
     <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
     </>
   );

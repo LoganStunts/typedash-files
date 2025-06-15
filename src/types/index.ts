@@ -1,19 +1,19 @@
 
-// No import type { Timestamp } from "firebase/firestore"; needed for local scores
+import type { Timestamp } from "firebase/firestore";
 
 export interface ScoreEntry {
-  id: string; // Unique ID for local storage, can be a simple timestamp-based string or UUID
-  userId: string; // Can store guestName or Firebase UID if logged in (for potential future use or display)
-  userEmail?: string | null; // Primarily for display name (guestName or Firebase displayName/email)
+  id: string; 
+  userId: string; // Firebase UID for online, guestName/userDisplayName for local
+  userEmail?: string | null; // Store displayName here for both local and online for table consistency
   wpm: number;
   accuracy: number;
   uncorrectedErrors: number;
   correctedErrors: number;
-  timeTaken: string; // e.g., "01:23"
+  timeTaken: string; 
   challengeWordCount: number;
-  challengeText: string; // The actual text that was typed
-  timestamp: Date; // Will always be a Date object for local scores
+  challengeText: string; 
+  timestamp: Date | Timestamp; // Date for local, Firestore Timestamp for online (converted to Date on fetch)
 }
 
-// For creating a new score, timestamp is handled by client
 export type NewScoreData = Omit<ScoreEntry, 'id' | 'timestamp' | 'userId' | 'userEmail'>;
+

@@ -17,10 +17,9 @@ import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
-import { addLocalScore } from "@/services/scoreService"; // Changed from addScore
+import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
-// import { db } from "@/lib/firebase"; // No longer needed for scores
 
 
 interface CharStatus {
@@ -51,7 +50,7 @@ export default function TypingTest() {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
   const { toast } = useToast();
-  const { currentUser, isGuest, guestName } = useAuth(); // isFirebaseConfigured no longer directly gates score saving here
+  const { currentUser, isGuest, guestName, isFirebaseConfigured } = useAuth();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
 
@@ -250,7 +249,6 @@ export default function TypingTest() {
         }
       }
 
-      // Save score locally regardless of login state
       const scoreData: NewScoreData = {
         wpm: finalWpm > 0 ? finalWpm : 0,
         accuracy: finalAccuracy,
@@ -260,12 +258,22 @@ export default function TypingTest() {
         challengeWordCount: challengeWordCount,
         challengeText: currentTextToType, 
       };
-      const currentUserName = currentUser?.displayName || guestName || "Anonymous";
+      
+      // Save score locally for all users
+      const currentUserNameForLocal = currentUser?.displayName || guestName || "Anonymous";
       try {
-        await addLocalScore(scoreData, currentUserName);
+        await addLocalScore(scoreData, currentUserNameForLocal);
       } catch (error) {
         console.error("Failed to save score locally from TypingTest:", error);
-        // Toast notification is handled within addLocalScore
+      }
+
+      // Save score online if user is logged in via Firebase
+      if (currentUser && isFirebaseConfigured) {
+        try {
+          await addOnlineScore(scoreData, currentUser);
+        } catch (error) {
+          console.error("Failed to save score online from TypingTest:", error);
+        }
       }
     }
   };
@@ -303,16 +311,16 @@ export default function TypingTest() {
         <div className="grid grid-cols-3 gap-1 sm:gap-2 text-center">
           <div className="rounded-lg border bg-card p-1 shadow">
             <p className="text-xs font-medium text-muted-foreground">WPM</p>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl font-bold text-accent">{wpm}</p>
+            <p className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-accent">{wpm}</p>
           </div>
           <div className="rounded-lg border bg-card p-1 shadow">
             <p className="text-xs font-medium text-muted-foreground">Accuracy</p>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl font-bold text-accent">{accuracy}%</p>
+            <p className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-accent">{accuracy}%</p>
           </div>
           <div className="rounded-lg border bg-card p-1 shadow">
             <p className="text-xs font-medium text-muted-foreground">Time</p>
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl font-bold text-accent flex items-center justify-center">
-              <TimerIcon className="h-3 w-3 mr-1 sm:h-3 sm:w-3 md:h-4 md:w-4 lg:h-5 lg:w-5 sm:mr-1.5" />
+            <p className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-accent flex items-center justify-center">
+              <TimerIcon className="h-3 w-3 mr-0.5 sm:h-3 sm:w-3 md:h-4 md:w-4 lg:h-4 lg:w-4 sm:mr-1" />
               {timerDisplay}
             </p>
           </div>
@@ -333,8 +341,7 @@ export default function TypingTest() {
               ref={scrollableTextContainerRef}
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                "text-xs sm:text-sm md:text-base lg:text-lg", 
-                "h-[74px] sm:h-[92px] md:h-[102px] lg:h-[112px]",
+                "text-xs h-[74px] sm:text-sm sm:h-[92px] md:text-base md:h-[102px] lg:text-lg lg:h-[112px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -400,17 +407,17 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
-              {/* Scoreboard button is now always available for local scores */}
               <Button 
                   onClick={() => setIsScoreboardOpen(true)} 
                   variant="link" 
                   className="mt-1 text-primary text-xs sm:text-sm p-0 h-auto"
                 >
-                  <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Local High Scores
+                  <Trophy className="mr-1 h-3 w-3 sm:mr-2 sm:h-4 sm:w-4" /> View Leaderboards
               </Button>
-              {isGuest && (
+              {isGuest && isFirebaseConfigured && (
                 <p className="mt-2 text-xs text-muted-foreground">
                   Playing as {guestName || "Guest"}. Your scores are saved on this device.
+                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1">Sign up</Button> to compete online!
                 </p>
               )}
             </CardContent>
@@ -444,7 +451,6 @@ export default function TypingTest() {
           </p>
       </CardContent>
     </Card>
-    {/* ScoreboardDialog is now always available for local scores */}
     <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
     </>
   );
