@@ -46,8 +46,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-const HIDE_INTRO_KEY = 'typedash-hide-intro-session'; 
-const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session'; 
+const HIDE_INTRO_KEY = 'typedash-hide-intro-session';
+const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session';
 
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
@@ -64,7 +64,7 @@ export default function Home() {
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
 
   useEffect(() => {
-    if (loading) return; 
+    if (loading) return;
 
     // If user is logged into Firebase, don't show initial dialogs
     if (currentUser) {
@@ -73,28 +73,23 @@ export default function Home() {
       return;
     }
 
-    // User is not logged into Firebase (could be guest, could be new).
-    // Proceed to check dialog preferences from sessionStorage.
+    // For new users or guests (even persisted guests from localStorage, due to new sessionStore check for dialogs)
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
 
     if (hideIntroPreference === 'true') {
-      // Intro is hidden, check auth choice
-      setShowIntroDialog(false); 
+      setShowIntroDialog(false);
       if (hideAuthChoicePreference !== 'true') {
-        // Auth choice is NOT hidden this session, show it
         setShowAuthChoiceDialog(true);
       } else {
-        // Both intro and auth choice are hidden this session
-        setShowAuthChoiceDialog(false); 
+        setShowAuthChoiceDialog(false);
       }
     } else {
-      // Intro is NOT hidden this session, show it
-      // (Auth choice will be potentially handled when intro closes)
       setShowIntroDialog(true);
-      setShowAuthChoiceDialog(false); 
+      setShowAuthChoiceDialog(false);
     }
-  }, [currentUser, loading]); // Dependencies: only currentUser and loading directly affect this bypass.
+  }, [currentUser, loading]);
+
 
   const handleIntroDialogClose = () => {
     if (dontShowIntroAgain && typeof window !== "undefined") {
@@ -102,8 +97,6 @@ export default function Home() {
     }
     setShowIntroDialog(false);
 
-    // After intro closes, if user is not logged into Firebase,
-    // check if AuthChoice dialog should appear based on its sessionStorage preference.
     if (!currentUser) {
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
@@ -112,25 +105,23 @@ export default function Home() {
     }
   };
 
-  const handleAuthChoiceDialogClose = (action?: "guest" | "login" | "dismiss") => {
-    if (dontShowAuthChoiceAgain && (action === "dismiss" || action === "guest") && typeof window !== "undefined") {
+  const handleAuthChoiceDialogAction = (action: "guest" | "login") => {
+    if (action === "guest" && dontShowAuthChoiceAgain && typeof window !== "undefined") {
       sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
-    setShowAuthChoiceDialog(false);
+
+    setShowAuthChoiceDialog(false); // This line closes the dialog
+
     if (action === "guest") {
       signInAsGuest(enteredGuestName);
     } else if (action === "login") {
-      setIsLoginDialogOpen(true); 
+      setIsLoginDialogOpen(true);
     }
-    // If action is "dismiss", AuthChoiceDialog is simply closed.
-    // If action is "login", LoginDialog opens. AuthChoiceDialog will reopen if LoginDialog is closed without login,
-    // handled by handleDialogCloseReopenAuthChoice.
   };
 
   const handleLogout = async () => {
     try {
-      await logout(); // This clears guest state and Firebase state
-      // After logout, the main useEffect will re-evaluate and show AuthChoiceDialog if not hidden by sessionStorage
+      await logout();
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -139,29 +130,24 @@ export default function Home() {
       console.error("Failed to log out", error);
     }
   };
-  
+
   const handleOpenLoginDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false); 
+    setShowAuthChoiceDialog(false);
     setIsLoginDialogOpen(true);
   };
 
-  const handleOpenSignupDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false); 
-    setIsSignupDialogOpen(true);
-  };
-  
   // This is called when Login or Signup dialogs close
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
-    if (!open && !currentUser) { // If a dialog closed AND user is NOT logged into Firebase
+    if (!open && !currentUser) {
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-        if (hideAuthChoicePreference !== 'true') { // And AuthChoice not hidden this session
-            setShowAuthChoiceDialog(true); // Re-show AuthChoice
+        if (hideAuthChoicePreference !== 'true') {
+            setShowAuthChoiceDialog(true);
         }
     }
   };
 
 
-  if (loading && !isGuest && !currentUser) { // Show loader only if true auth state is pending
+  if (loading && !currentUser && !isGuest) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -203,15 +189,26 @@ export default function Home() {
       </AlertDialogContent>
     </AlertDialog>
 
-    <Dialog open={showAuthChoiceDialog} onOpenChange={(open) => {
-        if (!open) handleAuthChoiceDialogClose("dismiss"); 
-        else setShowAuthChoiceDialog(open);
-      }}>
+    <Dialog
+      open={showAuthChoiceDialog}
+      onOpenChange={(openValue) => {
+        // If an attempt is made to close it via X, overlay, or Esc key,
+        // openValue will be false. We want to prevent this.
+        // The dialog should only close if one of its internal action buttons
+        // explicitly sets showAuthChoiceDialog to false.
+        if (openValue) { // If something is trying to open it (programmatically), allow it.
+          setShowAuthChoiceDialog(true);
+        }
+        // If openValue is false (attempt to close by non-button means), we do nothing,
+        // keeping the dialog open. It will only close if an internal button
+        // calls setShowAuthChoiceDialog(false) (e.g., via handleAuthChoiceDialogAction or handleOpenLoginDialogFromAuthChoice).
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</DialogTitle>
           <DialogDescription className="text-center text-sm">
-            Sign in/up to compete online, or continue as guest for local play.
+            Choose an option to proceed.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
@@ -225,14 +222,12 @@ export default function Home() {
               className="mt-1 text-center"
             />
           </div>
-          <Button onClick={() => handleAuthChoiceDialogClose("guest")} className="w-full bg-primary hover:bg-primary/90">
+          <Button onClick={() => handleAuthChoiceDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90">
             <User className="mr-2 h-4 w-4" /> Continue as Guest
           </Button>
-          {isFirebaseConfigured && ( // Keep this check for the main button visibility
-            <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
-                <LogIn className="mr-2 h-4 w-4" /> Sign In / Sign Up
-            </Button>
-          )}
+          <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
+              <LogIn className="mr-2 h-4 w-4" /> Sign In / Sign Up
+          </Button>
         </div>
         <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
            <div className="flex items-center space-x-2 mt-2 sm:mt-0">
@@ -242,10 +237,9 @@ export default function Home() {
               onCheckedChange={(checked) => setDontShowAuthChoiceAgain(checked as boolean)}
             />
             <Label htmlFor="dont-show-auth-choice-again" className="text-sm font-normal text-muted-foreground">
-              Don't show this again
+              Don't show this again (this session)
             </Label>
           </div>
-          {/* Always show this link as an alternative way to get to Login/Signup */}
           <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="link" className="text-sm">
             Login / Sign Up
           </Button>
@@ -253,8 +247,8 @@ export default function Home() {
       </DialogContent>
     </Dialog>
 
-    <LoginDialog 
-        isOpen={isLoginDialogOpen} 
+    <LoginDialog
+        isOpen={isLoginDialogOpen}
         onOpenChange={(open) => {
             setIsLoginDialogOpen(open);
             handleDialogCloseReopenAuthChoice(open);
@@ -262,10 +256,11 @@ export default function Home() {
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            signInAsGuest(enteredGuestName); // This sets isGuest=true, which will hide AuthChoiceDialog via main useEffect if it runs after this
+            // Directly call signInAsGuest, AuthChoiceDialog is already closed or will be by its own logic.
+            signInAsGuest(enteredGuestName);
         }}
     />
-    <SignupDialog 
+    <SignupDialog
         isOpen={isSignupDialogOpen}
         onOpenChange={(open) => {
             setIsSignupDialogOpen(open);
@@ -402,10 +397,10 @@ export default function Home() {
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
              <p className="text-sm text-muted-foreground mt-1">
                 Your scores are saved locally.{" "}
-                <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { handleAuthChoiceDialogAction("login"); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
                   <UserPlus className="mr-1 h-3 w-3" />Sign up
                 </Button> or {" "}
-                <Button onClick={() => { setIsLoginDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { handleAuthChoiceDialogAction("login"); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
                   <LogIn className="mr-1 h-3 w-3" />Log in
                 </Button>
                 {" "}to see your scores on the online leaderboard and compete with others!
@@ -418,6 +413,8 @@ export default function Home() {
     </>
   );
 }
+    
+
     
 
     
