@@ -46,8 +46,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 
-const HIDE_INTRO_KEY = 'typedash-hide-intro-session'; // Changed for sessionStorage
-const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session'; // Changed for sessionStorage
+const HIDE_INTRO_KEY = 'typedash-hide-intro-session'; 
+const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session'; 
 
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
@@ -66,33 +66,45 @@ export default function Home() {
   useEffect(() => {
     if (loading) return; 
 
-    if (currentUser || isGuest) {
+    // If user is logged into Firebase, don't show initial dialogs
+    if (currentUser) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
+
+    // User is not logged into Firebase (could be guest, could be new).
+    // Proceed to check dialog preferences from sessionStorage.
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
 
     if (hideIntroPreference === 'true') {
+      // Intro is hidden, check auth choice
       setShowIntroDialog(false); 
       if (hideAuthChoicePreference !== 'true') {
+        // Auth choice is NOT hidden this session, show it
         setShowAuthChoiceDialog(true);
       } else {
+        // Both intro and auth choice are hidden this session
         setShowAuthChoiceDialog(false); 
       }
     } else {
+      // Intro is NOT hidden this session, show it
+      // (Auth choice will be potentially handled when intro closes)
       setShowIntroDialog(true);
       setShowAuthChoiceDialog(false); 
     }
-  }, [currentUser, isGuest, loading]);
+  }, [currentUser, loading]); // Dependencies: only currentUser and loading directly affect this bypass.
 
   const handleIntroDialogClose = () => {
     if (dontShowIntroAgain && typeof window !== "undefined") {
       sessionStorage.setItem(HIDE_INTRO_KEY, 'true');
     }
     setShowIntroDialog(false);
-    if (!currentUser && !isGuest) {
+
+    // After intro closes, if user is not logged into Firebase,
+    // check if AuthChoice dialog should appear based on its sessionStorage preference.
+    if (!currentUser) {
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
@@ -110,11 +122,15 @@ export default function Home() {
     } else if (action === "login") {
       setIsLoginDialogOpen(true); 
     }
+    // If action is "dismiss", AuthChoiceDialog is simply closed.
+    // If action is "login", LoginDialog opens. AuthChoiceDialog will reopen if LoginDialog is closed without login,
+    // handled by handleDialogCloseReopenAuthChoice.
   };
 
   const handleLogout = async () => {
     try {
-      await logout();
+      await logout(); // This clears guest state and Firebase state
+      // After logout, the main useEffect will re-evaluate and show AuthChoiceDialog if not hidden by sessionStorage
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -134,17 +150,18 @@ export default function Home() {
     setIsSignupDialogOpen(true);
   };
   
+  // This is called when Login or Signup dialogs close
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
-    if (!open && !currentUser && !isGuest) {
+    if (!open && !currentUser) { // If a dialog closed AND user is NOT logged into Firebase
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-        if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true);
+        if (hideAuthChoicePreference !== 'true') { // And AuthChoice not hidden this session
+            setShowAuthChoiceDialog(true); // Re-show AuthChoice
         }
     }
   };
 
 
-  if (loading && !isGuest && !currentUser) {
+  if (loading && !isGuest && !currentUser) { // Show loader only if true auth state is pending
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -211,7 +228,7 @@ export default function Home() {
           <Button onClick={() => handleAuthChoiceDialogClose("guest")} className="w-full bg-primary hover:bg-primary/90">
             <User className="mr-2 h-4 w-4" /> Continue as Guest
           </Button>
-          {isFirebaseConfigured && (
+          {isFirebaseConfigured && ( // Keep this check for the main button visibility
             <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
                 <LogIn className="mr-2 h-4 w-4" /> Sign In / Sign Up
             </Button>
@@ -228,6 +245,7 @@ export default function Home() {
               Don't show this again
             </Label>
           </div>
+          {/* Always show this link as an alternative way to get to Login/Signup */}
           <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="link" className="text-sm">
             Login / Sign Up
           </Button>
@@ -244,7 +262,7 @@ export default function Home() {
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            signInAsGuest(enteredGuestName);
+            signInAsGuest(enteredGuestName); // This sets isGuest=true, which will hide AuthChoiceDialog via main useEffect if it runs after this
         }}
     />
     <SignupDialog 
@@ -347,6 +365,7 @@ export default function Home() {
 
         <TypingTest />
 
+        { /* Message for users who are neither logged in NOR guests, if Firebase IS configured */ }
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary flex items-center justify-center"><Globe className="mr-2 h-5 w-5"/>Compete Online!</p>
@@ -363,6 +382,7 @@ export default function Home() {
             </div>
           </div>
         )}
+        { /* General warning if Firebase is not configured, shown to users not logged in and not guests */ }
         { !loading && !isFirebaseConfigured && !isGuest && !currentUser && (
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
@@ -376,6 +396,7 @@ export default function Home() {
             </div>
           </div>
         )}
+        { /* Message specifically for GUESTS */ }
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
@@ -397,4 +418,6 @@ export default function Home() {
     </>
   );
 }
+    
+
     
