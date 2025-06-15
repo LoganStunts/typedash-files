@@ -6,9 +6,10 @@ import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2, Globe } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, LogIn, Loader2, Globe, UserPlus } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
+import LoginDialog from "@/components/LoginDialog";
+import SignupDialog from "@/components/SignupDialog";
 import { useTheme } from "@/context/ThemeContext";
 import {
   DropdownMenu,
@@ -43,7 +44,6 @@ const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice';
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
-  const router = useRouter();
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [showIntroDialog, setShowIntroDialog] = useState(false);
@@ -52,34 +52,28 @@ export default function Home() {
   const [dontShowAuthChoiceAgain, setDontShowAuthChoiceAgain] = useState(false);
   const [enteredGuestName, setEnteredGuestName] = useState("");
 
+  const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
+  const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
+
   useEffect(() => {
-    // If user is logged in or already a guest or auth is still loading,
-    // ensure no initial dialogs are shown.
     if (currentUser || isGuest || loading) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
-
-    // At this point: not loading, not currentUser, and not isGuest.
-    // User is unidentified. Decide which dialog to show based on preferences.
     const hideIntroPreference = localStorage.getItem(HIDE_INTRO_KEY);
     const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
 
     if (hideIntroPreference === 'true') {
-      // User has chosen to hide the intro dialog.
-      setShowIntroDialog(false); // Ensure intro is hidden.
+      setShowIntroDialog(false); 
       if (hideAuthChoicePreference !== 'true') {
-        // User has NOT chosen to hide the auth choice dialog, so show it.
         setShowAuthChoiceDialog(true);
       } else {
-        // User has chosen to hide both.
-        setShowAuthChoiceDialog(false); // Ensure auth choice is hidden.
+        setShowAuthChoiceDialog(false); 
       }
     } else {
-      // User has NOT chosen to hide the intro dialog (or no preference set), so show intro.
       setShowIntroDialog(true);
-      setShowAuthChoiceDialog(false); // Auth choice will be handled when intro dialog closes.
+      setShowAuthChoiceDialog(false); 
     }
   }, [currentUser, isGuest, loading]);
 
@@ -88,7 +82,6 @@ export default function Home() {
       localStorage.setItem(HIDE_INTRO_KEY, 'true');
     }
     setShowIntroDialog(false);
-    // After intro closes, if user is still not identified, check if auth choice should show
     if (!currentUser && !isGuest) {
         const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
         if (hideAuthChoicePreference !== 'true') {
@@ -105,7 +98,7 @@ export default function Home() {
     if (action === "guest") {
       signInAsGuest(enteredGuestName);
     } else if (action === "login") {
-      router.push("/login");
+      setIsLoginDialogOpen(true); 
     }
   };
 
@@ -120,6 +113,26 @@ export default function Home() {
       console.error("Failed to log out", error);
     }
   };
+  
+  const handleOpenLoginDialog = () => {
+    setShowAuthChoiceDialog(false); // Close auth choice if open
+    setIsLoginDialogOpen(true);
+  };
+
+  const handleOpenSignupDialog = () => {
+    setShowAuthChoiceDialog(false); // Close auth choice if open
+    setIsSignupDialogOpen(true);
+  };
+  
+  const handleDialogCloseReopenAuthChoice = (open: boolean) => {
+    if (!open && !currentUser && !isGuest) {
+        const hideAuthChoicePreference = localStorage.getItem(HIDE_AUTH_CHOICE_KEY);
+        if (hideAuthChoicePreference !== 'true') {
+            setShowAuthChoiceDialog(true);
+        }
+    }
+  };
+
 
   if (loading && !isGuest && !currentUser) {
     return (
@@ -209,6 +222,32 @@ export default function Home() {
       </AlertDialogContent>
     </AlertDialog>
 
+    <LoginDialog 
+        isOpen={isLoginDialogOpen} 
+        onOpenChange={(open) => {
+            setIsLoginDialogOpen(open);
+            handleDialogCloseReopenAuthChoice(open);
+        }}
+        onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
+        onGuestContinue={() => {
+            setIsLoginDialogOpen(false);
+            signInAsGuest(enteredGuestName);
+        }}
+    />
+    <SignupDialog 
+        isOpen={isSignupDialogOpen}
+        onOpenChange={(open) => {
+            setIsSignupDialogOpen(open);
+            handleDialogCloseReopenAuthChoice(open);
+        }}
+        onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
+        onGuestContinue={() => {
+            setIsSignupDialogOpen(false);
+            signInAsGuest(enteredGuestName);
+        }}
+    />
+
+
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
         <div className="flex items-center gap-1 sm:gap-2">
@@ -268,11 +307,11 @@ export default function Home() {
             </Button>
           ) : !loading && !currentUser && !isGuest && isFirebaseConfigured ? (
             <div className="flex gap-1 sm:gap-2">
-              <Button asChild variant="default" size="sm" className="bg-primary hover:bg-primary/90">
-                <Link href="/login">Login</Link>
+              <Button onClick={handleOpenLoginDialog} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
+                Login
               </Button>
-              <Button asChild variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
-                <Link href="/signup">Sign Up</Link>
+              <Button onClick={handleOpenSignupDialog} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
+                Sign Up
               </Button>
             </div>
           ) : !loading && !currentUser && !isGuest && !isFirebaseConfigured ? (
@@ -302,11 +341,11 @@ export default function Home() {
               Sign up or log in to save your scores to the online leaderboards and see how you rank against other players.
             </p>
             <div className="mt-4 flex justify-center gap-3">
-                <Button asChild variant="default" size="md" className="bg-primary hover:bg-primary/90">
-                  <Link href="/login">Login</Link>
+                <Button onClick={handleOpenLoginDialog} variant="default" size="md" className="bg-primary hover:bg-primary/90">
+                  Login
                 </Button>
-                <Button asChild variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10">
-                  <Link href="/signup">Sign Up</Link>
+                <Button onClick={handleOpenSignupDialog} variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10">
+                  Sign Up
                 </Button>
             </div>
           </div>
@@ -327,12 +366,15 @@ export default function Home() {
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Your scores are saved locally.{" "}
-              <Link href="/signup" className="font-medium text-primary hover:underline">Sign up</Link>
-              {" "}or{" "}
-              <Link href="/login" className="font-medium text-primary hover:underline">Log in</Link>
-              {" "}to see your scores on the online leaderboard and compete with others!
+             <p className="text-sm text-muted-foreground mt-1">
+                Your scores are saved locally.{" "}
+                <Button onClick={handleOpenSignupDialog} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                  <UserPlus className="mr-1 h-3 w-3" />Sign up
+                </Button> or {" "}
+                <Button onClick={handleOpenLoginDialog} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                  <LogIn className="mr-1 h-3 w-3" />Log in
+                </Button>
+                {" "}to see your scores on the online leaderboard and compete with others!
             </p>
           </div>
         )}
@@ -343,3 +385,4 @@ export default function Home() {
   );
 }
     
+
