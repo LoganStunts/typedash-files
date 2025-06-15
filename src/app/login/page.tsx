@@ -134,7 +134,7 @@ export default function LoginPage() {
 
           <div className="my-3 sm:my-4 flex items-center">
             <Separator className="flex-grow" />
-            <span className="mx-2 sm:mx-3 text-xs text-muted-foreground">OR CONTINUE WITH</span>
+            <span className="mx-2 sm:mx-3 text-xs text-muted-foreground text-center">OR CONTINUE WITH</span>
             <Separator className="flex-grow" />
           </div>
 

@@ -176,7 +176,7 @@ export default function SignupPage() {
 
           <div className="my-4 sm:my-6 flex items-center">
             <Separator className="flex-grow" />
-            <span className="mx-2 sm:mx-4 text-xs text-muted-foreground">OR SIGN UP WITH</span>
+            <span className="mx-2 sm:mx-4 text-xs text-muted-foreground text-center">OR SIGN UP WITH</span>
             <Separator className="flex-grow" />
           </div>
 
