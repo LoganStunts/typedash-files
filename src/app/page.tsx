@@ -5,7 +5,6 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
 import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
@@ -18,10 +17,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuLabel,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
+  // DropdownMenuSub, // Temporarily removed for troubleshooting
+  // DropdownMenuSubContent, // Temporarily removed
+  // DropdownMenuSubTrigger, // Temporarily removed
+  // DropdownMenuPortal, // Temporarily removed
 } from "@/components/ui/dropdown-menu";
 import UserProfileAvatar from "@/components/UserProfileAvatar";
 import {
@@ -75,10 +74,11 @@ export default function Home() {
 
     // For new users or guests (even persisted guests from localStorage, due to new sessionStore check for dialogs)
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
-    const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
     
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
+      // Check AuthChoice after intro is confirmed hidden
+      const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
         setShowAuthChoiceDialog(true);
       } else {
@@ -122,7 +122,7 @@ export default function Home() {
 
   const handleGuestNameInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
-      event.preventDefault(); // Prevent any default form submission behavior
+      event.preventDefault();
       handleAuthChoiceDialogAction("guest");
     }
   };
@@ -130,7 +130,6 @@ export default function Home() {
   const handleLogout = async () => {
     try {
       await logout();
-      // After logout, check if AuthChoice should be shown (if not persisted as hidden for the session)
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -145,18 +144,17 @@ export default function Home() {
     setIsLoginDialogOpen(true);
   };
 
-  // This is called when Login or Signup dialogs close
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
-    if (!open && !currentUser) { // If dialog closed AND user is still not authenticated
+    if (!open && !currentUser) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true); // Re-show auth choice if not hidden for session
+            setShowAuthChoiceDialog(true); 
         }
     }
   };
 
 
-  if (loading && !currentUser && !isGuest) { // Initial loading check for non-guest, non-authenticated users
+  if (loading && !currentUser && !isGuest) { 
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -204,7 +202,6 @@ export default function Home() {
         if (openValue) { 
           setShowAuthChoiceDialog(true);
         }
-        // Do not set showAuthChoiceDialog(false) here to make it non-dismissible by overlay click/esc
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -291,26 +288,16 @@ export default function Home() {
             <DropdownMenuContent align="start">
               <DropdownMenuLabel>Settings</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger>
-                  {effectiveTheme === 'light' && <Sun className="mr-2 h-4 w-4" />}
-                  {effectiveTheme === 'dark' && <Moon className="mr-2 h-4 w-4" />}
-                  <span className="capitalize">Theme: {theme === 'system' ? `System (${effectiveTheme})` : theme}</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuPortal>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuItem onClick={() => setTheme('light')} className={theme === 'light' ? 'font-semibold text-primary' : ''}>
-                      <Sun className="mr-2 h-4 w-4" /> Light
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTheme('dark')} className={theme === 'dark' ? 'font-semibold text-primary' : ''}>
-                      <Moon className="mr-2 h-4 w-4" /> Dark
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTheme('system')} className={theme === 'system' ? 'font-semibold text-primary' : ''}>
-                      <Laptop className="mr-2 h-4 w-4" /> System
-                    </DropdownMenuItem>
-                  </DropdownMenuSubContent>
-                </DropdownMenuPortal>
-              </DropdownMenuSub>
+               <DropdownMenuItem onClick={() => setTheme('light')} className={theme === 'light' ? 'font-semibold text-primary' : ''}>
+                <Sun className="mr-2 h-4 w-4" /> Light Theme
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme('dark')} className={theme === 'dark' ? 'font-semibold text-primary' : ''}>
+                <Moon className="mr-2 h-4 w-4" /> Dark Theme
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setTheme('system')} className={theme === 'system' ? 'font-semibold text-primary' : ''}>
+                <Laptop className="mr-2 h-4 w-4" /> System Theme
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
                 <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
               </DropdownMenuItem>
@@ -363,7 +350,6 @@ export default function Home() {
 
         <TypingTest />
 
-        { /* Message for users who are neither logged in NOR guests, if Firebase IS configured */ }
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary flex items-center justify-center"><Globe className="mr-2 h-5 w-5"/>Compete Online!</p>
@@ -380,7 +366,6 @@ export default function Home() {
             </div>
           </div>
         )}
-        { /* General warning if Firebase is not configured, shown if Firebase is not set up, unless user is a guest already or logged in */ }
         { !loading && !isFirebaseConfigured && !currentUser && !isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-destructive/10 text-destructive shadow-md text-center flex items-start space-x-2 justify-center">
             <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-1" />
@@ -394,7 +379,6 @@ export default function Home() {
             </div>
           </div>
         )}
-        { /* Message specifically for GUESTS */ }
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
@@ -416,6 +400,6 @@ export default function Home() {
     </>
   );
 }
-
+    
 
     
