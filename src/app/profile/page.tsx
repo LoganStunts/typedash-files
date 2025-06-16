@@ -202,6 +202,7 @@ export default function ProfilePage() {
 
             <Button 
               type="submit" 
+              size="sm"
               className="w-full bg-primary hover:bg-primary/90" 
               disabled={isLoading || (!isFirebaseConfigured && !currentUser && !isGuest)}
             >
@@ -211,9 +212,10 @@ export default function ProfilePage() {
           </form>
 
           {isGuest && (
-            <div className="mt-6 space-y-3">
+            <div className="mt-6 space-y-2">
               <Button 
                 variant="outline" 
+                size="sm"
                 className="w-full"
                 onClick={() => router.push('/signup')}
               >
@@ -221,6 +223,7 @@ export default function ProfilePage() {
               </Button>
               <Button 
                 variant="destructive" 
+                size="sm"
                 className="w-full"
                 onClick={handleEndGuestSession}
               >
@@ -231,7 +234,7 @@ export default function ProfilePage() {
 
         </CardContent>
         <CardFooter className="flex-col items-center pt-6">
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" size="sm" className="w-full">
                 <Link href="/">Back to TypeDash</Link>
             </Button>
              {!isGuest && isFirebaseConfigured && currentUser && (
@@ -244,4 +247,3 @@ export default function ProfilePage() {
     </main>
   );
 }
-
