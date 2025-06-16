@@ -200,23 +200,24 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <Button 
-              type="submit" 
-              size="sm"
-              className="w-full bg-primary hover:bg-primary/90" 
-              disabled={isLoading || (!isFirebaseConfigured && !currentUser && !isGuest)}
-            >
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-              {isGuest ? "Update Guest Name" : "Save Changes"}
-            </Button>
+            <div className="flex justify-center">
+              <Button 
+                type="submit" 
+                size="sm"
+                className="bg-primary hover:bg-primary/90" 
+                disabled={isLoading || (!isFirebaseConfigured && !currentUser && !isGuest)}
+              >
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                {isGuest ? "Update Guest Name" : "Save Changes"}
+              </Button>
+            </div>
           </form>
 
           {isGuest && (
-            <div className="mt-6 space-y-2">
+            <div className="mt-6 space-y-2 flex flex-col items-center">
               <Button 
                 variant="outline" 
                 size="sm"
-                className="w-full"
                 onClick={() => router.push('/signup')}
               >
                 Sign Up to Save Progress Online
@@ -224,7 +225,6 @@ export default function ProfilePage() {
               <Button 
                 variant="destructive" 
                 size="sm"
-                className="w-full"
                 onClick={handleEndGuestSession}
               >
                 <LogOut className="mr-2 h-4 w-4" /> End Guest Session
@@ -234,7 +234,7 @@ export default function ProfilePage() {
 
         </CardContent>
         <CardFooter className="flex-col items-center pt-6">
-            <Button asChild variant="outline" size="sm" className="w-full">
+            <Button asChild variant="outline" size="sm">
                 <Link href="/">Back to TypeDash</Link>
             </Button>
              {!isGuest && isFirebaseConfigured && currentUser && (
