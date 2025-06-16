@@ -16,8 +16,8 @@ import {
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 
-// Default avatar for guests if none is set.
-const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/E9D8A6/2A2A2A.png';
+// Default avatar for guests if none is set. Use one of the new 10.
+const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/FFADAD/2A2A2A.png';
 
 
 interface UpdateProfileData {
@@ -92,7 +92,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isFirebaseConfigured && firebaseAuthInstance) {
       const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
         if (user) { 
-          clearGuestState(); // Clear all guest artifacts if a Firebase user logs in
+          clearGuestState(); 
         }
         setCurrentUser(user);
         setLoading(false);
@@ -113,7 +113,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const clearGuestState = () => {
     setIsGuest(false);
     setGuestName(null);
-    setGuestAvatarUrl(DEFAULT_GUEST_AVATAR_URL); // Reset to default avatar
+    setGuestAvatarUrl(DEFAULT_GUEST_AVATAR_URL); 
     try {
       localStorage.removeItem(IS_GUEST_STORAGE_KEY);
       localStorage.removeItem(GUEST_NAME_STORAGE_KEY);
@@ -144,12 +144,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = async () => {
-    if (!firebaseAuthInstance || (isGuest && !currentUser)) { // If guest and no firebase user, it's a guest logout.
-      signOutGuest(); // This calls clearGuestState
+    if (!firebaseAuthInstance || (isGuest && !currentUser)) { 
+      signOutGuest(); 
       return Promise.resolve();
     }
-    // If there is a currentUser (even if isGuest might have been true momentarily before this call)
-    // or if firebase is configured and it's not explicitly a guest logout scenario
     await commonAuthActionCleanup(); 
     return signOut(firebaseAuthInstance); 
   };
@@ -182,7 +180,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await updateProfile(firebaseAuthInstance.currentUser, profileUpdateData);
     if (firebaseAuthInstance.currentUser) {
-        setCurrentUser(firebaseAuthInstance.currentUser); // Triggers re-render with updated profile
+        setCurrentUser(firebaseAuthInstance.currentUser); 
     }
   };
 
@@ -194,11 +192,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setCurrentUser(null);
     setIsGuest(true);
     setGuestName(finalGuestName);
-    setGuestAvatarUrl(DEFAULT_GUEST_AVATAR_URL); // Set default avatar on new guest session
+    
+    // Check if an avatar URL is already stored for guest, otherwise use default
+    let initialGuestAvatar = DEFAULT_GUEST_AVATAR_URL;
+    try {
+        const storedAvatar = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
+        if (storedAvatar) {
+            initialGuestAvatar = storedAvatar;
+        }
+    } catch (e) {
+        console.warn("Could not read guest avatar from localStorage, using default.", e);
+    }
+    setGuestAvatarUrl(initialGuestAvatar);
+
     try {
       localStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
       localStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
-      localStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, DEFAULT_GUEST_AVATAR_URL);
+      localStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar); // Save the determined initial avatar
     } catch (e) {
       console.warn("Could not save guest state to localStorage", e);
     }
