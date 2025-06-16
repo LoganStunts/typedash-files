@@ -449,6 +449,15 @@ export default function TypingTest() {
               <CardTitle className="text-md sm:text-lg text-green-700 dark:text-green-300">Test Completed!</CardTitle>
             </CardHeader>
             <CardContent className="mt-1 space-y-3 text-xs sm:text-sm">
+              {currentTip && (
+                <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-b border-green-500/20 pb-3">
+                  <p className="flex items-start">
+                    <Lightbulb className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
+                    <span><strong>Typing Tip:</strong> {currentTip}</span>
+                  </p>
+                </div>
+              )}
+
               <p className="text-xs sm:text-sm text-muted-foreground">Your final score:</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
                 <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
@@ -459,15 +468,6 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
               
-              {currentTip && (
-                <div className="mt-4 pt-4 border-t border-green-500/30 text-sm sm:text-base text-muted-foreground text-left">
-                  <p className="flex items-start">
-                    <Lightbulb className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
-                    <span><strong>Typing Tip:</strong> {currentTip}</span>
-                  </p>
-                </div>
-              )}
-
               <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                   <Button 
                     onClick={() => setIsScoreboardOpen(true)} 
