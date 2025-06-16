@@ -16,8 +16,8 @@ import {
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 
-// Default avatar for guests if none is set. Should match one from genericAvatars.
-const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/64B5F6/FFFFFF.png';
+// Default avatar for guests if none is set.
+const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/E9D8A6/2A2A2A.png';
 
 
 interface UpdateProfileData {
@@ -263,3 +263,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+    

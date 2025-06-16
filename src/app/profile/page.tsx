@@ -16,11 +16,12 @@ import Link from "next/link";
 import Image from 'next/image';
 
 const genericAvatars = [
-  { id: 'avatar1', src: 'https://placehold.co/100x100/64B5F6/FFFFFF.png', alt: 'Blue Avatar', hint: 'abstract geometric' },
-  { id: 'avatar2', src: 'https://placehold.co/100x100/FFB74D/333333.png', alt: 'Orange Avatar', hint: 'abstract pattern' },
-  { id: 'avatar3', src: 'https://placehold.co/100x100/81C784/FFFFFF.png', alt: 'Green Avatar', hint: 'nature leaf' },
-  { id: 'avatar4', src: 'https://placehold.co/100x100/E57373/FFFFFF.png', alt: 'Red Avatar', hint: 'abstract shape' },
-  { id: 'avatar5', src: 'https://placehold.co/100x100/90A4AE/FFFFFF.png', alt: 'Grey Avatar', hint: 'minimalist texture' },
+  { id: 'avatar_female_1', src: 'https://placehold.co/100x100/E9D8A6/2A2A2A.png', alt: 'Female character avatar, option 1', hint: 'woman portrait' },
+  { id: 'avatar_male_1',   src: 'https://placehold.co/100x100/A6B0E9/FEFEFE.png', alt: 'Male character avatar, option 1',   hint: 'man portrait' },
+  { id: 'avatar_nb_1',     src: 'https://placehold.co/100x100/A6E9B4/2A2A2A.png', alt: 'Non-binary character avatar, option 1', hint: 'person neutral' },
+  { id: 'avatar_female_2', src: 'https://placehold.co/100x100/E9A6B0/FEFEFE.png', alt: 'Female character avatar, option 2', hint: 'woman face' },
+  { id: 'avatar_male_2',   src: 'https://placehold.co/100x100/B0A6E9/2A2A2A.png', alt: 'Male character avatar, option 2',   hint: 'man face' },
+  { id: 'avatar_diverse_1',src: 'https://placehold.co/100x100/C0C0C0/333333.png', alt: 'Avatar representing diverse background', hint: 'person smiling' },
 ];
 const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
 
@@ -127,7 +128,7 @@ export default function ProfilePage() {
       <Card className="w-full max-w-lg shadow-xl">
         <CardHeader className="text-center">
           <Avatar className="h-24 w-24 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
-            <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={isGuest ? "guest avatar large" : "profile large"} />
+            <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={isGuest ? (genericAvatars.find(a => a.src === currentAvatarSrc)?.hint || "guest avatar large") : (genericAvatars.find(a => a.src === currentAvatarSrc)?.hint || "profile large")} />
             <AvatarFallback className="text-3xl">
               {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-12 w-12" />}
             </AvatarFallback>
@@ -167,7 +168,7 @@ export default function ProfilePage() {
             <div className="space-y-2">
               <Label>Profile Picture</Label>
               <RadioGroup 
-                value={isGuest ? (guestAvatarUrl || DEFAULT_GUEST_AVATAR_URL) : photoURL} 
+                value={currentAvatarSrc} 
                 onValueChange={(value) => {
                   if (isGuest) {
                     updateGuestAvatarUrl(value);
@@ -184,7 +185,7 @@ export default function ProfilePage() {
                     key={avatar.id}
                     htmlFor={avatar.id}
                     className={`relative flex flex-col items-center justify-center rounded-md border-2 p-1 cursor-pointer transition-all
-                                ${(isGuest ? guestAvatarUrl === avatar.src : photoURL === avatar.src) ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
+                                ${currentAvatarSrc === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
                                 ${((!isFirebaseConfigured && !isGuest && !currentUser) || isLoading) ? 'opacity-50 cursor-not-allowed' : ''}
                               `}
                   >
@@ -201,7 +202,7 @@ export default function ProfilePage() {
                 ))}
               </RadioGroup>
               <p className="text-xs text-muted-foreground">
-                Select an avatar. {isGuest ? "Your choice is saved for this session." : "Custom uploads can be added later."}
+                Select an avatar. {isGuest ? "Your choice is saved for this session." : "This selection uses placeholders."}
               </p>
             </div>
 
@@ -210,7 +211,7 @@ export default function ProfilePage() {
                 type="submit" 
                 size="sm"
                 className="bg-primary hover:bg-primary/90" 
-                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser)}
+                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser && !isGuest)}
               >
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                 {isGuest ? "Update Guest Name" : "Save Changes"}
@@ -244,7 +245,7 @@ export default function ProfilePage() {
             </Button>
              {!isGuest && isFirebaseConfigured && currentUser && (
                 <p className="mt-4 text-xs text-muted-foreground">
-                    To add custom image uploads, Firebase Storage setup is required.
+                    Avatars are currently placeholders. Custom uploads can be added with Firebase Storage.
                 </p>
              )}
         </CardFooter>
@@ -252,3 +253,5 @@ export default function ProfilePage() {
     </main>
   );
 }
+
+    
