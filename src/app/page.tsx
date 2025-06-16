@@ -61,27 +61,30 @@ export default function Home() {
   useEffect(() => {
     if (loading) return;
 
-    if (currentUser) {
+    if (currentUser) { // Only actively logged-in Firebase users bypass dialogs completely
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
-
+    
+    // For everyone else (new users, or guests from localStorage) check session storage
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
+      // If intro is hidden for the session, then check if auth choice should be shown
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-      if (hideAuthChoicePreference !== 'true' && !isGuest) { // Only show auth choice if not already guest
+      if (hideAuthChoicePreference !== 'true') { 
         setShowAuthChoiceDialog(true);
       } else {
         setShowAuthChoiceDialog(false);
       }
     } else {
+      // If intro is not hidden for the session, show it. Auth choice will be decided after intro closes.
       setShowIntroDialog(true);
       setShowAuthChoiceDialog(false); 
     }
-  }, [currentUser, loading, isGuest]);
+  }, [currentUser, loading]);
 
 
   const handleIntroDialogClose = () => {
@@ -90,35 +93,35 @@ export default function Home() {
     }
     setShowIntroDialog(false);
 
-    if (!currentUser && !isGuest) { 
+    // After intro closes, if no Firebase user, check if AuthChoice should be shown (unless "don't show again" for AuthChoice is set)
+    if (!currentUser) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
         }
     }
   };
-
+  
   const handleIntroDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter' && showIntroDialog) {
       event.preventDefault();
       handleIntroDialogClose();
     }
   };
-  
+
   const handleAuthChoiceDialogAction = (action: "guest" | "login") => {
-    if (dontShowAuthChoiceAgain && typeof window !== "undefined") { // Persist "don't show again" for auth choice only if user made a choice, not on dialog force-close
+    if (dontShowAuthChoiceAgain && typeof window !== "undefined") { 
         sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
-
     setShowAuthChoiceDialog(false); 
 
     if (action === "guest") {
-      signInAsGuest(enteredGuestName);
+      signInAsGuest(enteredGuestName || "Guest"); // Pass entered name or default
     } else if (action === "login") {
       setIsLoginDialogOpen(true);
     }
   };
-
+  
   const handleGuestNameInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -128,7 +131,8 @@ export default function Home() {
 
   const handleLogout = async () => {
     try {
-      await logout();
+      await logout(); // This handles both Firebase and guest logout
+      // After logout, decide if AuthChoice dialog should reappear based on session preference
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -139,21 +143,20 @@ export default function Home() {
   };
 
   const handleOpenLoginDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false); // Close auth choice
-    setIsLoginDialogOpen(true);     // Open login
+    setShowAuthChoiceDialog(false); 
+    setIsLoginDialogOpen(true);     
   };
   
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
-    if (!open && !currentUser && !isGuest) { // if dialog closed, and no user/guest
+    if (!open && !currentUser && !isGuest) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true); // Reopen auth choice dialog if "don't show again" isn't set
+            setShowAuthChoiceDialog(true); 
         }
     }
   };
 
-
-  if (loading && !currentUser && !isGuest) { 
+  if (loading && typeof window !== 'undefined' && !sessionStorage.getItem(HIDE_INTRO_KEY) && !sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) && !currentUser && !isGuest) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -166,9 +169,8 @@ export default function Home() {
     <AlertDialog 
       open={showIntroDialog} 
       onOpenChange={(open) => { if (!open) handleIntroDialogClose(); else setShowIntroDialog(open); }}
-      onKeyDown={handleIntroDialogKeyDown}
     >
-      <AlertDialogContent>
+      <AlertDialogContent onKeyDown={handleIntroDialogKeyDown}>
         <IntroAlertDialogHeader>
           <IntroAlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</IntroAlertDialogTitle>
         </IntroAlertDialogHeader>
@@ -201,11 +203,10 @@ export default function Home() {
 
     <Dialog
       open={showAuthChoiceDialog}
-      onOpenChange={(openValue) => {
-        if (openValue) { // Only allow opening, effectively preventing close via X or overlay
+       onOpenChange={(openValue) => {
+        if (openValue) { 
           setShowAuthChoiceDialog(true);
         }
-        // Do not set false here, closure is handled by button actions
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -258,7 +259,7 @@ export default function Home() {
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            signInAsGuest(enteredGuestName); 
+            signInAsGuest(enteredGuestName || "Guest"); 
         }}
     />
     <SignupDialog
@@ -270,10 +271,9 @@ export default function Home() {
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => {
             setIsSignupDialogOpen(false);
-            signInAsGuest(enteredGuestName); 
+            signInAsGuest(enteredGuestName || "Guest");
         }}
     />
-
 
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
