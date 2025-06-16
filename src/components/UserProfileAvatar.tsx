@@ -22,7 +22,7 @@ export default function UserProfileAvatar({ currentUser, isGuest, guestName }: U
             <UserCircle className="h-6 w-6" />
           </AvatarFallback>
         </Avatar>
-        <span className="text-sm hidden md:inline">
+        <span className="text-sm">
           {displayGuestName} (Guest)
         </span>
       </Link>
@@ -37,7 +37,7 @@ export default function UserProfileAvatar({ currentUser, isGuest, guestName }: U
             <UserCircle className="h-6 w-6" />
           </AvatarFallback>
         </Avatar>
-        <span className="text-sm hidden md:inline">Login</span>
+        <span className="text-sm">Login</span>
       </Link>
     );
   }
@@ -50,9 +50,10 @@ export default function UserProfileAvatar({ currentUser, isGuest, guestName }: U
           {currentUser.displayName ? currentUser.displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-5 w-5" />}
         </AvatarFallback>
       </Avatar>
-      <span className="text-sm hidden md:inline">
+      <span className="text-sm">
         {currentUser.displayName || currentUser.email}
       </span>
     </Link>
   );
 }
+
