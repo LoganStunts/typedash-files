@@ -37,7 +37,9 @@ const DIVERSE_TOPIC_HINTS = [
   "biology", "chemistry", "physics", "mathematics", "economics", "psychology",
   "sociology", "astronomy", "botany", "zoology", "geography", "exploration",
   "invention", "freedom", "justice", "community", "silence", "sound", "color",
-  "future", "past", "memory", "friendship", "challenge", "growth", "wisdom"
+  "future", "past", "memory", "friendship", "challenge", "growth", "wisdom",
+  "ecology", "genetics", "robotics", "cybersecurity", "democracy", "myth",
+  "folklore", "sustainability", "energy", "communication", "education", "health"
 ];
 
 export async function generateTypingText(input: GenerateTypingTextInput): Promise<GenerateTypingTextOutput> {
