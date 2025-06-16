@@ -67,12 +67,10 @@ export default function Home() {
       return;
     }
     
-    // For everyone else (new users) check session storage
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
-      // If intro is hidden for the session, then check if auth choice should be shown
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') { 
         setShowAuthChoiceDialog(true);
@@ -80,7 +78,6 @@ export default function Home() {
         setShowAuthChoiceDialog(false);
       }
     } else {
-      // If intro is not hidden for the session, show it. Auth choice will be decided after intro closes.
       setShowIntroDialog(true);
       setShowAuthChoiceDialog(false); 
     }
@@ -93,7 +90,6 @@ export default function Home() {
     }
     setShowIntroDialog(false);
 
-    // After intro closes, if no Firebase user and not a guest, check if AuthChoice should be shown
     if (!currentUser && !isGuest) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
@@ -116,7 +112,7 @@ export default function Home() {
     setShowAuthChoiceDialog(false); 
 
     if (action === "guest") {
-      signInAsGuest(enteredGuestName || "Guest"); // Pass entered name or default
+      signInAsGuest(enteredGuestName || "Guest"); 
     } else if (action === "login") {
       setIsLoginDialogOpen(true);
     }
@@ -131,8 +127,7 @@ export default function Home() {
 
   const handleLogout = async () => {
     try {
-      await logout(); // This handles both Firebase and guest logout
-      // After logout, decide if AuthChoice dialog should reappear based on session preference
+      await logout(); 
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
       if (hideAuthChoicePreference !== 'true') {
           setShowAuthChoiceDialog(true);
@@ -278,7 +273,7 @@ export default function Home() {
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
         <div className="flex items-center gap-1 sm:gap-2">
-          <UserProfileAvatar currentUser={currentUser} isGuest={isGuest} guestName={guestName} />
+          <UserProfileAvatar />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary px-2">
@@ -401,12 +396,3 @@ export default function Home() {
     </>
   );
 }
-    
-
-    
-
-    
-
-    
-
-      

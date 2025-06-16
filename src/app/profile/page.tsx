@@ -22,6 +22,7 @@ const genericAvatars = [
   { id: 'avatar4', src: 'https://placehold.co/100x100/E57373/FFFFFF.png', alt: 'Red Avatar', hint: 'abstract shape' },
   { id: 'avatar5', src: 'https://placehold.co/100x100/90A4AE/FFFFFF.png', alt: 'Grey Avatar', hint: 'minimalist texture' },
 ];
+const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
 
 export default function ProfilePage() {
   const { 
@@ -31,56 +32,57 @@ export default function ProfilePage() {
     isFirebaseConfigured,
     isGuest,
     guestName: currentGuestName,
+    guestAvatarUrl,
     updateGuestName,
+    updateGuestAvatarUrl,
     signOutGuest
   } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
 
+  // State for authenticated user's profile
   const [displayName, setDisplayName] = useState("");
   const [photoURL, setPhotoURL] = useState(""); 
+  
+  // State for guest's editable name (avatar is handled by context)
   const [editableGuestName, setEditableGuestName] = useState(currentGuestName || "Guest");
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (isGuest) {
       setEditableGuestName(currentGuestName || "Guest");
-      setPhotoURL(genericAvatars[0].src); // Default avatar for guests
+      // Guest avatar is directly from context: guestAvatarUrl
     } else if (currentUser) {
       setDisplayName(currentUser.displayName || "");
-      setPhotoURL(currentUser.photoURL || genericAvatars[0].src);
+      setPhotoURL(currentUser.photoURL || DEFAULT_GUEST_AVATAR_URL);
     } else if (!authLoading && !isFirebaseConfigured) {
       setDisplayName("User (Firebase N/A)");
-      setPhotoURL(genericAvatars[0].src);
-    } else {
-      setPhotoURL(genericAvatars[0].src);
+      setPhotoURL(DEFAULT_GUEST_AVATAR_URL);
     }
   }, [currentUser, authLoading, isFirebaseConfigured, isGuest, currentGuestName]);
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isGuest) { // Guest name update
-      setIsLoading(true);
+    setIsLoading(true);
+    if (isGuest) { 
       try {
         updateGuestName(editableGuestName);
-        toast({ title: "Guest Name Updated", description: `Your guest name is now ${editableGuestName || "Guest"}.` });
+        // Guest avatar is updated directly via RadioGroup's onValueChange
+        toast({ title: "Guest Profile Updated", description: `Your guest name is now ${editableGuestName || "Guest"}. Avatar selection saved.` });
       } catch (error: any) {
-        toast({ title: "Update Failed", description: error.message || "Could not update guest name.", variant: "destructive" });
+        toast({ title: "Update Failed", description: error.message || "Could not update guest profile.", variant: "destructive" });
       } finally {
         setIsLoading(false);
       }
       return;
     }
 
-    if (!isFirebaseConfigured) {
-       toast({ title: "Firebase Not Configured", description: "Profile cannot be updated. Please check Firebase setup.", variant: "destructive" });
+    if (!isFirebaseConfigured || !currentUser || !updateUserProfile) {
+       toast({ title: "Error", description: "Profile cannot be updated. Ensure you are logged in and Firebase is configured.", variant: "destructive" });
+       setIsLoading(false);
        return;
     }
-    if (!currentUser || !updateUserProfile) {
-      toast({ title: "Error", description: "Not logged in or update function unavailable.", variant: "destructive" });
-      return;
-    }
-    setIsLoading(true);
+    
     try {
       await updateUserProfile({ displayName, photoURL });
       toast({ title: "Profile Updated", description: "Your profile has been successfully updated." });
@@ -94,11 +96,11 @@ export default function ProfilePage() {
   
   const handleEndGuestSession = () => {
     signOutGuest();
-    router.push("/"); // Redirect to home, which should show auth choice dialog
+    router.push("/"); 
     toast({ title: "Guest Session Ended"});
   };
 
-  if (authLoading && !isGuest) { // Only show main loader if not already determined as guest
+  if (authLoading && !isGuest) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -106,7 +108,6 @@ export default function ProfilePage() {
     );
   }
 
-  // Redirect non-guest users to login if Firebase is configured but no currentUser
   if (!isGuest && !currentUser && !authLoading && isFirebaseConfigured) {
      router.push("/login");
      return (
@@ -118,7 +119,7 @@ export default function ProfilePage() {
   }
 
   const effectiveDisplayName = isGuest ? (editableGuestName || "Guest") : (currentUser?.displayName || displayName || "User");
-  const currentAvatarSrc = isGuest ? genericAvatars[0].src : (photoURL || genericAvatars[0].src);
+  const currentAvatarSrc = isGuest ? (guestAvatarUrl || DEFAULT_GUEST_AVATAR_URL) : (photoURL || DEFAULT_GUEST_AVATAR_URL);
   const effectiveEmail = currentUser?.email || (isGuest ? "N/A (Guest)" : "Not logged in");
 
   return (
@@ -126,13 +127,13 @@ export default function ProfilePage() {
       <Card className="w-full max-w-lg shadow-xl">
         <CardHeader className="text-center">
           <Avatar className="h-24 w-24 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
-            <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={isGuest ? "guest avatar" : "profile large"} />
+            <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={isGuest ? "guest avatar large" : "profile large"} />
             <AvatarFallback className="text-3xl">
               {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-12 w-12" />}
             </AvatarFallback>
           </Avatar>
           <CardTitle className="text-3xl font-headline text-primary">{isGuest ? "Guest Profile" : "Your Profile"}</CardTitle>
-          <CardDescription>{isGuest ? "Manage your guest session." : "Manage your account details."}</CardDescription>
+          <CardDescription>{isGuest ? "Manage your guest session and appearance." : "Manage your account details."}</CardDescription>
         </CardHeader>
         <CardContent>
           {!isFirebaseConfigured && !isGuest && (
@@ -159,53 +160,57 @@ export default function ProfilePage() {
                 value={isGuest ? editableGuestName : displayName}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => isGuest ? setEditableGuestName(e.target.value) : setDisplayName(e.target.value)}
                 placeholder={isGuest ? "Guest" : "Your Name"}
-                disabled={isLoading || (!isFirebaseConfigured && !currentUser && !isGuest)}
+                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser)}
               />
             </div>
             
-            {!isGuest && (
-              <div className="space-y-2">
-                <Label>Profile Picture</Label>
-                <RadioGroup 
-                  value={photoURL} 
-                  onValueChange={(value) => setPhotoURL(value)}
-                  className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 pt-2"
-                  aria-label="Select profile picture"
-                  disabled={isLoading || (!isFirebaseConfigured && !currentUser)}
-                >
-                  {genericAvatars.map((avatar) => (
-                    <Label 
-                      key={avatar.id}
-                      htmlFor={avatar.id}
-                      className={`relative flex flex-col items-center justify-center rounded-md border-2 p-1 cursor-pointer transition-all
-                                  ${photoURL === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
-                                  ${((!isFirebaseConfigured && !currentUser) || isLoading) ? 'opacity-50 cursor-not-allowed' : ''}
-                                `}
-                    >
-                      <RadioGroupItem value={avatar.src} id={avatar.id} className="sr-only" />
-                      <Image 
-                        src={avatar.src} 
-                        alt={avatar.alt} 
-                        width={80} 
-                        height={80} 
-                        className="rounded aspect-square object-cover"
-                        data-ai-hint={avatar.hint}
-                      />
-                    </Label>
-                  ))}
-                </RadioGroup>
-                <p className="text-xs text-muted-foreground">
-                  Select a generic avatar. Custom uploads can be added later.
-                </p>
-              </div>
-            )}
+            <div className="space-y-2">
+              <Label>Profile Picture</Label>
+              <RadioGroup 
+                value={isGuest ? (guestAvatarUrl || DEFAULT_GUEST_AVATAR_URL) : photoURL} 
+                onValueChange={(value) => {
+                  if (isGuest) {
+                    updateGuestAvatarUrl(value);
+                  } else {
+                    setPhotoURL(value);
+                  }
+                }}
+                className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 pt-2"
+                aria-label="Select profile picture"
+                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser)}
+              >
+                {genericAvatars.map((avatar) => (
+                  <Label 
+                    key={avatar.id}
+                    htmlFor={avatar.id}
+                    className={`relative flex flex-col items-center justify-center rounded-md border-2 p-1 cursor-pointer transition-all
+                                ${(isGuest ? guestAvatarUrl === avatar.src : photoURL === avatar.src) ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
+                                ${((!isFirebaseConfigured && !isGuest && !currentUser) || isLoading) ? 'opacity-50 cursor-not-allowed' : ''}
+                              `}
+                  >
+                    <RadioGroupItem value={avatar.src} id={avatar.id} className="sr-only" />
+                    <Image 
+                      src={avatar.src} 
+                      alt={avatar.alt} 
+                      width={80} 
+                      height={80} 
+                      className="rounded aspect-square object-cover"
+                      data-ai-hint={avatar.hint}
+                    />
+                  </Label>
+                ))}
+              </RadioGroup>
+              <p className="text-xs text-muted-foreground">
+                Select an avatar. {isGuest ? "Your choice is saved for this session." : "Custom uploads can be added later."}
+              </p>
+            </div>
 
             <div className="flex justify-center">
               <Button 
                 type="submit" 
                 size="sm"
                 className="bg-primary hover:bg-primary/90" 
-                disabled={isLoading || (!isFirebaseConfigured && !currentUser && !isGuest)}
+                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser)}
               >
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                 {isGuest ? "Update Guest Name" : "Save Changes"}
