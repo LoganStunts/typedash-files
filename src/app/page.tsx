@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe, UserPlus, LogIn } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -61,30 +61,27 @@ export default function Home() {
   useEffect(() => {
     if (loading) return;
 
-    // Only fully authenticated Firebase users bypass dialogs completely.
     if (currentUser) {
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
 
-    // For new users or guests (even persisted guests from localStorage, due to new sessionStore check for dialogs)
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
-      // Check AuthChoice after intro is confirmed hidden
       const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-      if (hideAuthChoicePreference !== 'true') {
+      if (hideAuthChoicePreference !== 'true' && !isGuest) { // Only show auth choice if not already guest
         setShowAuthChoiceDialog(true);
       } else {
         setShowAuthChoiceDialog(false);
       }
     } else {
       setShowIntroDialog(true);
-      setShowAuthChoiceDialog(false); // Auth choice will be triggered after intro closes if needed
+      setShowAuthChoiceDialog(false); 
     }
-  }, [currentUser, loading]);
+  }, [currentUser, loading, isGuest]);
 
 
   const handleIntroDialogClose = () => {
@@ -93,8 +90,7 @@ export default function Home() {
     }
     setShowIntroDialog(false);
 
-    // If user is not logged in (currentUser is null), decide if AuthChoice dialog should show
-    if (!currentUser) { 
+    if (!currentUser && !isGuest) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
@@ -108,10 +104,10 @@ export default function Home() {
       handleIntroDialogClose();
     }
   };
-
+  
   const handleAuthChoiceDialogAction = (action: "guest" | "login") => {
-    if (action === "guest" && dontShowAuthChoiceAgain && typeof window !== "undefined") {
-      sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
+    if (dontShowAuthChoiceAgain && typeof window !== "undefined") { // Persist "don't show again" for auth choice only if user made a choice, not on dialog force-close
+        sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
     }
 
     setShowAuthChoiceDialog(false); 
@@ -143,15 +139,15 @@ export default function Home() {
   };
 
   const handleOpenLoginDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false);
-    setIsLoginDialogOpen(true);
+    setShowAuthChoiceDialog(false); // Close auth choice
+    setIsLoginDialogOpen(true);     // Open login
   };
-
+  
   const handleDialogCloseReopenAuthChoice = (open: boolean) => {
-    if (!open && !currentUser) { 
+    if (!open && !currentUser && !isGuest) { // if dialog closed, and no user/guest
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true); 
+            setShowAuthChoiceDialog(true); // Reopen auth choice dialog if "don't show again" isn't set
         }
     }
   };
@@ -206,9 +202,10 @@ export default function Home() {
     <Dialog
       open={showAuthChoiceDialog}
       onOpenChange={(openValue) => {
-        if (openValue) { 
+        if (openValue) { // Only allow opening, effectively preventing close via X or overlay
           setShowAuthChoiceDialog(true);
         }
+        // Do not set false here, closure is handled by button actions
       }}
     >
       <DialogContent showCloseButton={false}>
@@ -231,7 +228,7 @@ export default function Home() {
             />
           </div>
           <Button onClick={() => handleAuthChoiceDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90">
-            <User className="mr-2 h-4 w-4" /> Continue as Guest
+            <User className="mr-2 h-4 w-4" /> Continue
           </Button>
           <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
               Sign In / Sign Up
@@ -248,9 +245,6 @@ export default function Home() {
               Don't show this again (this session)
             </Label>
           </div>
-          <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="link" className="text-sm">
-            Login / Sign Up
-          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -295,10 +289,10 @@ export default function Home() {
             <DropdownMenuContent align="start">
               <DropdownMenuLabel>Settings</DropdownMenuLabel>
               <DropdownMenuSeparator />
-               <DropdownMenuItem onClick={() => setTheme('light')} className={theme === 'light' ? 'font-semibold text-primary' : ''}>
+               <DropdownMenuItem onClick={() => setTheme('light')} className={effectiveTheme === 'light' ? 'font-semibold text-primary' : ''}>
                 <Sun className="mr-2 h-4 w-4" /> Light Theme
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme('dark')} className={theme === 'dark' ? 'font-semibold text-primary' : ''}>
+              <DropdownMenuItem onClick={() => setTheme('dark')} className={effectiveTheme === 'dark' ? 'font-semibold text-primary' : ''}>
                 <Moon className="mr-2 h-4 w-4" /> Dark Theme
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setTheme('system')} className={theme === 'system' ? 'font-semibold text-primary' : ''}>
@@ -407,6 +401,8 @@ export default function Home() {
     </>
   );
 }
+    
+
     
 
     
