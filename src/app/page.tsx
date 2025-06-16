@@ -57,9 +57,14 @@ export default function Home() {
 
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
+  const [clientSideReady, setClientSideReady] = useState(false);
 
   useEffect(() => {
-    if (loading) return;
+    setClientSideReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!clientSideReady || loading) return;
 
     if (currentUser || isGuest) { 
       setShowIntroDialog(false);
@@ -67,11 +72,11 @@ export default function Home() {
       return;
     }
     
-    const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
+    const hideIntroPreference = sessionStorage.getItem(HIDE_INTRO_KEY);
     
     if (hideIntroPreference === 'true') {
       setShowIntroDialog(false);
-      const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
+      const hideAuthChoicePreference = sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY);
       if (hideAuthChoicePreference !== 'true') { 
         setShowAuthChoiceDialog(true);
       } else {
@@ -81,7 +86,7 @@ export default function Home() {
       setShowIntroDialog(true);
       setShowAuthChoiceDialog(false); 
     }
-  }, [currentUser, loading, isGuest]);
+  }, [currentUser, loading, isGuest, clientSideReady]);
 
 
   const handleIntroDialogClose = () => {
@@ -151,13 +156,14 @@ export default function Home() {
     }
   };
 
-  if (loading && typeof window !== 'undefined' && !sessionStorage.getItem(HIDE_INTRO_KEY) && !sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) && !currentUser && !isGuest) {
+  if (clientSideReady && loading && !sessionStorage.getItem(HIDE_INTRO_KEY) && !sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) && !currentUser && !isGuest) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </main>
     );
   }
+
 
   return (
     <>
@@ -396,3 +402,4 @@ export default function Home() {
     </>
   );
 }
+
