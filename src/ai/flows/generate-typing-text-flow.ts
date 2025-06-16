@@ -11,17 +11,34 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-// Input schema
+// Input schema for the exported flow function
 const GenerateTypingTextInputSchema = z.object({
   language: z.string().optional().describe('The language for the typing text (e.g., "en", "es", "fr", "it", "de", "pt"). Defaults to English if not provided.'),
 });
 export type GenerateTypingTextInput = z.infer<typeof GenerateTypingTextInputSchema>;
 
-// Output schema
+// Output schema for the flow function
 const GenerateTypingTextOutputSchema = z.object({
   text: z.string().describe('A single paragraph of text suitable for a typing test, between 250 and 350 characters long, sourced from a wide variety of public domain texts, encyclopedia excerpts, classic literature, or factual articles in the specified language, with varied punctuation and no markdown formatting.'),
 });
 export type GenerateTypingTextOutput = z.infer<typeof GenerateTypingTextOutputSchema>;
+
+// Internal schema for the prompt's direct input, including the topic hint
+const PromptInputSchema = z.object({
+  language: z.string().optional(),
+  topicHint: z.string().optional().describe('A randomly selected word to inspire thematic diversity in the generated text, without being explicitly part of the output.'),
+});
+
+const DIVERSE_TOPIC_HINTS = [
+  "technology", "history", "nature", "philosophy", "art", "space", "ocean", 
+  "adventure", "mystery", "innovation", "culture", "language", "music", 
+  "dreams", "journey", "discovery", "science", "literature", "mythology",
+  "architecture", "cinema", "sports", "food", "travel", "comedy", "poetry",
+  "biology", "chemistry", "physics", "mathematics", "economics", "psychology",
+  "sociology", "astronomy", "botany", "zoology", "geography", "exploration",
+  "invention", "freedom", "justice", "community", "silence", "sound", "color",
+  "future", "past", "memory", "friendship", "challenge", "growth", "wisdom"
+];
 
 export async function generateTypingText(input: GenerateTypingTextInput): Promise<GenerateTypingTextOutput> {
   return generateTypingTextFlow(input);
@@ -29,7 +46,7 @@ export async function generateTypingText(input: GenerateTypingTextInput): Promis
 
 const typingTextPrompt = ai.definePrompt({
   name: 'generateTypingTextPrompt',
-  input: {schema: GenerateTypingTextInputSchema},
+  input: {schema: PromptInputSchema}, // Prompt uses the internal schema
   output: {schema: GenerateTypingTextOutputSchema},
   prompt: `You are an assistant that provides text for typing speed tests.
 Your goal is to generate a single paragraph of text suitable for a typing test.
@@ -43,7 +60,9 @@ Consider drawing inspiration from:
 - Short, accessible excerpts from philosophical writings
 - Brief, readable selections from historical documents or manifestos
 
-CRITICALLY IMPORTANT: You MUST ensure that EACH generated text is unique and significantly different from any text you have generated in previous requests, even if the language is the same. Avoid repetition at all costs. Strive for novelty in every response.
+CRITICALLY IMPORTANT: You MUST ensure that EACH generated text is unique and significantly different from any text you have generated in previous requests, even if the language and topic hint are the same. Avoid repetition at all costs. Strive for novelty in every response.
+
+If a topic hint is provided (Topic Hint: {{{topicHint}}}), use it as a subtle source of inspiration to guide the theme or subject matter of the text. DO NOT explicitly mention the topic hint in your output. The hint is to encourage variety. Prioritize all other constraints (length, character variety, overall uniqueness). If no hint is provided, generate from a general pool.
 
 It must be between 250 and 350 characters long.
 It should contain a mix of common and less common words for the specified language.
@@ -60,22 +79,32 @@ Ensure you use appropriate accents, special characters, and punctuation for the 
 - For Portuguese (pt): ç, á, â, ã, à, é, ê, í, ó, ô, õ, ú
 
 Language: {{{language}}}
+Topic Hint: {{{topicHint}}}
 `,
   config: {
-    temperature: 0.9, // Higher temperature for more diverse outputs
+    temperature: 0.95, // Slightly increased temperature for more diversity
   }
 });
 
 const generateTypingTextFlow = ai.defineFlow(
   {
     name: 'generateTypingTextFlow',
-    inputSchema: GenerateTypingTextInputSchema,
+    inputSchema: GenerateTypingTextInputSchema, // External flow input
     outputSchema: GenerateTypingTextOutputSchema,
   },
   async (input) => {
-    // Ensure language defaults to 'en' if not provided, for the prompt logic.
-    const promptInput = { ...input, language: input.language || 'en' };
-    const {output} = await typingTextPrompt(promptInput);
+    // Ensure language defaults to 'en' if not provided.
+    const language = input.language || 'en';
+    
+    // Randomly select a topic hint
+    const randomTopicHint = DIVERSE_TOPIC_HINTS[Math.floor(Math.random() * DIVERSE_TOPIC_HINTS.length)];
+
+    const promptInputForLLM = { 
+      language: language,
+      topicHint: randomTopicHint 
+    };
+    
+    const {output} = await typingTextPrompt(promptInputForLLM);
     if (!output) {
       throw new Error("Failed to generate typing text. No output from AI.");
     }
