@@ -61,13 +61,13 @@ export default function Home() {
   useEffect(() => {
     if (loading) return;
 
-    if (currentUser) { // Only actively logged-in Firebase users bypass dialogs completely
+    if (currentUser || isGuest) { 
       setShowIntroDialog(false);
       setShowAuthChoiceDialog(false);
       return;
     }
     
-    // For everyone else (new users, or guests from localStorage) check session storage
+    // For everyone else (new users) check session storage
     const hideIntroPreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_INTRO_KEY) : null;
     
     if (hideIntroPreference === 'true') {
@@ -84,7 +84,7 @@ export default function Home() {
       setShowIntroDialog(true);
       setShowAuthChoiceDialog(false); 
     }
-  }, [currentUser, loading]);
+  }, [currentUser, loading, isGuest]);
 
 
   const handleIntroDialogClose = () => {
@@ -93,8 +93,8 @@ export default function Home() {
     }
     setShowIntroDialog(false);
 
-    // After intro closes, if no Firebase user, check if AuthChoice should be shown (unless "don't show again" for AuthChoice is set)
-    if (!currentUser) { 
+    // After intro closes, if no Firebase user and not a guest, check if AuthChoice should be shown
+    if (!currentUser && !isGuest) { 
         const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
         if (hideAuthChoicePreference !== 'true') {
             setShowAuthChoiceDialog(true);
@@ -408,3 +408,5 @@ export default function Home() {
     
 
     
+
+      
