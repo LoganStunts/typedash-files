@@ -76,6 +76,24 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
   }
 }
 
+export async function addTopScore(
+  scoreData: NewScoreData,
+  userId: string
+): Promise<void> {
+  if (!db) {
+    toast({ title: "Top Score Save Failed", description: "Database not available.", variant: "destructive" });
+    return;
+  }
+  try {
+    await addDoc(collection(db, "topScores"), {
+      ...scoreData,
+      userId: userId,
+      timestamp: serverTimestamp(),
+    });
+  } catch (error) {
+    console.error("Error adding top score to Firestore: ", error);
+  }
+}
 export async function addOnlineScore(
   scoreData: NewScoreData,
   user: FirebaseUser
