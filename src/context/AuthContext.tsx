@@ -16,9 +16,8 @@ import {
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 
-// Default avatar for guests if none is set. Use one of the new 10.
-const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/FFADAD/2A2A2A.png';
-
+// Default avatar for guests if none is set. Emoji themed placeholder.
+const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/FFFF00/000000.png'; // Smiling Face Avatar placeholder
 
 interface UpdateProfileData {
   displayName?: string | null;
@@ -38,7 +37,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<UserCredential>;
   signInWithFacebook: () => Promise<UserCredential>;
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
-  deleteCurrentUser: () => Promise<void>;
+  deleteCurrentUser: () => Promise<void>; // Keep this signature
   signInAsGuest: (name?: string) => void;
   signOutGuest: () => void;
   updateGuestName: (newName: string) => void;
@@ -185,6 +184,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  const deleteCurrentUserFunc = async () => {
+    if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
+      throw new Error("User not authenticated or Firebase not configured.");
+    }
+    // The actual deletion logic (e.g., firebaseAuthInstance.currentUser.delete())
+    // might require recent sign-in for security reasons and often involves re-authentication.
+    // This should be handled carefully, often by prompting the user to re-enter their password.
+    // For now, this is a placeholder; proper implementation needs careful consideration of Firebase's API and security.
+    await firebaseAuthInstance.currentUser.delete();
+    setCurrentUser(null); // Update local state after successful deletion
+  };
+
+
   const signInAsGuest = useCallback((name?: string) => {
     const finalGuestName = name && name.trim() !== "" ? name.trim() : "Guest";
     if (firebaseAuthInstance && firebaseAuthInstance.currentUser) {
@@ -194,7 +206,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setIsGuest(true);
     setGuestName(finalGuestName);
     
-    // Check if an avatar URL is already stored for guest, otherwise use default
     let initialGuestAvatar = DEFAULT_GUEST_AVATAR_URL;
     try {
         const storedAvatar = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
@@ -209,7 +220,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       localStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
       localStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
-      localStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar); // Save the determined initial avatar
+      localStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
     } catch (e) {
       console.warn("Could not save guest state to localStorage", e);
     }
@@ -258,6 +269,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     signInWithGoogle,
     signInWithFacebook,
     updateUserProfile: updateUserProfileFunc,
+    deleteCurrentUser: deleteCurrentUserFunc,
     signInAsGuest,
     signOutGuest,
     updateGuestName,
@@ -274,5 +286,4 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
     

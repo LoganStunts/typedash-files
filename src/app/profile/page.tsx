@@ -24,18 +24,17 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
-
 const genericAvatars = [
-  { id: 'avatar_slot_1', src: 'https://placehold.co/100x100/FFADAD/2A2A2A.png', alt: 'Avatar Slot 1', hint: 'character red' },
-  { id: 'avatar_slot_2', src: 'https://placehold.co/100x100/FFD6A5/2A2A2A.png', alt: 'Avatar Slot 2', hint: 'character orange' },
-  { id: 'avatar_slot_3', src: 'https://placehold.co/100x100/FDFFB6/2A2A2A.png', alt: 'Avatar Slot 3', hint: 'character yellow' },
-  { id: 'avatar_slot_4', src: 'https://placehold.co/100x100/CAFFBF/2A2A2A.png', alt: 'Avatar Slot 4', hint: 'character green' },
-  { id: 'avatar_slot_5', src: 'https://placehold.co/100x100/9BF6FF/2A2A2A.png', alt: 'Avatar Slot 5', hint: 'character cyan' },
-  { id: 'avatar_slot_6', src: 'https://placehold.co/100x100/A0C4FF/2A2A2A.png', alt: 'Avatar Slot 6', hint: 'character blue' },
-  { id: 'avatar_slot_7', src: 'https://placehold.co/100x100/BDB2FF/2A2A2A.png', alt: 'Avatar Slot 7', hint: 'character indigo' },
-  { id: 'avatar_slot_8', src: 'https://placehold.co/100x100/FFC6FF/2A2A2A.png', alt: 'Avatar Slot 8', hint: 'character violet' },
-  { id: 'avatar_slot_9', src: 'https://placehold.co/100x100/E0E0E0/2A2A2A.png', alt: 'Avatar Slot 9', hint: 'character gray' },
-  { id: 'avatar_slot_10', src: 'https://placehold.co/100x100/C0C0C0/2A2A2A.png', alt: 'Avatar Slot 10', hint: 'character silver' },
+  { id: 'emoji_avatar_1', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Smiling Face Avatar', hint: 'emoji smile' },
+  { id: 'emoji_avatar_2', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Laughing Face Avatar', hint: 'emoji laughing' },
+  { id: 'emoji_avatar_3', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Winking Face Avatar', hint: 'emoji wink' },
+  { id: 'emoji_avatar_4', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Heart Eyes Face Avatar', hint: 'emoji love' },
+  { id: 'emoji_avatar_5', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Cool Face Avatar', hint: 'emoji cool' },
+  { id: 'emoji_avatar_6', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Thinking Face Avatar', hint: 'emoji thinking' },
+  { id: 'emoji_avatar_7', src: 'https://placehold.co/100x100/ADD8E6/000000.png', alt: 'Sad Face Avatar', hint: 'emoji sad' }, // Light blue for sad
+  { id: 'emoji_avatar_8', src: 'https://placehold.co/100x100/FF0000/FFFFFF.png', alt: 'Angry Face Avatar', hint: 'emoji angry' }, // Red for angry
+  { id: 'emoji_avatar_9', src: 'https://placehold.co/100x100/FFA500/000000.png', alt: 'Surprised Face Avatar', hint: 'emoji surprised' }, // Orange for surprised
+  { id: 'emoji_avatar_10', src: 'https://placehold.co/100x100/808080/FFFFFF.png', alt: 'Neutral Face Avatar', hint: 'emoji neutral' }, // Grey for neutral
 ];
 import { deleteUserScores } from "@/services/scoreService";
 const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
@@ -251,7 +250,7 @@ export default function ProfilePage() {
                   ))}
                 </RadioGroup>
                 <p className="text-xs text-muted-foreground">
-                  Select an avatar. This selection uses placeholders.
+                  Select an avatar. These are emoji-themed placeholders.
                 </p>
               </div>
             )}
@@ -301,7 +300,7 @@ export default function ProfilePage() {
             </Button>
              {!isGuest && isFirebaseConfigured && currentUser && (
                 <p className="mt-4 text-xs text-muted-foreground">
-                    Avatars are currently placeholders. Custom uploads can be added with Firebase Storage.
+                    Avatars are currently emoji-themed placeholders.
                 </p>
              )}
         </CardFooter>
@@ -312,7 +311,7 @@ export default function ProfilePage() {
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>Choose Your Guest Avatar</DialogTitle>
-              <DialogDescription>Select an avatar for your guest session.</DialogDescription>
+              <DialogDescription>Select an emoji-themed avatar for your guest session.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 p-4 max-h-[60vh] overflow-y-auto">
               {genericAvatars.map((avatar) => (
