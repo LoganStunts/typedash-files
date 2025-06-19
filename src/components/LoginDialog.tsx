@@ -110,9 +110,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === 'auth/cancelled-popup-request') {
         errorMessage = 'Sign-in process was cancelled. Only one popup can be open at a time.';
       } else if (error.code === 'auth/operation-not-allowed') {
-        errorMessage = `${provider.charAt(0).toUpperCase() + provider.slice(1)} sign-in is not enabled. Contact support.`;
+        errorMessage = `${provider.charAt(0).toUpperCase() + provider.slice(1)} sign-in is not enabled in your Firebase project. Please enable it in the Firebase console (Authentication > Sign-in method).`;
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
-         errorMessage = 'Facebook login failed. Ensure your Facebook App is correctly configured in Firebase.';
+         errorMessage = 'Facebook login failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
       toast({
         title: "Login Failed",
