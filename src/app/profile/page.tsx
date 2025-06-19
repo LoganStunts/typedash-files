@@ -19,6 +19,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
+  DialogClose,
   DialogDescription,
 } from "@/components/ui/dialog";
 
@@ -35,6 +37,7 @@ const genericAvatars = [
   { id: 'avatar_slot_9', src: 'https://placehold.co/100x100/E0E0E0/2A2A2A.png', alt: 'Avatar Slot 9', hint: 'character gray' },
   { id: 'avatar_slot_10', src: 'https://placehold.co/100x100/C0C0C0/2A2A2A.png', alt: 'Avatar Slot 10', hint: 'character silver' },
 ];
+import { deleteUserScores } from "@/services/scoreService";
 const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
 
 export default function ProfilePage() {
@@ -46,6 +49,7 @@ export default function ProfilePage() {
     isGuest,
     guestName: currentGuestName,
     guestAvatarUrl,
+    deleteCurrentUser,
     updateGuestName,
     updateGuestAvatarUrl,
     signOutGuest
@@ -58,6 +62,8 @@ export default function ProfilePage() {
   
   const [editableGuestName, setEditableGuestName] = useState(currentGuestName || "Guest");
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -108,6 +114,28 @@ export default function ProfilePage() {
     signOutGuest();
     router.push("/"); 
     toast({ title: "Guest Session Ended"});
+  };
+  
+  const handleAccountDeletion = async () => {
+    setIsDeleting(true);
+    if (!currentUser) {
+        toast({ title: "Error", description: "No user logged in.", variant: "destructive" });
+        setIsDeleting(false);
+        return;
+    }
+    try {
+        // Delete user data first
+        await deleteUserScores(currentUser.uid);
+        // Then delete the user account
+        await deleteCurrentUser();
+        toast({ title: "Account Deleted", description: "Your account and all associated data have been deleted." });
+        router.push("/"); // Redirect after deletion
+    } catch (error: any) {
+        console.error("Account deletion error:", error);
+        toast({ title: "Deletion Failed", description: error.message || "Could not delete account.", variant: "destructive" });
+    } finally {
+        setIsDeleting(false);
+    }
   };
 
   if (authLoading && !isGuest) {

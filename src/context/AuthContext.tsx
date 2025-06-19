@@ -38,6 +38,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<UserCredential>;
   signInWithFacebook: () => Promise<UserCredential>;
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
+  deleteCurrentUser: () => Promise<void>;
   signInAsGuest: (name?: string) => void;
   signOutGuest: () => void;
   updateGuestName: (newName: string) => void;

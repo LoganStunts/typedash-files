@@ -1,15 +1,17 @@
 
 import type { User as FirebaseUser } from "firebase/auth";
-import { db, auth } from "@/lib/firebase"; 
-import { 
-  collection, 
-  addDoc, 
-  query, 
-  orderBy, 
-  limit, 
-  getDocs, 
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  limit,
+  getDocs,
   serverTimestamp,
-  Timestamp
+  Timestamp,
+  where,
+  deleteDoc,
 } from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
 import { toast } from "@/hooks/use-toast";
@@ -21,17 +23,17 @@ const ONLINE_SCORES_COLLECTION = "onlineScores";
 const generateLocalId = () => `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
 export async function addLocalScore(
-  scoreData: NewScoreData, 
-  userName: string 
+  scoreData: NewScoreData,
+  userName: string
 ): Promise<void> {
   try {
-    const existingScores = await getLocalScores(MAX_LOCAL_SCORES + 5); 
-    
+    const existingScores = await getLocalScores(MAX_LOCAL_SCORES + 5);
+
     const newScore: ScoreEntry = {
       ...scoreData,
       id: generateLocalId(),
-      userId: userName, 
-      userEmail: userName, 
+      userId: userName,
+      userEmail: userName,
       timestamp: new Date(),
     };
 
@@ -57,10 +59,10 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
   try {
     const storedScores = localStorage.getItem(LOCAL_SCORES_KEY);
     if (!storedScores) return [];
-    
+
     const scores: ScoreEntry[] = JSON.parse(storedScores).map((score: any) => ({
       ...score,
-      timestamp: new Date(score.timestamp), 
+      timestamp: new Date(score.timestamp),
     }));
 
     scores.sort((a, b) => {
@@ -68,11 +70,31 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
       if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
       return (b.timestamp as Date).getTime() - (a.timestamp as Date).getTime();
     });
-    
+
     return scores.slice(0, count);
   } catch (error) {
     console.error("Error fetching scores from localStorage: ", error);
     return [];
+  }
+}
+
+export async function deleteUserScores(userId: string): Promise<void> {
+  if (!db) {
+    console.warn("Firestore (db) is not initialized. Cannot delete user scores.");
+    return;
+  }
+  try {
+    const userScoresQuery = query(
+      collection(db, ONLINE_SCORES_COLLECTION),
+      where("userId", "==", userId)
+    );
+    const querySnapshot = await getDocs(userScoresQuery);
+
+    const deletePromises = querySnapshot.docs.map(doc => deleteDoc(doc.ref));
+    await Promise.all(deletePromises);
+    console.log(`Successfully deleted ${querySnapshot.docs.length} scores for user ${userId}`);
+  } catch (error) {
+    console.error(`Error deleting scores for user ${userId}: `, error);
   }
 }
 
