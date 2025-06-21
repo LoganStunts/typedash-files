@@ -54,6 +54,27 @@ const typingTips = [
   "Practice typing words or phrases that you frequently misspell or find difficult."
 ];
 
+// Memoized character component to prevent unnecessary re-renders of the entire text.
+const Character = React.memo(function Character({ char, status }: { char: string; status: CharStatus['status'] }) {
+  return (
+    <span
+      className={cn(
+        {
+          'char-correct': status === 'correct',
+          'char-incorrect': status === 'incorrect' && char !== ' ',
+          'char-space-incorrect': status === 'incorrect' && char === ' ',
+          'char-current': status === 'current',
+          'char-upcoming': status === 'upcoming',
+        },
+        'transition-colors duration-100 ease-in-out'
+      )}
+      data-is-current={status === 'current' ? 'true' : undefined}
+    >
+      {char}
+    </span>
+  );
+});
+
 
 export default function TypingTest() {
   const [currentTextToType, setCurrentTextToType] = useState<string>("");
@@ -65,7 +86,7 @@ export default function TypingTest() {
   const [accuracy, setAccuracy] = useState<number>(100);
   const [renderedChars, setRenderedChars] = useState<CharStatus[]>([]);
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
-  const [errorCount, setErrorCount] = useState<number>(0); 
+  const [uncorrectedErrors, setUncorrectedErrors] = useState<number>(0); 
   const [correctedErrorCount, setCorrectedErrorCount] = useState<number>(0); 
   const [timerDisplay, setTimerDisplay] = useState<string>("00:00");
   const [challengeWordCount, setChallengeWordCount] = useState<number>(0);
@@ -110,7 +131,7 @@ export default function TypingTest() {
     setTestFinished(false);
     setWpm(0);
     setAccuracy(100);
-    setErrorCount(0);
+    setUncorrectedErrors(0);
     setCorrectedErrorCount(0);
     setTimerDisplay("00:00");
     setCurrentTip(""); // Clear the tip on reset
@@ -185,13 +206,14 @@ export default function TypingTest() {
   useEffect(() => {
     if (!testStarted || testFinished || !startTime) return;
 
-    // Accuracy Calculation
     let currentUncorrectedErrors = 0;
     for (let i = 0; i < userInput.length; i++) {
       if (currentTextToType && userInput[i] !== currentTextToType[i]) {
         currentUncorrectedErrors++;
       }
     }
+    setUncorrectedErrors(currentUncorrectedErrors);
+
     const correctChars = userInput.length - currentUncorrectedErrors;
     if (userInput.length > 0) {
       const currentAccuracy = Math.round((correctChars / userInput.length) * 100);
@@ -280,20 +302,12 @@ export default function TypingTest() {
       const finalTime = Date.now();
       let finalWpm = 0;
       let finalAccuracy = 100;
-      let finalUncorrectedErrors = 0;
 
       if (startTime) {
         const elapsedTimeInSeconds = (finalTime - startTime) / 1000;
         const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
         
-        for (let i = 0; i < newValue.length; i++) {
-          if (newValue[i] !== currentTextToType[i]) {
-            finalUncorrectedErrors++;
-          }
-        }
-        setErrorCount(finalUncorrectedErrors);
-
-        const correctChars = newValue.length - finalUncorrectedErrors;
+        const correctChars = newValue.length - uncorrectedErrors;
         if (elapsedTimeInMinutes > 0) {
           finalWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
           setWpm(finalWpm > 0 ? finalWpm : 0);
@@ -307,7 +321,7 @@ export default function TypingTest() {
       const scoreData: NewScoreData = {
         wpm: finalWpm > 0 ? finalWpm : 0,
         accuracy: finalAccuracy,
-        uncorrectedErrors: finalUncorrectedErrors,
+        uncorrectedErrors: uncorrectedErrors,
         correctedErrors: correctedErrorCount,
         timeTaken: timerDisplay,
         challengeWordCount: challengeWordCount,
@@ -434,22 +448,11 @@ export default function TypingTest() {
                 <span>{ERROR_TEXT_PLACEHOLDER}</span>
               ) : renderedChars.length > 0 ? (
                 renderedChars.map(({ char, status }, index) => (
-                  <span
-                    key={`${char}-${index}-${status}`}
-                    className={cn(
-                      {
-                        'char-correct': status === 'correct',
-                        'char-incorrect': status === 'incorrect' && char !== ' ',
-                        'char-space-incorrect': status === 'incorrect' && char === ' ',
-                        'char-current': status === 'current',
-                        'char-upcoming': status === 'upcoming',
-                      },
-                      'transition-colors duration-100 ease-in-out'
-                    )}
-                    data-is-current={status === 'current' ? 'true' : undefined}
-                  >
-                    {char}
-                  </span>
+                   <Character
+                    key={index}
+                    char={char}
+                    status={status}
+                  />
                 ))
               ) : (
                 <span className="text-muted-foreground">No text loaded. Check console for errors.</span> 
@@ -491,7 +494,7 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
                 <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
                 <div><span className="font-semibold">Words:</span> <span className="text-muted-foreground float-right">{challengeWordCount}</span></div>
-                <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{errorCount}</span></div>
+                <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{uncorrectedErrors}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
               
