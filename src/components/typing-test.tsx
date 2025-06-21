@@ -250,6 +250,9 @@ export default function TypingTest() {
 
     const newValue = event.target.value;
 
+    // Prevent user from typing more characters than the challenge text
+    if (newValue.length > currentTextToType.length) return;
+
     if (!testStarted && newValue.length > 0) {
       setTestStarted(true);
       setStartTime(Date.now());
@@ -543,7 +546,7 @@ export default function TypingTest() {
               disabled={isLoadingText && !isErrorPlaceholder}
             >
               {(isLoadingText && currentTextToType === LOADING_TEXT_PLACEHOLDER && !isErrorPlaceholder) ? <Loader2 className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />} 
-              Reset Test
+              Reset
             </Button>
           )}
           <Button 
@@ -554,7 +557,7 @@ export default function TypingTest() {
             disabled={isLoadingText}
           >
             {isLoadingText && currentTextToType !== ERROR_TEXT_PLACEHOLDER ? <Loader2 className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5 animate-spin" /> : <SkipForward className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />}
-            {testFinished ? "Next Challenge" : "Skip to Next"}
+            {testFinished ? "Next Challenge" : "Skip"}
           </Button>
         </div>
          <p className="text-xs text-muted-foreground text-center pt-1">
@@ -566,4 +569,6 @@ export default function TypingTest() {
     </>
   );
 }
+    
+
     
