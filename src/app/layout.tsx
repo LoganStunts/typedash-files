@@ -18,10 +18,6 @@ export default function RootLayout({
 }>) {
   const googleAdsClientId = 'pub-9258873814142104'; 
 
-  if (!googleAdsClientId) {
-    console.warn("NEXT_PUBLIC_GOOGLE_ADS_CLIENT_ID is not set. Google Ads will not be loaded.");
-  }
-
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -29,14 +25,14 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet" />
         <meta name="theme-color" content="#64B5F6" /> 
-        <link rel="manifest" href="/manifest.json" /> {/* Explicit manifest link */}
-        {googleAdsClientId ? (
+        <link rel="manifest" href="/manifest.json" />
+        {googleAdsClientId && (
           <script
             async
             src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${googleAdsClientId}`}
             crossOrigin="anonymous"
           />
-        ) : null}
+        )}
       </head>
       <body className="font-body antialiased">
         <ThemeProvider>
