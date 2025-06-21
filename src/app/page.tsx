@@ -386,7 +386,7 @@ export default function Home() {
 
       <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24">
         <header className="flex flex-col items-center">
-          <h1 className="text-4xl sm:text-5xl font-bold font-headline text-primary drop-shadow-sm">
+          <h1 className="text-5xl font-bold font-headline text-primary drop-shadow-sm">
             TypeDash
           </h1>
           <p className="mt-2 text-lg text-muted-foreground">
