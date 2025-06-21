@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, Signal } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -398,7 +398,17 @@ export default function TypingTest() {
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
             <CardTitle className="text-center text-base sm:text-lg md:text-xl lg:text-2xl font-headline text-primary">Typing Challenge</CardTitle>
-            <div className="flex gap-2 w-full sm:w-auto"> 
+            <div className="flex gap-2 w-full sm:w-auto">
+              <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)}>
+                <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
+                  <SelectValue placeholder="Difficulty" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="beginner">Beginner</SelectItem>
+                  <SelectItem value="intermediate">Intermediate</SelectItem>
+                  <SelectItem value="expert">Expert</SelectItem>
+                </SelectContent>
+              </Select>
               <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
                 <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -411,17 +421,6 @@ export default function TypingTest() {
                   <SelectItem value="it">Italiano</SelectItem>
                   <SelectItem value="de">Deutsch</SelectItem>
                   <SelectItem value="pt">Português</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)}>
-                <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
-                  <Signal className="h-4 w-4 mr-2 text-muted-foreground" />
-                  <SelectValue placeholder="Difficulty" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="beginner">Beginner</SelectItem>
-                  <SelectItem value="intermediate">Intermediate</SelectItem>
-                  <SelectItem value="expert">Expert</SelectItem>
                 </SelectContent>
               </Select>
             </div>
