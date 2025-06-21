@@ -220,6 +220,24 @@ export default function TypingTest() {
 
   }, [testStarted, testFinished, startTime, userInput, isLoadingText, currentTextToType, isErrorPlaceholder, renderedChars]);
 
+  // Handle key presses after test completion
+  useEffect(() => {
+    if (!testFinished) return;
+
+    const handlePostTestKeydown = (event: globalThis.KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            loadNewTest();
+        }
+    };
+
+    window.addEventListener('keydown', handlePostTestKeydown);
+
+    return () => {
+        window.removeEventListener('keydown', handlePostTestKeydown);
+    };
+  }, [testFinished, loadNewTest]);
+
 
   const handleInputChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (testFinished || isLoadingText || isErrorPlaceholder) return;
@@ -510,16 +528,18 @@ export default function TypingTest() {
         )}
 
         <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
-          <Button 
-            onClick={resetCurrentAttempt} 
-            variant="default" 
-            size="sm" 
-            className="bg-primary hover:bg-primary/90 flex-grow sm:flex-grow-0 text-xs sm:text-sm" 
-            disabled={isLoadingText && !isErrorPlaceholder && !testFinished}
-          >
-            {(isLoadingText && currentTextToType === LOADING_TEXT_PLACEHOLDER && !isErrorPlaceholder) ? <Loader2 className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />} 
-            {testFinished ? "Try Same Again" : "Reset Test"}
-          </Button>
+          {!testFinished && (
+            <Button 
+              onClick={resetCurrentAttempt} 
+              variant="default" 
+              size="sm" 
+              className="bg-primary hover:bg-primary/90 flex-grow sm:flex-grow-0 text-xs sm:text-sm" 
+              disabled={isLoadingText && !isErrorPlaceholder}
+            >
+              {(isLoadingText && currentTextToType === LOADING_TEXT_PLACEHOLDER && !isErrorPlaceholder) ? <Loader2 className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5 animate-spin" /> : <RefreshCcw className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />} 
+              Reset Test
+            </Button>
+          )}
           <Button 
             onClick={() => loadNewTest()} 
             variant="outline" 
@@ -541,4 +561,3 @@ export default function TypingTest() {
   );
 }
     
-
