@@ -15,7 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
-import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote } from "lucide-react";
+import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface ScoreDetailsDialogProps {
@@ -38,6 +38,11 @@ const StatItem: React.FC<{ icon: React.ElementType, label: string, value: string
 export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: ScoreDetailsDialogProps) {
   if (!score) return null;
 
+  const capitalize = (s: string | undefined) => {
+    if (!s) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col">
@@ -53,8 +58,8 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: Scor
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
               <StatItem icon={BarChart} label="WPM" value={score.wpm} />
               <StatItem icon={Target} label="Accuracy" value={`${score.accuracy}%`} />
+              <StatItem icon={Signal} label="Difficulty" value={capitalize(score.difficulty)} />
               <StatItem icon={Clock} label="Time Taken" value={score.timeTaken} />
-              <StatItem icon={TextQuote} label="Challenge Words" value={score.challengeWordCount} />
               <StatItem icon={AlertCircle} label="Uncorrected Errors" value={score.uncorrectedErrors} />
               <StatItem icon={CheckCircle} label="Corrected Errors" value={score.correctedErrors} />
             </div>

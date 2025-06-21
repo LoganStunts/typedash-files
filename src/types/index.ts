@@ -1,6 +1,8 @@
 
 import type { Timestamp } from "firebase/firestore";
 
+export type Difficulty = 'beginner' | 'intermediate' | 'expert';
+
 export interface ScoreEntry {
   id: string; 
   userId: string; // Firebase UID for online, guestName/userDisplayName for local
@@ -12,8 +14,8 @@ export interface ScoreEntry {
   timeTaken: string; 
   challengeWordCount: number;
   challengeText: string; 
+  difficulty: Difficulty;
   timestamp: Date | Timestamp; // Date for local, Firestore Timestamp for online (converted to Date on fetch)
 }
 
 export type NewScoreData = Omit<ScoreEntry, 'id' | 'timestamp' | 'userId' | 'userEmail'>;
-

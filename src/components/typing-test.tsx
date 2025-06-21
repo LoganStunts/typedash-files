@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, Home } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, Home, Signal } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -18,7 +18,7 @@ import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
-import type { NewScoreData } from "@/types";
+import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -76,6 +76,7 @@ const Character = React.memo(function Character({ char, status }: { char: string
   );
 });
 
+const TYPEDASH_DIFFICULTY_KEY = "typedash-difficulty";
 
 export default function TypingTest() {
   const [currentTextToType, setCurrentTextToType] = useState<string>("");
@@ -93,6 +94,7 @@ export default function TypingTest() {
   const [challengeWordCount, setChallengeWordCount] = useState<number>(0);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
   const [currentTip, setCurrentTip] = useState<string>("");
   
   const inputRef = useRef<HTMLInputElement>(null);
@@ -102,6 +104,13 @@ export default function TypingTest() {
   const router = useRouter();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
+
+  useEffect(() => {
+    const savedDifficulty = localStorage.getItem(TYPEDASH_DIFFICULTY_KEY) as Difficulty | null;
+    if (savedDifficulty && ['beginner', 'intermediate', 'expert'].includes(savedDifficulty)) {
+      setSelectedDifficulty(savedDifficulty);
+    }
+  }, []);
 
   const calculateWordCount = (text: string): number => {
     return text.split(/\s+/).filter(Boolean).length;
@@ -148,8 +157,9 @@ export default function TypingTest() {
   }, [currentTextToType]);
 
 
-  const loadNewTest = useCallback(async (languageToLoad?: string) => {
+  const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     const lang = languageToLoad || selectedLanguage;
+    const diff = difficultyToLoad || selectedDifficulty;
     setIsLoadingText(true);
     resetCommonStates();
     setRenderedChars(LOADING_TEXT_PLACEHOLDER.split("").map(char => ({ char, status: 'upcoming' })));
@@ -157,7 +167,7 @@ export default function TypingTest() {
     setChallengeWordCount(0);
 
     try {
-      const result = await generateTypingText({ language: lang });
+      const result = await generateTypingText({ language: lang, difficulty: diff });
       const newText = result.text;
       if (!newText || newText.trim() === "") {
         throw new Error("Received empty text from AI.");
@@ -182,11 +192,11 @@ export default function TypingTest() {
          inputRef.current.focus();
       }
     }
-  }, [toast, selectedLanguage]);
+  }, [toast, selectedLanguage, selectedDifficulty]);
 
   useEffect(() => {
-    loadNewTest();
-  }, [loadNewTest]); 
+    loadNewTest(selectedLanguage, selectedDifficulty);
+  }, []); 
 
   // Effect for Timer Display
   useEffect(() => {
@@ -326,7 +336,8 @@ export default function TypingTest() {
         correctedErrors: correctedErrorCount,
         timeTaken: timerDisplay,
         challengeWordCount: challengeWordCount,
-        challengeText: currentTextToType, 
+        challengeText: currentTextToType,
+        difficulty: selectedDifficulty,
       };
       
       const currentUserNameForDisplay = currentUser?.displayName || guestName || "Anonymous";
@@ -336,7 +347,7 @@ export default function TypingTest() {
         console.error("Failed to save score locally from TypingTest:", error);
       }
 
-      if (currentUser && isFirebaseConfigured) {
+      if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
         try {
           await addOnlineScore(scoreData, currentUser);
         } catch (error) {
@@ -351,7 +362,13 @@ export default function TypingTest() {
 
   const handleLanguageChange = (newLanguage: string) => {
     setSelectedLanguage(newLanguage);
-    loadNewTest(newLanguage);
+    loadNewTest(newLanguage, selectedDifficulty);
+  };
+  
+  const handleDifficultyChange = (newDifficulty: Difficulty) => {
+    setSelectedDifficulty(newDifficulty);
+    localStorage.setItem(TYPEDASH_DIFFICULTY_KEY, newDifficulty);
+    loadNewTest(selectedLanguage, newDifficulty);
   };
 
   const handleShareScore = async () => {
@@ -382,9 +399,9 @@ export default function TypingTest() {
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
             <CardTitle className="text-center text-base sm:text-lg md:text-xl lg:text-2xl font-headline text-primary">Typing Challenge</CardTitle>
-            <div className="w-full sm:w-48"> 
+            <div className="flex gap-2 w-full sm:w-auto"> 
               <Select value={selectedLanguage} onValueChange={handleLanguageChange}>
-                <SelectTrigger className="w-full text-xs sm:text-sm" aria-label="Select language">
+                <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Language" />
                 </SelectTrigger>
@@ -395,6 +412,17 @@ export default function TypingTest() {
                   <SelectItem value="it">Italiano</SelectItem>
                   <SelectItem value="de">Deutsch</SelectItem>
                   <SelectItem value="pt">Português</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)}>
+                <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
+                  <Signal className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <SelectValue placeholder="Difficulty" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="beginner">Beginner</SelectItem>
+                  <SelectItem value="intermediate">Intermediate</SelectItem>
+                  <SelectItem value="expert">Expert</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -498,6 +526,15 @@ export default function TypingTest() {
                 <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{uncorrectedErrors}</span></div>
                 <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
               </div>
+
+              {selectedDifficulty !== 'expert' && (
+                <div className="mt-3 p-2 text-xs sm:text-sm text-center bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700 rounded-md">
+                  <p className="font-semibold text-primary">Ready for a real challenge?</p>
+                  <p className="text-muted-foreground mt-1">
+                    Scores from 'Expert' difficulty are posted to the online leaderboards. Give it a try!
+                  </p>
+                </div>
+              )}
               
               <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                   <Button 
@@ -594,6 +631,3 @@ export default function TypingTest() {
     </>
   );
 }
-    
-
-    
