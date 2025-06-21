@@ -166,73 +166,79 @@ export default function TypingTest() {
     loadNewTest();
   }, [loadNewTest]); 
 
+  // Effect for Timer Display
   useEffect(() => {
     let intervalId: NodeJS.Timeout | undefined;
-
-    if (testStarted && !testFinished && startTime && !isLoadingText && !isErrorPlaceholder) {
+    if (testStarted && !testFinished && startTime) {
       intervalId = setInterval(() => {
         const currentTime = Date.now();
         const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
-        
         const minutes = Math.floor(elapsedTimeInSeconds / 60);
         const seconds = Math.floor(elapsedTimeInSeconds % 60);
         setTimerDisplay(`${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`);
+      }, 1000);
+    }
+    return () => clearInterval(intervalId);
+  }, [testStarted, testFinished, startTime]);
 
-        let currentUncorrectedErrors = 0;
-        for (let i = 0; i < userInput.length; i++) {
-          if (currentTextToType && userInput[i] !== currentTextToType[i]) {
-            currentUncorrectedErrors++;
-          }
-        }
-        
-        const correctChars = userInput.length - currentUncorrectedErrors;
-        const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
-        
-        if (elapsedTimeInMinutes > 0) {
-          const currentWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
-          setWpm(currentWpm > 0 ? currentWpm : 0);
-        } else {
-          setWpm(0);
-        }
+  // Effect for Live Stats Calculation (WPM, Accuracy) - runs on every input change for responsiveness
+  useEffect(() => {
+    if (!testStarted || testFinished || !startTime) return;
 
-        if (userInput.length > 0) {
-          const currentAccuracy = Math.round((correctChars / userInput.length) * 100);
-          setAccuracy(currentAccuracy);
-        } else {
-          setAccuracy(100);
-        }
-      }, 1000); 
-
-      if (scrollableTextContainerRef.current) {
-        const container = scrollableTextContainerRef.current;
-        const currentCharElement = container.querySelector<HTMLElement>('span[data-is-current="true"]');
-        if (currentCharElement) {
-          currentCharElement.scrollIntoView({
-            behavior: 'smooth', 
-            block: 'center',    
-            inline: 'nearest',  
-          });
-        }
+    // Accuracy Calculation
+    let currentUncorrectedErrors = 0;
+    for (let i = 0; i < userInput.length; i++) {
+      if (currentTextToType && userInput[i] !== currentTextToType[i]) {
+        currentUncorrectedErrors++;
       }
     }
-    
-    return () => clearInterval(intervalId);
+    const correctChars = userInput.length - currentUncorrectedErrors;
+    if (userInput.length > 0) {
+      const currentAccuracy = Math.round((correctChars / userInput.length) * 100);
+      setAccuracy(currentAccuracy);
+    } else {
+      setAccuracy(100);
+    }
 
-  }, [testStarted, testFinished, startTime, userInput, isLoadingText, currentTextToType, isErrorPlaceholder, renderedChars]);
+    // WPM Calculation
+    const currentTime = Date.now();
+    const elapsedTimeInSeconds = (currentTime - startTime) / 1000;
+    const elapsedTimeInMinutes = elapsedTimeInSeconds / 60;
+
+    if (elapsedTimeInMinutes > 0) {
+      // WPM is calculated based on correct characters typed
+      const currentWpm = Math.round((correctChars / 5) / elapsedTimeInMinutes);
+      setWpm(currentWpm >= 0 ? currentWpm : 0);
+    } else {
+      setWpm(0);
+    }
+  }, [userInput, currentTextToType, testStarted, testFinished, startTime]);
+
+  // Effect for Scrolling the current character into view
+  useEffect(() => {
+    if (scrollableTextContainerRef.current) {
+      const container = scrollableTextContainerRef.current;
+      const currentCharElement = container.querySelector<HTMLElement>('span[data-is-current="true"]');
+      if (currentCharElement) {
+        currentCharElement.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+          inline: 'nearest',
+        });
+      }
+    }
+  }, [userInput]); // Trigger scroll on every input change for smoothness
 
   // Handle key presses after test completion
   useEffect(() => {
     if (!testFinished) return;
-
     const handlePostTestKeydown = (event: globalThis.KeyboardEvent) => {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
             loadNewTest();
         }
     };
-
     window.addEventListener('keydown', handlePostTestKeydown);
-
     return () => {
         window.removeEventListener('keydown', handlePostTestKeydown);
     };
