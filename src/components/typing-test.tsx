@@ -397,7 +397,7 @@ export default function TypingTest() {
     <Card className="w-full shadow-xl">
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-            <CardTitle className="text-center text-base sm:text-lg md:text-xl lg:text-2xl font-headline text-primary">Typing Challenge</CardTitle>
+            <CardTitle className="text-center text-lg sm:text-xl md:text-2xl lg:text-3xl font-headline text-primary">Typing Challenge</CardTitle>
             <div className="flex gap-2 w-full sm:w-auto">
               <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)}>
                 <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
