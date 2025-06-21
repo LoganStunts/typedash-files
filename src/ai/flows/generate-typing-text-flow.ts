@@ -125,6 +125,13 @@ const generateTypingTextFlow = ai.defineFlow(
     if (!output) {
       throw new Error("Failed to generate typing text. No output from AI.");
     }
-    return output;
+    
+    // Normalize punctuation to avoid issues with smart quotes/dashes that don't match standard keyboard characters.
+    const normalizedText = output.text
+      .replace(/[\u2018\u2019\u201A]/g, "'") // Replace single smart quotes
+      .replace(/[\u201C\u201D\u201E]/g, '"') // Replace double smart quotes
+      .replace(/[\u2013\u2014]/g, "-");      // Replace en/em dashes with a standard hyphen
+
+    return { text: normalizedText };
   }
 );
