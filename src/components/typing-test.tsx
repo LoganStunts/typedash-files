@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, Home, Signal } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, Signal } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -21,7 +21,6 @@ import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 
 
 interface CharStatus {
@@ -580,12 +579,6 @@ export default function TypingTest() {
         <div className="flex flex-col sm:flex-row justify-center gap-2 sm:gap-3">
           {testFinished ? (
             <>
-              <Button asChild variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 flex-grow sm:flex-grow-0 text-xs sm:text-sm">
-                <Link href="/">
-                    <Home className="mr-1.5 h-4 w-4 sm:mr-2 sm:h-5 sm:w-5" />
-                    Home
-                </Link>
-              </Button>
               <Button 
                 onClick={() => loadNewTest()} 
                 variant="default" 
