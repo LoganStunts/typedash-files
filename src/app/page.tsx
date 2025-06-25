@@ -337,10 +337,42 @@ export default function Home() {
               <CardHeader className="p-4">
                 <CardTitle className="text-lg">1. Firebase Project Setup</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
+              <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
                 <p><strong>Firebase Authentication:</strong> To enable login/signup, create a `.env.local` file and add your Firebase project's credentials. Enable Email/Password, Google, and Facebook sign-in methods in the Firebase Console.</p>
                 <p><strong>Facebook Login:</strong> Requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
-                <p><strong>Firestore Database:</strong> The online leaderboard requires Firestore. Ensure your security rules are correctly configured for production to prevent unauthorized access (e.g., allow reads on the leaderboard, but only authenticated writes for scores).</p>
+                
+                <div>
+                  <p className="font-semibold text-card-foreground/95"><strong>Firestore Database & Security Rules:</strong></p>
+                  <p className="mt-1">For optimal security, apply the following rules to your `onlineScores` collection in the Firebase Console (Firestore &gt; Rules). These rules are critical to prevent cheating and unauthorized data modification.</p>
+                  <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
+                    <pre className="whitespace-pre-wrap">
+{`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Online Scores Collection
+    match /onlineScores/{scoreId} {
+      // Allow anyone to read the leaderboards
+      allow read;
+
+      // Allow only authenticated users to create scores FOR THEMSELVES
+      allow create: if request.auth != null && 
+                       request.resource.data.userId == request.auth.uid;
+      
+      // Allow users to delete their own scores (e.g., on account deletion)
+      allow delete: if request.auth != null && 
+                       resource.data.userId == request.auth.uid;
+
+      // Prevent users from ever updating a score once it's submitted
+      allow update: if false;
+    }
+
+    // TODO: Add rules for other collections (e.g., user profiles)
+  }
+}`}
+                    </pre>
+                  </div>
+                </div>
               </CardContent>
             </Card>
             <Card>
