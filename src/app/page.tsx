@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe, DatabaseZap } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe, DatabaseZap, FileText } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -27,6 +27,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,6 +44,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const HIDE_INTRO_KEY = 'typedash-hide-intro-session';
 const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session';
@@ -53,6 +55,7 @@ export default function Home() {
   const { toast } = useToast();
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
+  const [isDevNotesOpen, setIsDevNotesOpen] = useState(false);
   const [showIntroDialog, setShowIntroDialog] = useState(false);
   const [dontShowIntroAgain, setDontShowIntroAgain] = useState(false);
   const [showAuthChoiceDialog, setShowAuthChoiceDialog] = useState(false);
@@ -320,6 +323,66 @@ export default function Home() {
         }}
     />
 
+    <Dialog open={isDevNotesOpen} onOpenChange={setIsDevNotesOpen}>
+      <DialogContent className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="text-xl font-headline text-primary">Developer Notes & Next Steps</DialogTitle>
+          <DialogDescription>
+            A checklist for getting this application production-ready.
+          </DialogDescription>
+        </DialogHeader>
+        <ScrollArea className="max-h-[60vh] pr-4">
+          <div className="space-y-4 py-4">
+            <Card>
+              <CardHeader className="p-4">
+                <CardTitle className="text-lg">1. Firebase Project Setup</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
+                <p><strong>Firebase Authentication:</strong> To enable login/signup, create a `.env.local` file and add your Firebase project's credentials. Enable Email/Password, Google, and Facebook sign-in methods in the Firebase Console.</p>
+                <p><strong>Facebook Login:</strong> Requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
+                <p><strong>Firestore Database:</strong> The online leaderboard requires Firestore. Ensure your security rules are correctly configured for production to prevent unauthorized access (e.g., allow reads on the leaderboard, but only authenticated writes for scores).</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="p-4">
+                <CardTitle className="text-lg">2. User Profile Pictures</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
+                <p>The current avatars are placeholders. For real user-uploaded profile pictures, you'll need to integrate a file storage service like <strong>Firebase Storage</strong>. This involves adding an upload component to the profile page and updating user profiles with the new image URL.</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="p-4">
+                <CardTitle className="text-lg">3. Launchable Offline Version (PWA)</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
+                <p>To make the app installable on a phone and work offline, you need to turn it into a Progressive Web App (PWA). This involves:</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li>Installing a PWA package: `npm install @ducanh2912/next-pwa`</li>
+                  <li>Wrapping your `next.config.ts` with the PWA configuration.</li>
+                  <li>Creating a `public/manifest.json` file and adding appropriate app icons.</li>
+                </ul>
+                <p><em>(Note: PWA functionality was previously disabled to fix a build error but can be re-enabled for production.)</em></p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="p-4">
+                <CardTitle className="text-lg">4. Production Deployment</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
+                <p><strong>Environment Variables:</strong> Ensure all `NEXT_PUBLIC_` variables from your `.env.local` file are configured in your hosting provider's settings (e.g., Vercel, Firebase Hosting).</p>
+                 <p><strong>Custom Domain:</strong> For social logins (Google, Facebook) to work reliably in production, you must configure your custom domain in the Firebase Console's authorized domains list and within each OAuth provider's settings.</p>
+              </CardContent>
+            </Card>
+          </div>
+        </ScrollArea>
+        <DialogFooter>
+          <Button onClick={() => setIsDevNotesOpen(false)} variant="outline">Close</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
         <div className="flex items-center gap-1 sm:gap-2">
@@ -346,6 +409,9 @@ export default function Home() {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
                 <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setIsDevNotesOpen(true)}>
+                <FileText className="mr-2 h-4 w-4" /> Developer Notes
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -466,3 +532,5 @@ export default function Home() {
     </>
   );
 }
+
+    
