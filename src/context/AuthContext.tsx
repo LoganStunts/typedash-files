@@ -16,8 +16,8 @@ import {
 } from "firebase/auth";
 import { Loader2 } from "lucide-react";
 
-// Default avatar for guests if none is set. Emoji themed placeholder.
-const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100/FFFF00/000000.png'; // Smiling Face Avatar placeholder
+// Default avatar for guests if none is set.
+const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100.png'; // Illustrated person portrait placeholder
 
 interface UpdateProfileData {
   displayName?: string | null;

@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 
 const genericAvatars = [
-  { id: 'emoji_avatar_1', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Smiling Face Avatar', hint: 'emoji smile' },
+  { id: 'avatar_1', src: 'https://placehold.co/100x100.png', alt: 'Illustrated portrait of a person', hint: 'man portrait' },
   { id: 'emoji_avatar_2', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Laughing Face Avatar', hint: 'emoji laughing' },
   { id: 'emoji_avatar_3', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Winking Face Avatar', hint: 'emoji wink' },
   { id: 'emoji_avatar_4', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Heart Eyes Face Avatar', hint: 'emoji love' },
