@@ -18,7 +18,7 @@ import { toast } from "@/hooks/use-toast";
 
 const LOCAL_SCORES_KEY = "typedash-local-scores";
 const MAX_LOCAL_SCORES = 50;
-const ONLINE_SCORES_COLLECTION = "onlineScores";
+const LEADERBOARD_COLLECTION = "leaderboard";
 
 const generateLocalId = () => `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
@@ -85,7 +85,7 @@ export async function deleteUserScores(userId: string): Promise<void> {
   }
   try {
     const userScoresQuery = query(
-      collection(db, ONLINE_SCORES_COLLECTION),
+      collection(db, LEADERBOARD_COLLECTION),
       where("userId", "==", userId)
     );
     const querySnapshot = await getDocs(userScoresQuery);
@@ -125,7 +125,7 @@ export async function addOnlineScore(
     return;
   }
   try {
-    await addDoc(collection(db, ONLINE_SCORES_COLLECTION), {
+    await addDoc(collection(db, LEADERBOARD_COLLECTION), {
       ...scoreData,
       userId: user.uid,
       userEmail: user.displayName || user.email || "Anonymous Online", // For display
@@ -145,7 +145,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
   }
   try {
     const scoresQuery = query(
-      collection(db, ONLINE_SCORES_COLLECTION),
+      collection(db, LEADERBOARD_COLLECTION),
       orderBy("wpm", "desc"),
       orderBy("accuracy", "desc"),
       orderBy("timestamp", "desc"),

@@ -232,7 +232,7 @@ export default function ProfilePage() {
                     <Label 
                       key={avatar.id}
                       htmlFor={avatar.id}
-                      className={`relative flex flex-col items-center justify-center rounded-md border-2 p-1 cursor-pointer transition-all
+                      className={`relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all
                                   ${photoURL === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
                                   ${((!isFirebaseConfigured && !currentUser) || isLoading) ? 'opacity-50 cursor-not-allowed' : ''}
                                 `}
@@ -243,7 +243,7 @@ export default function ProfilePage() {
                         alt={avatar.alt} 
                         width={80} 
                         height={80} 
-                        className="rounded aspect-square object-cover"
+                        className="rounded-full aspect-square object-cover"
                         data-ai-hint={avatar.hint}
                       />
                     </Label>
@@ -322,7 +322,7 @@ export default function ProfilePage() {
                     updateGuestAvatarUrl(avatar.src);
                     setIsGuestAvatarDialogOpen(false);
                   }}
-                  className={`relative flex flex-col items-center justify-center rounded-md border-2 p-1 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-primary
+                  className={`relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-primary
                               ${(guestAvatarUrl || DEFAULT_GUEST_AVATAR_URL) === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
                             `}
                   aria-label={`Select avatar ${avatar.alt}`}
@@ -332,7 +332,7 @@ export default function ProfilePage() {
                     alt={avatar.alt}
                     width={80}
                     height={80}
-                    className="rounded aspect-square object-cover pointer-events-none"
+                    className="rounded-full aspect-square object-cover pointer-events-none"
                     data-ai-hint={avatar.hint}
                   />
                 </button>

@@ -343,7 +343,7 @@ export default function Home() {
                 
                 <div>
                   <p className="font-semibold text-card-foreground/95"><strong>Firestore Database & Security Rules:</strong></p>
-                  <p className="mt-1">For optimal security, apply the following rules to your `onlineScores` collection in the Firebase Console (Firestore &gt; Rules). These rules are critical to prevent cheating and unauthorized data modification.</p>
+                  <p className="mt-1">For optimal security, apply the following rules to your `leaderboard` collection in the Firebase Console (Firestore &gt; Rules). These rules are critical to prevent cheating and unauthorized data modification.</p>
                   <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
                     <pre className="whitespace-pre-wrap">
 {`rules_version = '2';
@@ -351,8 +351,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     
     // Online Scores Collection
-    match /onlineScores/{scoreId} {
-      // Allow anyone to read the leaderboards
+    match /leaderboard/{scoreId} {
+      // Allow anyone to read the leaderboard
       allow read;
 
       // Allow only authenticated users to create scores FOR THEMSELVES
