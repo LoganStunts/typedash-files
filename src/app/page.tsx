@@ -338,8 +338,20 @@ export default function Home() {
                 <CardTitle className="text-lg">1. Firebase Project Setup</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
-                <p><strong>Firebase Authentication:</strong> To enable login/signup, create a `.env.local` file and add your Firebase project's credentials. Enable Email/Password, Google, and Facebook sign-in methods in the Firebase Console.</p>
-                <p><strong>Facebook Login:</strong> Requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
+                <p><strong>Firebase Authentication:</strong> To enable login/signup, you must first connect the app to your Firebase project. Create a file named <code>.env.local</code> in the root directory of your project (the same level as `package.json`). Then, find your web app's configuration keys in your Firebase project settings and add them to the file like this:</p>
+                <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
+                  <pre className="whitespace-pre-wrap">
+{`NEXT_PUBLIC_FIREBASE_API_KEY="YOUR_API_KEY"
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="YOUR_AUTH_DOMAIN"
+NEXT_PUBLIC_FIREBASE_PROJECT_ID="YOUR_PROJECT_ID"
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="YOUR_STORAGE_BUCKET"
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="YOUR_MESSAGING_SENDER_ID"
+NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
+                  </pre>
+                </div>
+                <p className="mt-4"><strong>Important:</strong> After saving this file, you must <strong>restart the development server</strong> for the changes to apply.</p>
+                <p className="mt-4">Once connected, remember to enable Email/Password, Google, and Facebook sign-in methods in the Firebase Console.</p>
+                <p><strong>Facebook Login:</strong> This requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
                 
                 <div>
                   <p className="font-semibold text-card-foreground/95"><strong>Firestore Database & Security Rules:</strong></p>
