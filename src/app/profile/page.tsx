@@ -23,6 +23,8 @@ import {
   DialogClose,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { deleteUserScores } from "@/services/scoreService";
 
 const genericAvatars = [
   { id: 'avatar_1', src: 'https://placehold.co/100x100.png', alt: 'Illustrated portrait of a person', hint: 'man portrait' },
@@ -36,7 +38,7 @@ const genericAvatars = [
   { id: 'emoji_avatar_9', src: 'https://placehold.co/100x100/FFA500/000000.png', alt: 'Surprised Face Avatar', hint: 'emoji surprised' }, // Orange for surprised
   { id: 'emoji_avatar_10', src: 'https://placehold.co/100x100/808080/FFFFFF.png', alt: 'Neutral Face Avatar', hint: 'emoji neutral' }, // Grey for neutral
 ];
-import { deleteUserScores } from "@/services/scoreService";
+
 const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
 
 export default function ProfilePage() {
@@ -64,6 +66,7 @@ export default function ProfilePage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
+  const [hasSocialProfilePicture, setHasSocialProfilePicture] = useState(false);
 
   useEffect(() => {
     if (isGuest) {
@@ -71,6 +74,11 @@ export default function ProfilePage() {
     } else if (currentUser) {
       setDisplayName(currentUser.displayName || "");
       setPhotoURL(currentUser.photoURL || DEFAULT_GUEST_AVATAR_URL);
+      
+      const providerId = currentUser.providerData[0]?.providerId;
+      const hasSocialPic = (providerId === 'google.com' || providerId === 'facebook.com') && !!currentUser.photoURL;
+      setHasSocialProfilePicture(hasSocialPic);
+
     } else if (!authLoading && !isFirebaseConfigured) {
       setDisplayName("User (Firebase N/A)");
       setPhotoURL(DEFAULT_GUEST_AVATAR_URL);
@@ -123,12 +131,10 @@ export default function ProfilePage() {
         return;
     }
     try {
-        // Delete user data first
         await deleteUserScores(currentUser.uid);
-        // Then delete the user account
         await deleteCurrentUser();
         toast({ title: "Account Deleted", description: "Your account and all associated data have been deleted." });
-        router.push("/"); // Redirect after deletion
+        router.push("/");
     } catch (error: any) {
         console.error("Account deletion error:", error);
         toast({ title: "Deletion Failed", description: error.message || "Could not delete account.", variant: "destructive" });
@@ -226,16 +232,17 @@ export default function ProfilePage() {
                   onValueChange={(value) => setPhotoURL(value)}
                   className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 pt-2"
                   aria-label="Select profile picture"
-                  disabled={isLoading || (!isFirebaseConfigured && !currentUser)}
+                  disabled={isLoading || (!isFirebaseConfigured && !currentUser) || hasSocialProfilePicture}
                 >
                   {genericAvatars.map((avatar) => (
                     <Label 
                       key={avatar.id}
                       htmlFor={avatar.id}
-                      className={`relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all
-                                  ${photoURL === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
-                                  ${((!isFirebaseConfigured && !currentUser) || isLoading) ? 'opacity-50 cursor-not-allowed' : ''}
-                                `}
+                      className={cn(
+                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all",
+                        photoURL === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50',
+                        ((!isFirebaseConfigured && !currentUser) || isLoading || hasSocialProfilePicture) ? 'opacity-50 cursor-not-allowed' : ''
+                      )}
                     >
                       <RadioGroupItem value={avatar.src} id={avatar.id} className="sr-only" />
                       <Image 
@@ -249,9 +256,15 @@ export default function ProfilePage() {
                     </Label>
                   ))}
                 </RadioGroup>
-                <p className="text-xs text-muted-foreground">
-                  Select an avatar. These are emoji-themed placeholders.
-                </p>
+                {hasSocialProfilePicture ? (
+                   <p className="text-xs text-muted-foreground">
+                    Your profile picture is automatically synced from your social media account and cannot be changed here.
+                   </p>
+                ) : (
+                   <p className="text-xs text-muted-foreground">
+                    Email/password accounts can choose a preset avatar.
+                   </p>
+                )}
               </div>
             )}
              {isGuest && (
@@ -342,6 +355,5 @@ export default function ProfilePage() {
         </Dialog>
       )}
     </main>
-  );
-}
+    
     
