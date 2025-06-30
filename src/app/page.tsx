@@ -349,25 +349,24 @@ export default function Home() {
 {`rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Online Scores Collection
+
+    // These rules go INSIDE the 'match /databases/{database}/documents' block.
     match /leaderboard/{scoreId} {
-      // Allow anyone to read the leaderboard
+      // Anyone can read the leaderboard.
       allow read;
 
-      // Allow only authenticated users to create scores FOR THEMSELVES
-      allow create: if request.auth != null && 
-                       request.resource.data.userId == request.auth.uid;
+      // A user must be logged in to create a score,
+      // and they can only create a score for their own userId.
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
       
-      // Allow users to delete their own scores (e.g., on account deletion)
-      allow delete: if request.auth != null && 
-                       resource.data.userId == request.auth.uid;
-
-      // Prevent users from ever updating a score once it's submitted
+      // Scores cannot be updated after being submitted.
       allow update: if false;
+
+      // Users can delete their own scores.
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
-    // TODO: Add rules for other collections (e.g., user profiles)
+    // You can add rules for other collections here.
   }
 }`}
                     </pre>
@@ -564,7 +563,3 @@ service cloud.firestore {
     </>
   );
 }
-
-    
-
-    
