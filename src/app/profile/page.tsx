@@ -355,5 +355,5 @@ export default function ProfilePage() {
         </Dialog>
       )}
     </main>
-    
-    
+  );
+}
