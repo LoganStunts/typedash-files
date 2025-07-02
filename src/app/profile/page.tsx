@@ -3,14 +3,14 @@
 
 import { useState, useEffect, ChangeEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, Image as ImageIconLucide, LogOut } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, Image as ImageIconLucide, LogOut, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import Image from 'next/image';
@@ -23,8 +23,18 @@ import {
   DialogClose,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { deleteUserScores } from "@/services/scoreService";
+import { deleteUserScores, clearLocalScores } from "@/services/scoreService";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
@@ -68,6 +78,7 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isResetScoresDialogOpen, setIsResetScoresDialogOpen] = useState(false);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
   const [hasSocialProfilePicture, setHasSocialProfilePicture] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
@@ -128,6 +139,19 @@ export default function ProfilePage() {
     router.push("/"); 
     toast({ title: "Guest Session Ended"});
   };
+
+  const handleResetLocalScores = async () => {
+    setIsLoading(true);
+    try {
+        await clearLocalScores();
+        toast({ title: "Local Scores Reset", description: "Your scores on this device have been cleared." });
+    } catch (error: any) {
+        toast({ title: "Reset Failed", description: "Could not reset local scores.", variant: "destructive" });
+    } finally {
+        setIsLoading(false);
+        setIsResetScoresDialogOpen(false);
+    }
+  };
   
   const handleAccountDeletion = async () => {
     setIsDeleting(true);
@@ -146,6 +170,7 @@ export default function ProfilePage() {
         toast({ title: "Deletion Failed", description: error.message || "Could not delete account.", variant: "destructive" });
     } finally {
         setIsDeleting(false);
+        setIsDeleteDialogOpen(false);
     }
   };
 
@@ -336,6 +361,38 @@ export default function ProfilePage() {
             </div>
           )}
 
+            <Separator className="my-6" />
+            <div className="space-y-4 rounded-lg border border-destructive/50 p-4">
+              <h3 className="font-semibold text-destructive">Danger Zone</h3>
+              <p className="text-xs text-muted-foreground">
+                These actions are irreversible. Please be certain before proceeding.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  variant="outline"
+                  className="border-destructive text-destructive hover:bg-destructive/10"
+                  onClick={() => setIsResetScoresDialogOpen(true)}
+                  disabled={isLoading}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" /> Reset Local Scores
+                </Button>
+                {!isGuest && isFirebaseConfigured && currentUser && (
+                  <Button
+                    variant="destructive"
+                    onClick={() => setIsDeleteDialogOpen(true)}
+                    disabled={isDeleting || isLoading}
+                  >
+                    {isDeleting ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 className="mr-2 h-4 w-4" />
+                    )}
+                    Delete Account
+                  </Button>
+                )}
+              </div>
+            </div>
+            
         </CardContent>
         <CardFooter className="flex-col items-center pt-6">
             <Button asChild variant="outline" size="sm">
@@ -362,6 +419,41 @@ export default function ProfilePage() {
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => setIsSignupDialogOpen(false)}
     />
+    
+    <AlertDialog open={isResetScoresDialogOpen} onOpenChange={setIsResetScoresDialogOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. This will permanently delete all of your locally stored scores from this device. Online scores will not be affected.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleResetLocalScores} className={buttonVariants({ variant: "destructive" })}>
+            Yes, reset scores
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Account?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action is permanent and cannot be undone. This will delete your account and all of your online scores. Are you sure you want to continue?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={handleAccountDeletion} disabled={isDeleting} className={buttonVariants({ variant: "destructive" })}>
+            {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Yes, delete my account
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     {isGuest && (
         <Dialog open={isGuestAvatarDialogOpen} onOpenChange={setIsGuestAvatarDialogOpen}>

@@ -77,6 +77,15 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
   }
 }
 
+export async function clearLocalScores(): Promise<void> {
+  try {
+    localStorage.removeItem(LOCAL_SCORES_KEY);
+  } catch (error) {
+    console.error("Error clearing local scores from localStorage: ", error);
+    toast({ title: "Reset Failed", description: "Could not clear local scores.", variant: "destructive" });
+  }
+}
+
 export async function deleteUserScores(userId: string): Promise<void> {
   if (!db) {
     console.warn("Firestore (db) is not initialized. Cannot delete user scores.");
