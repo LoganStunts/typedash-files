@@ -88,6 +88,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
   const [testFinished, setTestFinished] = useState<boolean>(false);
   const [wpm, setWpm] = useState<number>(0);
   const [accuracy, setAccuracy] = useState<number>(100);
+  const [score, setScore] = useState<number>(0);
   const [renderedChars, setRenderedChars] = useState<CharStatus[]>([]);
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
   const [uncorrectedErrors, setUncorrectedErrors] = useState<number>(0); 
@@ -142,6 +143,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
     setTestFinished(false);
     setWpm(0);
     setAccuracy(100);
+    setScore(0);
     setUncorrectedErrors(0);
     setCorrectedErrorCount(0);
     setTimerDisplay("00:00");
@@ -314,6 +316,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
       const finalTime = Date.now();
       let finalWpm = 0;
       let finalAccuracy = 100;
+      let finalScore = 0;
 
       if (startTime) {
         const elapsedTimeInSeconds = (finalTime - startTime) / 1000;
@@ -329,11 +332,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
           setAccuracy(finalAccuracy);
         }
       }
+      
+      finalScore = Math.round((finalWpm > 0 ? finalWpm : 0) * (finalAccuracy / 100));
+      setScore(finalScore);
 
       const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
       const scoreData: NewScoreData = {
         wpm: finalWpm > 0 ? finalWpm : 0,
         accuracy: finalAccuracy,
+        score: finalScore,
         uncorrectedErrors: uncorrectedErrors,
         correctedErrors: correctedErrorCount,
         timeTaken: timerDisplay,
@@ -375,17 +382,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
   };
 
   const handleShareScore = async () => {
-    const shareText = `I just scored ${wpm} WPM with ${accuracy}% accuracy on TypeDash! Try to beat my score at ${window.location.href}`;
+    const shareText = `I just scored ${score} points (${wpm} WPM at ${accuracy}% accuracy) on TypeDash! Try to beat my score at ${window.location.href}`;
     if (navigator.share) {
       try {
         await navigator.share({
           title: 'My TypeDash Score',
           text: shareText,
         });
-        toast({ title: "Score Shared!", description: "Your score has been shared." });
       } catch (error) {
         console.error('Error sharing score:', error);
-        toast({ title: "Share Cancelled", description: "Score sharing was cancelled or failed.", variant: "default" });
       }
     } else {
       toast({
@@ -507,27 +512,29 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
         ) : (
           <Card className="text-center p-3 sm:p-4 bg-green-50 dark:bg-green-900/50 border-green-500/50 rounded-lg shadow-md">
             <CardHeader className="p-0 mb-1 sm:mb-2">
-              <CardTitle className="text-md sm:text-lg text-green-700 dark:text-green-300">Test Completed!</CardTitle>
+              <CardTitle className="text-lg sm:text-xl text-green-700 dark:text-green-300">Test Completed!</CardTitle>
             </CardHeader>
-            <CardContent className="mt-1 space-y-3 text-xs sm:text-sm">
+            <CardContent className="mt-2 space-y-3 text-xs sm:text-sm">
+                <div className="text-center">
+                    <p className="text-sm text-muted-foreground">Final Score</p>
+                    <p className="text-4xl font-bold text-primary drop-shadow-sm">{score}</p>
+                </div>
               {currentTip && (
-                <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-b border-green-500/20 pb-3">
+                <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-t border-green-500/20 pb-3">
                   <p className="flex items-start">
                     <Lightbulb className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
                     <span><strong>Typing Tip:</strong> {currentTip}</span>
                   </p>
                 </div>
               )}
-
-              <p className="text-xs sm:text-sm text-muted-foreground">Your final score:</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
-                <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
-                <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
-                <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
-                <div><span className="font-semibold">Words:</span> <span className="text-muted-foreground float-right">{challengeWordCount}</span></div>
-                <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{uncorrectedErrors}</span></div>
-                <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
+                    <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
+                    <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
+                    <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
+                    <div><span className="font-semibold">Words:</span> <span className="text-muted-foreground float-right">{challengeWordCount}</span></div>
+                    <div><span className="font-semibold">Uncorrected Errors:</span> <span className="text-destructive float-right">{uncorrectedErrors}</span></div>
+                    <div><span className="font-semibold">Corrected Errors:</span> <span className="text-amber-600 dark:text-amber-400 float-right">{correctedErrorCount}</span></div>
+                </div>
 
               {selectedDifficulty !== 'expert' && (
                 <div className="mt-3 p-2 text-xs sm:text-sm text-center bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700 rounded-md">
@@ -619,7 +626,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
           )}
         </div>
          <p className="text-xs text-muted-foreground text-center pt-1">
-            Tip: Focus on accuracy first, speed will follow. WPM is based on 5-character words.
+            Tip: A higher score requires a balance of speed and accuracy. WPM is based on 5-character words.
           </p>
       </CardContent>
     </Card>

@@ -15,7 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
-import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal, UserCircle } from "lucide-react";
+import { Trophy, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal, UserCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
@@ -67,10 +67,11 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: Scor
         <ScrollArea className="flex-grow pr-6 -mr-6"> 
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              <StatItem icon={Trophy} label="Score" value={score.score} />
               <StatItem icon={BarChart} label="WPM" value={score.wpm} />
               <StatItem icon={Target} label="Accuracy" value={`${score.accuracy}%`} />
-              <StatItem icon={Signal} label="Difficulty" value={capitalize(score.difficulty)} />
               <StatItem icon={Clock} label="Time Taken" value={score.timeTaken} />
+              <StatItem icon={Signal} label="Difficulty" value={capitalize(score.difficulty)} />
               <StatItem icon={AlertCircle} label="Uncorrected Errors" value={score.uncorrectedErrors} />
               <StatItem icon={CheckCircle} label="Corrected Errors" value={score.correctedErrors} />
             </div>

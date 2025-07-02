@@ -363,7 +363,7 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                   <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
                     <pre className="whitespace-pre-wrap">
 {`    // Leaderboard rules
-    match /leaderboard/{scoreId} {
+    match /leaderboard/[scoreId] {
       // Anyone can read the leaderboard.
       allow read;
 
@@ -374,6 +374,7 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                        request.resource.data.userId == request.auth.uid &&
                        request.resource.data.wpm is number &&
                        request.resource.data.accuracy is number &&
+                       request.resource.data.score is number &&
                        request.resource.data.difficulty == 'expert';
       
       // Scores cannot be updated or deleted by users after being submitted.

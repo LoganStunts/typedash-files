@@ -39,8 +39,8 @@ export async function addLocalScore(
 
     let updatedScores = [...existingScores, newScore];
     updatedScores.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
       if (b.wpm !== a.wpm) return b.wpm - a.wpm;
-      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
       const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : (a.timestamp as Timestamp).toMillis();
       const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : (b.timestamp as Timestamp).toMillis();
       return timeB - timeA;
@@ -65,8 +65,8 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
     }));
 
     scores.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
       if (b.wpm !== a.wpm) return b.wpm - a.wpm;
-      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
       return (b.timestamp as Date).getTime() - (a.timestamp as Date).getTime();
     });
 
@@ -97,24 +97,6 @@ export async function deleteUserScores(userId: string): Promise<void> {
   }
 }
 
-export async function addTopScore(
-  scoreData: NewScoreData,
-  userId: string
-): Promise<void> {
-  if (!db) {
-    toast({ title: "Top Score Save Failed", description: "Database not available.", variant: "destructive" });
-    return;
-  }
-  try {
-    await addDoc(collection(db, "topScores"), {
-      ...scoreData,
-      userId: userId,
-      timestamp: serverTimestamp(),
-    });
-  } catch (error) {
-    console.error("Error adding top score to Firestore: ", error);
-  }
-}
 export async function addOnlineScore(
   scoreData: NewScoreData,
   user: FirebaseUser
@@ -145,8 +127,8 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
   try {
     const scoresQuery = query(
       collection(db, LEADERBOARD_COLLECTION),
+      orderBy("score", "desc"),
       orderBy("wpm", "desc"),
-      orderBy("accuracy", "desc"),
       orderBy("timestamp", "desc"),
       limit(count)
     );
@@ -161,6 +143,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
         userPhotoUrl: data.userPhotoUrl || null,
         wpm: data.wpm,
         accuracy: data.accuracy,
+        score: data.score,
         uncorrectedErrors: data.uncorrectedErrors,
         correctedErrors: data.correctedErrors,
         timeTaken: data.timeTaken,

@@ -10,6 +10,7 @@ export interface ScoreEntry {
   userPhotoUrl?: string | null; // URL for the user's avatar
   wpm: number;
   accuracy: number;
+  score: number; // A calculated metric: wpm * (accuracy / 100)
   uncorrectedErrors: number;
   correctedErrors: number;
   timeTaken: string; 

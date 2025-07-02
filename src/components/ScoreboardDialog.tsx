@@ -128,6 +128,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
           <TableRow>
             <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
             <TableHead className="text-xs sm:text-sm">User</TableHead>
+            <TableHead className="text-right text-xs sm:text-sm">Score</TableHead>
             <TableHead className="text-right text-xs sm:text-sm">WPM</TableHead>
             <TableHead className="text-right text-xs sm:text-sm">Accuracy</TableHead>
             <TableHead className="text-right text-xs sm:text-sm">Date</TableHead>
@@ -151,6 +152,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
                   </span>
                 </div>
               </TableCell>
+              <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
               <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
               <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
               <TableCell className="text-right text-xs">
