@@ -48,7 +48,6 @@ export async function addLocalScore(
     updatedScores = updatedScores.slice(0, MAX_LOCAL_SCORES);
 
     localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(updatedScores));
-    toast({ title: "Score Saved Locally!", description: "Your performance has been saved on this device." });
   } catch (error) {
     console.error("Error adding score to localStorage: ", error);
     toast({ title: "Local Save Failed", description: "Could not save your score locally.", variant: "destructive" });
@@ -132,7 +131,6 @@ export async function addOnlineScore(
       userPhotoUrl: user.photoURL || null,
       timestamp: serverTimestamp(),
     });
-    toast({ title: "Score Saved Online!", description: "Your score has been added to the online rankings." });
   } catch (error) {
     console.error("Error adding online score to Firestore: ", error);
     toast({ title: "Online Save Failed", description: "Could not save your score to online rankings.", variant: "destructive" });
