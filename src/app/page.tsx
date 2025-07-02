@@ -1,11 +1,10 @@
-
 "use client";
 
 import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Loader2, Globe, DatabaseZap, FileText } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, DatabaseZap, FileText } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -45,6 +44,7 @@ import { useToast } from "@/hooks/use-toast";
 import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const HIDE_INTRO_KEY = 'typedash-hide-intro-session';
 const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session';
@@ -204,11 +204,7 @@ export default function Home() {
 
 
   if (clientSideReady && loading && !sessionStorage.getItem(HIDE_INTRO_KEY) && !sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) && !currentUser && !isGuest) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </main>
-    );
+    return <LoadingScreen />;
   }
 
 

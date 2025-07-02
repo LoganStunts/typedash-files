@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { User, UserCredential } from "firebase/auth";
@@ -14,7 +13,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { Loader2 } from "lucide-react";
+import LoadingScreen from "@/components/LoadingScreen";
 
 // Default avatar for guests if none is set.
 const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100.png'; // Illustrated person portrait placeholder
@@ -277,11 +276,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
   
   if (loading && typeof window !== 'undefined' && !localStorage.getItem(IS_GUEST_STORAGE_KEY) && !currentUser) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
