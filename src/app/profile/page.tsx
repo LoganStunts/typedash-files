@@ -25,6 +25,9 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { deleteUserScores } from "@/services/scoreService";
+import LoginDialog from "@/components/LoginDialog";
+import SignupDialog from "@/components/SignupDialog";
+import { Separator } from "@/components/ui/separator";
 
 const genericAvatars = [
   { id: 'avatar_1', src: 'https://placehold.co/100x100.png', alt: 'Illustrated portrait of a person', hint: 'man portrait' },
@@ -67,6 +70,9 @@ export default function ProfilePage() {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
   const [hasSocialProfilePicture, setHasSocialProfilePicture] = useState(false);
+  const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
+  const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
+
 
   useEffect(() => {
     if (isGuest) {
@@ -143,6 +149,13 @@ export default function ProfilePage() {
     }
   };
 
+  const handleBackgroundClick = (e: React.MouseEvent<HTMLElement>) => {
+    // Only navigate if the click is on the main background, not the card itself
+    if (e.target === e.currentTarget) {
+        router.push('/');
+    }
+  };
+
   if (authLoading && !isGuest) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
@@ -152,10 +165,10 @@ export default function ProfilePage() {
   }
 
   if (!isGuest && !currentUser && !authLoading && isFirebaseConfigured) {
-     router.push("/login");
+     router.push("/");
      return (
         <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
-          <p>Redirecting to login...</p>
+          <p>Redirecting...</p>
           <Loader2 className="h-8 w-8 animate-spin text-primary mt-2" />
         </main>
      );
@@ -166,7 +179,11 @@ export default function ProfilePage() {
   const effectiveEmail = currentUser?.email || (isGuest ? "N/A (Guest)" : "Not logged in");
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
+    <>
+    <main 
+      className="flex min-h-screen flex-col items-center justify-center p-4 bg-background"
+      onClick={isGuest ? handleBackgroundClick : undefined}
+    >
       <Card className="w-full max-w-lg shadow-xl">
         <CardHeader className="text-center">
           {isGuest ? (
@@ -193,7 +210,7 @@ export default function ProfilePage() {
             </Avatar>
           )}
           <CardTitle className="text-3xl font-headline text-primary">{isGuest ? "Guest Profile" : "Your Profile"}</CardTitle>
-          <CardDescription>{isGuest ? "Manage your guest session and appearance. Click avatar to change." : "Manage your account details."}</CardDescription>
+          <CardDescription>{isGuest ? "Manage your guest session. Click your avatar to change it." : "Manage your account details."}</CardDescription>
         </CardHeader>
         <CardContent>
           {!isFirebaseConfigured && !isGuest && (
@@ -288,21 +305,34 @@ export default function ProfilePage() {
           </form>
 
           {isGuest && (
-            <div className="mt-6 space-y-2 flex flex-col items-center">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => router.push('/signup')}
-              >
-                Sign Up to Save Progress Online
-              </Button>
-              <Button 
-                variant="destructive" 
-                size="sm"
-                onClick={handleEndGuestSession}
-              >
-                <LogOut className="mr-2 h-4 w-4" /> End Guest Session
-              </Button>
+            <div className="mt-8 text-center space-y-3">
+               <Separator />
+               <p className="text-sm text-muted-foreground pt-2">Ready to save your progress online?</p>
+               <div className="flex justify-center gap-2">
+                <Button 
+                  variant="default" 
+                  size="sm"
+                  onClick={() => setIsLoginDialogOpen(true)}
+                >
+                  Log In
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setIsSignupDialogOpen(true)}
+                >
+                  Sign Up
+                </Button>
+              </div>
+              <div className="pt-4">
+                 <Button 
+                    variant="destructive" 
+                    size="sm"
+                    onClick={handleEndGuestSession}
+                  >
+                    <LogOut className="mr-2 h-4 w-4" /> End Guest Session
+                  </Button>
+              </div>
             </div>
           )}
 
@@ -318,8 +348,22 @@ export default function ProfilePage() {
              )}
         </CardFooter>
       </Card>
+    </main>
 
-      {isGuest && (
+    <LoginDialog
+        isOpen={isLoginDialogOpen}
+        onOpenChange={setIsLoginDialogOpen}
+        onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
+        onGuestContinue={() => setIsLoginDialogOpen(false)}
+    />
+    <SignupDialog
+        isOpen={isSignupDialogOpen}
+        onOpenChange={setIsSignupDialogOpen}
+        onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
+        onGuestContinue={() => setIsSignupDialogOpen(false)}
+    />
+
+    {isGuest && (
         <Dialog open={isGuestAvatarDialogOpen} onOpenChange={setIsGuestAvatarDialogOpen}>
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
@@ -354,6 +398,6 @@ export default function ProfilePage() {
           </DialogContent>
         </Dialog>
       )}
-    </main>
+    </>
   );
 }
