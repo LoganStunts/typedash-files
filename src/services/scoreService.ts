@@ -129,6 +129,7 @@ export async function addOnlineScore(
       ...scoreData,
       userId: user.uid,
       userEmail: user.displayName || user.email || "Anonymous Online", // For display
+      userPhotoUrl: user.photoURL || null,
       timestamp: serverTimestamp(),
     });
     toast({ title: "Score Saved Online!", description: "Your score has been added to the online rankings." });
@@ -159,6 +160,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
         id: doc.id,
         userId: data.userId,
         userEmail: data.userEmail, // This holds the displayName
+        userPhotoUrl: data.userPhotoUrl || null,
         wpm: data.wpm,
         accuracy: data.accuracy,
         uncorrectedErrors: data.uncorrectedErrors,
@@ -166,6 +168,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
         timeTaken: data.timeTaken,
         challengeWordCount: data.challengeWordCount,
         challengeText: data.challengeText,
+        difficulty: data.difficulty,
         timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0), // Convert Firestore Timestamp
       });
     });

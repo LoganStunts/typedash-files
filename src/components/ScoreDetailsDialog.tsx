@@ -15,8 +15,9 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
-import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal } from "lucide-react";
+import { CalendarDays, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal, UserCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 interface ScoreDetailsDialogProps {
   isOpen: boolean;
@@ -47,10 +48,20 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: Scor
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="text-2xl">Score Details</DialogTitle>
-          <DialogDescription>
-            Detailed performance for {score.userEmail || 'Anonymous'} on {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy 'at' HH:mm") : format(new Date(score.timestamp), "MMM d, yyyy 'at' HH:mm")}.
-          </DialogDescription>
+          <div className="flex items-center gap-3">
+            <Avatar className="h-12 w-12 hidden sm:flex">
+              <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
+              <AvatarFallback>
+                {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-8 w-8" />}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-grow">
+              <DialogTitle className="text-2xl">Score Details</DialogTitle>
+              <DialogDescription>
+                Detailed performance for {score.userEmail || 'Anonymous'} on {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy 'at' HH:mm") : format(new Date(score.timestamp), "MMM d, yyyy 'at' HH:mm")}.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
         
         <ScrollArea className="flex-grow pr-6 -mr-6"> 

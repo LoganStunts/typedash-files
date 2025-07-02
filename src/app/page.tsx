@@ -354,31 +354,44 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                 <p><strong>Facebook Login:</strong> This requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
                 
                 <div>
-                  <p className="font-semibold text-card-foreground/95"><strong>Firestore Database & Security Rules:</strong></p>
+                  <p className="font-semibold text-card-foreground/95 mt-4"><strong>Firestore Database & Security Rules:</strong></p>
                   <p className="mt-1">For optimal security, apply the following rules to your `leaderboard` collection in the Firebase Console (Firestore &gt; Rules). These rules are critical to prevent cheating and unauthorized data modification.</p>
+                  <p className="text-xs italic mt-1">Make sure to paste the `match /leaderboard/[scoreId]` block *inside* the existing `match /databases/[database]/documents` block.</p>
                   <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
                     <pre className="whitespace-pre-wrap">
 {`rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
 
-    // These rules go INSIDE the 'match /databases/{database}/documents' block.
-    match /leaderboard/{scoreId} {
+service cloud.firestore {
+  match /databases/[database]/documents {
+  
+    // Paste the following block inside this one.
+    // It ensures only authenticated users can write scores for themselves.
+    match /leaderboard/[scoreId] {
       // Anyone can read the leaderboard.
       allow read;
 
       // A user must be logged in to create a score,
       // and they can only create a score for their own userId.
-      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      // This also checks that the provided score data is valid.
+      allow create: if request.auth != null && 
+                       request.resource.data.userId == request.auth.uid &&
+                       request.resource.data.wpm is number &&
+                       request.resource.data.accuracy is number &&
+                       request.resource.data.difficulty == 'expert';
       
       // Scores cannot be updated after being submitted.
       allow update: if false;
 
-      // Users can delete their own scores.
+      // Users can delete their own scores if necessary.
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
 
     // You can add rules for other collections here.
+    // For example, you might have a 'users' collection.
+    // match /users/[userId] {
+    //   allow read;
+    //   allow write: if request.auth.uid == userId;
+    // }
   }
 }`}
                     </pre>
@@ -391,7 +404,7 @@ service cloud.firestore {
                 <CardTitle className="text-lg">2. User Profile Pictures</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                <p>The current avatars are placeholders. For real user-uploaded profile pictures, you'll need to integrate a file storage service like <strong>Firebase Storage</strong>. This involves adding an upload component to the profile page and updating user profiles with the new image URL.</p>
+                <p>Profile pictures are automatically synced for users signing in with Google or Facebook. For users who sign up with an email and password, they can choose from a selection of preset avatars on their profile page. Guest users can also select a preset avatar for their session.</p>
               </CardContent>
             </Card>
             <Card>
@@ -503,7 +516,10 @@ service cloud.firestore {
           </p>
         </header>
 
-        <TypingTest />
+        <TypingTest
+          onOpenLoginDialog={() => setIsLoginDialogOpen(true)}
+          onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
+        />
 
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">

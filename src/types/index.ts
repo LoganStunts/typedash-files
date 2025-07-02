@@ -7,6 +7,7 @@ export interface ScoreEntry {
   id: string; 
   userId: string; // Firebase UID for online, guestName/userDisplayName for local
   userEmail?: string | null; // Store displayName here for both local and online for table consistency
+  userPhotoUrl?: string | null; // URL for the user's avatar
   wpm: number;
   accuracy: number;
   uncorrectedErrors: number;

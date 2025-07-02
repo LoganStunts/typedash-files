@@ -20,8 +20,11 @@ import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
-import { useRouter } from 'next/navigation';
 
+interface TypingTestProps {
+  onOpenLoginDialog: () => void;
+  onOpenSignupDialog: () => void;
+}
 
 interface CharStatus {
   char: string;
@@ -77,7 +80,7 @@ const Character = React.memo(function Character({ char, status }: { char: string
 
 const TYPEDASH_DIFFICULTY_KEY = "typedash-difficulty";
 
-export default function TypingTest() {
+export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: TypingTestProps) {
   const [currentTextToType, setCurrentTextToType] = useState<string>("");
   const [userInput, setUserInput] = useState<string>("");
   const [startTime, setStartTime] = useState<number | null>(null);
@@ -99,8 +102,7 @@ export default function TypingTest() {
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
   const { toast } = useToast();
-  const { currentUser, isGuest, guestName, isFirebaseConfigured } = useAuth();
-  const router = useRouter();
+  const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
 
@@ -328,6 +330,7 @@ export default function TypingTest() {
         }
       }
 
+      const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
       const scoreData: NewScoreData = {
         wpm: finalWpm > 0 ? finalWpm : 0,
         accuracy: finalAccuracy,
@@ -337,6 +340,7 @@ export default function TypingTest() {
         challengeWordCount: challengeWordCount,
         challengeText: currentTextToType,
         difficulty: selectedDifficulty,
+        userPhotoUrl: currentUserPhotoUrl,
       };
       
       const currentUserNameForDisplay = currentUser?.displayName || guestName || "Anonymous";
@@ -556,10 +560,10 @@ export default function TypingTest() {
               {isGuest && (
                 <p className="text-xs text-muted-foreground">
                   Playing as {guestName || "Guest"}. Scores saved locally.{" "}
-                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
+                  <Button onClick={onOpenSignupDialog} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
                     Sign up
                   </Button> or {" "}
-                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
+                  <Button onClick={onOpenLoginDialog} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">
                     Log in
                   </Button>
                   {" "}to join the online leaderboard!
@@ -567,8 +571,8 @@ export default function TypingTest() {
               )}
                {!isGuest && !currentUser && isFirebaseConfigured && ( 
                  <p className="text-xs text-muted-foreground">
-                  <Button onClick={() => router.push("/login")} variant="link" className="p-0 h-auto text-xs inline-flex items-center">Log in</Button> or {" "}
-                  <Button onClick={() => router.push("/signup")} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">Sign up</Button> to save to online leaderboards!
+                  <Button onClick={onOpenLoginDialog} variant="link" className="p-0 h-auto text-xs inline-flex items-center">Log in</Button> or {" "}
+                  <Button onClick={onOpenSignupDialog} variant="link" className="p-0 h-auto text-xs ml-1 inline-flex items-center">Sign up</Button> to save to online leaderboards!
                 </p>
               )}
             </CardContent>

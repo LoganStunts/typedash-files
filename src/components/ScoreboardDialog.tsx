@@ -24,7 +24,8 @@ import { getLocalScores, getOnlineScores } from "@/services/scoreService";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
-import { useAuth } from "@/context/AuthContext"; // To check Firebase config
+import { useAuth } from "@/context/AuthContext";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface ScoreboardDialogProps {
   isOpen: boolean;
@@ -137,8 +138,18 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
           {scores.map((score, index) => (
             <TableRow key={score.id}>
               <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
-              <TableCell className="font-medium truncate max-w-[100px] sm:max-w-xs text-xs sm:text-sm" title={score.userEmail || 'Anonymous'}>
-                {score.userEmail || 'Anonymous'}
+              <TableCell className="font-medium text-xs sm:text-sm">
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-6 w-6 sm:h-8 sm:w-8">
+                    <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
+                    <AvatarFallback>
+                      {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-5 w-5" />}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
+                    {score.userEmail || 'Anonymous'}
+                  </span>
+                </div>
               </TableCell>
               <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
               <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
