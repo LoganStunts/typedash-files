@@ -40,16 +40,16 @@ import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 
 const genericAvatars = [
-  { id: 'avatar_1', src: 'https://placehold.co/100x100.png', alt: 'Illustrated portrait of a person', hint: 'man portrait' },
-  { id: 'emoji_avatar_2', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Laughing Face Avatar', hint: 'emoji laughing' },
-  { id: 'emoji_avatar_3', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Winking Face Avatar', hint: 'emoji wink' },
-  { id: 'emoji_avatar_4', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Heart Eyes Face Avatar', hint: 'emoji love' },
-  { id: 'emoji_avatar_5', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Cool Face Avatar', hint: 'emoji cool' },
-  { id: 'emoji_avatar_6', src: 'https://placehold.co/100x100/FFFF00/000000.png', alt: 'Thinking Face Avatar', hint: 'emoji thinking' },
-  { id: 'emoji_avatar_7', src: 'https://placehold.co/100x100/ADD8E6/000000.png', alt: 'Sad Face Avatar', hint: 'emoji sad' }, // Light blue for sad
-  { id: 'emoji_avatar_8', src: 'https://placehold.co/100x100/FF0000/FFFFFF.png', alt: 'Angry Face Avatar', hint: 'emoji angry' }, // Red for angry
-  { id: 'emoji_avatar_9', src: 'https://placehold.co/100x100/FFA500/000000.png', alt: 'Surprised Face Avatar', hint: 'emoji surprised' }, // Orange for surprised
-  { id: 'emoji_avatar_10', src: 'https://placehold.co/100x100/808080/FFFFFF.png', alt: 'Neutral Face Avatar', hint: 'emoji neutral' }, // Grey for neutral
+  { id: 'avatar_1', src: 'https://placehold.co/100x100/7F9CF5/FFFFFF.png', alt: 'Blue abstract avatar', hint: 'abstract portrait' },
+  { id: 'avatar_2', src: 'https://placehold.co/100x100/FBBF24/FFFFFF.png', alt: 'Yellow abstract avatar', hint: 'abstract sun' },
+  { id: 'avatar_3', src: 'https://placehold.co/100x100/A78BFA/FFFFFF.png', alt: 'Purple abstract avatar', hint: 'abstract geometric' },
+  { id: 'avatar_4', src: 'https://placehold.co/100x100/F472B6/FFFFFF.png', alt: 'Pink abstract avatar', hint: 'abstract floral' },
+  { id: 'avatar_5', src: 'https://placehold.co/100x100/34D399/FFFFFF.png', alt: 'Green abstract avatar', hint: 'abstract nature' },
+  { id: 'avatar_6', src: 'https://placehold.co/100x100/60A5FA/FFFFFF.png', alt: 'Light blue abstract avatar', hint: 'abstract water' },
+  { id: 'avatar_7', src: 'https://placehold.co/100x100/FB923C/FFFFFF.png', alt: 'Orange abstract avatar', hint: 'abstract fire' },
+  { id: 'avatar_8', src: 'https://placehold.co/100x100/F87171/FFFFFF.png', alt: 'Red abstract avatar', hint: 'abstract energy' },
+  { id: 'avatar_9', src: 'https://placehold.co/100x100/A3E635/FFFFFF.png', alt: 'Lime green abstract avatar', hint: 'abstract plant' },
+  { id: 'avatar_10', src: 'https://placehold.co/100x100/94A3B8/FFFFFF.png', alt: 'Gray abstract avatar', hint: 'abstract stone' },
 ];
 
 const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
@@ -398,11 +398,6 @@ export default function ProfilePage() {
             <Button asChild variant="outline" size="sm">
                 <Link href="/">Back to TypeDash</Link>
             </Button>
-             {!isGuest && isFirebaseConfigured && currentUser && (
-                <p className="mt-4 text-xs text-muted-foreground">
-                    Avatars are currently emoji-themed placeholders.
-                </p>
-             )}
         </CardFooter>
       </Card>
     </main>
@@ -460,7 +455,7 @@ export default function ProfilePage() {
           <DialogContent className="sm:max-w-xl">
             <DialogHeader>
               <DialogTitle>Choose Your Guest Avatar</DialogTitle>
-              <DialogDescription>Select an emoji-themed avatar for your guest session.</DialogDescription>
+              <DialogDescription>Select an avatar for your guest session.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 p-4 max-h-[60vh] overflow-y-auto">
               {genericAvatars.map((avatar) => (
@@ -493,3 +488,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
