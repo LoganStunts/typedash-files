@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, DatabaseZap, FileText } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, FileText } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -32,8 +32,6 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
-import { db } from "@/lib/firebase";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import LoadingScreen from "@/components/LoadingScreen";
 
@@ -112,45 +110,6 @@ export default function Home() {
         if (hideWelcomePreference !== 'true') {
             setShowWelcomeDialog(true); 
         }
-    }
-  };
-
-  const handleTestFirestoreWrite = async () => {
-    if (!isFirebaseConfigured || !db) {
-      toast({ title: "Firestore Test Error", description: "Firestore (db) is not configured or initialized.", variant: "destructive" });
-      return;
-    }
-    try {
-      const testDocRef = doc(db, "testCollection", "testDocManual");
-      await setDoc(testDocRef, {
-        message: "Hello from TypeDash Firestore test!",
-        lastTested: serverTimestamp(),
-        status: "write_successful",
-        timestamp_client: new Date().toISOString()
-      });
-      toast({ title: "Firestore Write Test", description: "Document 'testCollection/testDocManual' written successfully." });
-    } catch (error: any) {
-      toast({ title: "Firestore Write Test Failed", description: error.message || "Could not write to Firestore.", variant: "destructive" });
-      console.error("Firestore write test error:", error);
-    }
-  };
-
-  const handleTestFirestoreRead = async () => {
-    if (!isFirebaseConfigured || !db) {
-      toast({ title: "Firestore Test Error", description: "Firestore (db) is not configured or initialized.", variant: "destructive" });
-      return;
-    }
-    try {
-      const testDocRef = doc(db, "testCollection", "testDocManual");
-      const docSnap = await getDoc(testDocRef);
-      if (docSnap.exists()) {
-        toast({ title: "Firestore Read Test", description: `Read data: ${JSON.stringify(docSnap.data())}` });
-      } else {
-        toast({ title: "Firestore Read Test", description: "Document 'testCollection/testDocManual' does not exist. Try writing it first.", variant: "default" });
-      }
-    } catch (error: any) {
-      toast({ title: "Firestore Read Test Failed", description: error.message || "Could not read from Firestore.", variant: "destructive" });
-      console.error("Firestore read test error:", error);
     }
   };
 
@@ -487,26 +446,6 @@ service cloud.firestore {
                 </Button>
                 {" "}to see your scores on the online leaderboard and compete with others!
             </p>
-          </div>
-        )}
-
-        {/* Firestore Test Section */}
-        {isFirebaseConfigured && (
-          <div className="mt-8 p-4 border-dashed border-2 border-primary/50 rounded-lg bg-card shadow">
-            <h3 className="text-lg font-semibold text-primary mb-3 flex items-center justify-center">
-              <DatabaseZap className="mr-2 h-5 w-5" /> Firestore Test Controls (Dev)
-            </h3>
-            <p className="text-xs text-muted-foreground mb-4 text-center">
-              Use these buttons to manually test Firestore read/write. Check console & Firebase dashboard.
-            </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-3">
-              <Button onClick={handleTestFirestoreWrite} variant="outline" size="sm" className="border-green-500 text-green-600 hover:bg-green-500/10">
-                Test Firestore Write
-              </Button>
-              <Button onClick={handleTestFirestoreRead} variant="outline" size="sm" className="border-blue-500 text-blue-600 hover:bg-blue-500/10">
-                Test Firestore Read
-              </Button>
-            </div>
           </div>
         )}
       </div>
