@@ -63,7 +63,7 @@ const emojiAvatars = [
   { id: 'emoji_19', emoji: '🎉', name: 'Party Popper' },
   { id: 'emoji_21', emoji: '🎮', name: 'Video Game' },
   { id: 'emoji_37', emoji: '👻', name: 'Ghost' },
-  { id: 'emoji_41', emoji: '💩', name: 'Pile of Poo' },
+  { id: 'emoji_41', emoji: '❤️', name: 'Red Heart' },
   { id: 'emoji_18', emoji: '🎹', name: 'Musical Keyboard' },
   { id: 'emoji_33', emoji: '🎨', name: 'Artist Palette' },
   { id: 'emoji_17', emoji: '🎯', name: 'Target' },
@@ -78,7 +78,7 @@ const emojiAvatars = [
   { id: 'emoji_23', emoji: '💎', name: 'Gem Stone' },
   { id: 'emoji_24', emoji: '🔑', name: 'Key' },
   { id: 'emoji_34', emoji: '🔥', name: 'Fire' },
-  { id: 'emoji_35', emoji: '💧', name: 'Droplet' },
+  { id: 'emoji_35', emoji: '🌸', name: 'Cherry Blossom' },
   { id: 'emoji_38', emoji: '👽', name: 'Alien' },
   { id: 'emoji_49', emoji: '👑', name: 'Crown' },
   { id: 'emoji_50', emoji: '🔮', name: 'Crystal Ball' },
@@ -410,7 +410,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
-
-    
