@@ -685,9 +685,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         </div>
         {!testFinished && (
             <div className="text-center text-sm text-muted-foreground pt-2 space-y-1">
-                {encouragingPhrase && <p className="italic">{encouragingPhrase}</p>}
+                {encouragingPhrase && <p>Tip: {encouragingPhrase}</p>}
                 <p>
-                    Tip: Press <kbd>Enter</kbd> after a test for the next challenge.
+                    Press <kbd>Enter</kbd> after a test for the next challenge.
                 </p>
             </div>
         )}
