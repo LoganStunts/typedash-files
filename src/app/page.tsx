@@ -111,7 +111,7 @@ export default function Home() {
 
   return (
     <>
-    <Dialog open={showWelcomeDialog}>
+    <Dialog open={showWelcomeDialog} onOpenChange={(open) => { if (!open) { handleWelcomeDialogAction("guest") } }}>
       <DialogContent 
         showCloseButton={false} 
         onEscapeKeyDown={(e) => e.preventDefault()} 
@@ -212,71 +212,7 @@ export default function Home() {
           <div className="space-y-4 py-4">
             <Card>
               <CardHeader className="p-4">
-                <CardTitle className="text-lg">1. Firebase Project Setup</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
-                <p><strong>Firebase Authentication &amp; Firestore:</strong> To enable all online features, you must first connect the app to your Firebase project. Create a file named <code>.env.local</code> in the root directory of your project (the same level as `package.json`). Then, find your web app's configuration keys in your Firebase project settings and add them to the file using the template below. The app will automatically detect these and enable online functionality.</p>
-                <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
-                  <pre className="whitespace-pre-wrap">
-{`NEXT_PUBLIC_FIREBASE_API_KEY="YOUR_API_KEY"
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN="YOUR_AUTH_DOMAIN"
-NEXT_PUBLIC_FIREBASE_PROJECT_ID="YOUR_PROJECT_ID"
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET="YOUR_STORAGE_BUCKET"
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID="YOUR_MESSAGING_SENDER_ID"
-NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
-                  </pre>
-                </div>
-                <p className="mt-4"><strong>Important:</strong> After saving this file, you must <strong>restart the development server</strong> for the changes to apply.</p>
-                <p className="mt-4">Once connected, remember to enable Email/Password, Google, and Facebook sign-in methods in the Firebase Console's Authentication tab.</p>
-                <p><strong>Facebook Login:</strong> This requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="p-4">
-                <CardTitle className="text-lg">2. Firestore Security Rules</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
-                  <p>For security, you must apply rules to your database. This is critical to prevent cheating and to allow the test buttons to work.</p>
-                  
-                  <div className="mt-4 p-3 bg-yellow-50 border border-yellow-300 dark:bg-yellow-900/30 dark:border-yellow-700 rounded-md text-yellow-800 dark:text-yellow-300">
-                    <p className="font-bold flex items-center"><AlertTriangle className="h-4 w-4 mr-2" />Important</p>
-                    <p className="text-xs mt-1">Make sure you are in the **Cloud Firestore** section of the Firebase Console, NOT the Realtime Database section. The rules formats are different and will cause an error.</p>
-                  </div>
-              
-                  <p className="mt-4">In your Firebase project, navigate to **Build &gt; Cloud Firestore**, then click the **Rules** tab. Replace the entire contents of the editor with the following code and click **Publish**.</p>
-                  
-                  <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
-                    <pre className="whitespace-pre-wrap">
-{`rules_version = '2';
-service cloud.firestore {
-  match /databases/[database]/documents {
-
-    // Leaderboard rules
-    match /leaderboard/{scoreDocument} {
-      // Anyone can read the leaderboard.
-      allow read;
-
-      // Users can only create scores for themselves, and data must be valid.
-      // Only 'expert' difficulty scores are saved to the online leaderboard.
-      allow create: if request.auth != null &&
-                       request.resource.data.userId == request.auth.uid &&
-                       request.resource.data.wpm is number &&
-                       request.resource.data.accuracy is number &&
-                       request.resource.data.score is number &&
-                       request.resource.data.difficulty == 'expert';
-
-      // Scores cannot be updated or deleted by users.
-      allow update, delete: if false;
-    }
-  }
-}`}
-                    </pre>
-                  </div>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="p-4">
-                <CardTitle className="text-lg">3. User Profile Pictures</CardTitle>
+                <CardTitle className="text-lg">1. User Profile Pictures</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
                 <p>Profile pictures are automatically synced for users signing in with Google or Facebook. For users who sign up with an email and password, they can choose from a selection of preset avatars on their profile page. Guest users can also select a preset avatar for their session.</p>
@@ -284,7 +220,7 @@ service cloud.firestore {
             </Card>
             <Card>
               <CardHeader className="p-4">
-                <CardTitle className="text-lg">4. Launchable Offline Version (PWA)</CardTitle>
+                <CardTitle className="text-lg">2. Launchable Offline Version (PWA)</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
                 <p>To make the app installable on a phone and work offline, you need to turn it into a Progressive Web App (PWA). This involves:</p>
@@ -298,7 +234,7 @@ service cloud.firestore {
             </Card>
             <Card>
               <CardHeader className="p-4">
-                <CardTitle className="text-lg">5. Production Deployment</CardTitle>
+                <CardTitle className="text-lg">3. Production Deployment</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
                 <p><strong>Environment Variables:</strong> Ensure all `NEXT_PUBLIC_` variables from your `.env.local` file are configured in your hosting provider's settings (e.g., Vercel, Firebase Hosting).</p>
