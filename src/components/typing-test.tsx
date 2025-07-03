@@ -478,19 +478,19 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         </div>
       </CardHeader>
       <CardContent className="space-y-2 sm:space-y-3">
-        <div className="grid grid-cols-3 gap-1 sm:gap-2 text-center">
-          <div className="rounded-lg border bg-card p-1 shadow">
-            <p className="text-xs font-medium text-muted-foreground">WPM</p>
-            <p className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-accent">{wpm}</p>
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
+          <div className="rounded-lg border bg-card p-2 shadow">
+            <p className="text-sm font-medium text-muted-foreground">WPM</p>
+            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent">{wpm}</p>
           </div>
-          <div className="rounded-lg border bg-card p-1 shadow">
-            <p className="text-xs font-medium text-muted-foreground">Accuracy</p>
-            <p className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-accent">{accuracy}%</p>
+          <div className="rounded-lg border bg-card p-2 shadow">
+            <p className="text-sm font-medium text-muted-foreground">Accuracy</p>
+            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent">{accuracy}%</p>
           </div>
-          <div className="rounded-lg border bg-card p-1 shadow">
-            <p className="text-xs font-medium text-muted-foreground">Time</p>
-            <p className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-accent flex items-center justify-center">
-              <TimerIcon className="h-3 w-3 mr-0.5 sm:h-3 sm:w-3 md:h-4 md:w-4 lg:h-4 lg:w-4 sm:mr-1" />
+          <div className="rounded-lg border bg-card p-2 shadow">
+            <p className="text-sm font-medium text-muted-foreground">Time</p>
+            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent flex items-center justify-center">
+              <TimerIcon className="h-5 w-5 mr-1 sm:h-6 sm:w-6" />
               {timerDisplay}
             </p>
           </div>
@@ -519,7 +519,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               ref={scrollableTextContainerRef}
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                "text-base h-[200px] sm:text-lg sm:h-[240px] md:text-xl md:h-[260px] lg:text-2xl lg:h-[300px]",
+                "text-lg h-[200px] sm:text-xl sm:h-[240px] md:text-2xl md:h-[280px] lg:text-3xl lg:h-[320px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -550,7 +550,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               value={userInput}
               onChange={handleInputChange}
               placeholder={isLoadingText ? "Loading..." : (isErrorPlaceholder ? "Cannot type, error in text." : "Start typing here...")}
-              className="w-full text-base sm:text-lg md:text-xl lg:text-2xl p-2 text-center border-2 focus:border-primary"
+              className="w-full text-lg sm:text-xl md:text-2xl lg:text-3xl p-2 text-center border-2 focus:border-primary"
               disabled={testFinished || isLoadingText || isErrorPlaceholder}
               autoFocus
               autoComplete="off"
