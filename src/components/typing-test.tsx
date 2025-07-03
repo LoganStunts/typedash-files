@@ -37,7 +37,7 @@ const typingTips = [
   "Keep your wrists straight and fingers curved over the keys.",
   "Use all your fingers, not just your index fingers. Each finger has its designated keys.",
   "Practice regularly, even if it's just for 10-15 minutes a day. Consistency is key.",
-  "Focus on accuracy before speed. Speed will naturally increase as your accuracy improves.",
+  "Focus on accuracy first. Speed will naturally increase as your accuracy improves.",
   "Try not to look at the keyboard while typing. This helps build muscle memory.",
   "Take short breaks during long typing sessions to avoid fatigue and strain.",
   "Maintain good posture: sit up straight, feet flat on the floor, and elbows at a 90-degree angle.",
@@ -326,7 +326,20 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
         }
       }
       
-      finalScore = Math.round((finalWpm > 0 ? finalWpm : 0) * (finalAccuracy / 100));
+      const baseScore = (finalWpm > 0 ? finalWpm : 0) * (finalAccuracy / 100);
+      
+      let difficultyMultiplier = 1.0;
+      if (selectedDifficulty === 'intermediate') {
+        difficultyMultiplier = 1.15;
+      } else if (selectedDifficulty === 'expert') {
+        difficultyMultiplier = 1.3;
+      }
+
+      // Small penalty for each corrected error (backspace). 0.25% reduction per correction.
+      const correctionPenalty = correctedErrorCount * 0.0025;
+      const penaltyMultiplier = Math.max(0, 1 - correctionPenalty); // Ensures score doesn't become negative
+
+      finalScore = Math.round(baseScore * difficultyMultiplier * penaltyMultiplier);
       setScore(finalScore);
 
       const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
@@ -615,7 +628,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
           )}
         </div>
          <p className="text-xs text-muted-foreground text-center pt-1">
-            Tip: A higher score requires a balance of speed and accuracy. WPM is based on 5-character words.
+            Tip: Score is based on speed, accuracy, and difficulty. Correcting errors has a small penalty.
           </p>
       </CardContent>
     </Card>
