@@ -519,7 +519,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               ref={scrollableTextContainerRef}
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                "text-base h-[120px] sm:text-lg sm:h-[144px] md:text-xl md:h-[156px] lg:text-2xl lg:h-[180px]",
+                "text-base h-[200px] sm:text-lg sm:h-[240px] md:text-xl md:h-[260px] lg:text-2xl lg:h-[300px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
