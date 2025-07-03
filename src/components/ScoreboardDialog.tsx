@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -19,13 +19,25 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone } from "lucide-react";
-import { getLocalScores, getOnlineScores } from "@/services/scoreService";
+import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2 } from "lucide-react";
+import { getLocalScores, getOnlineScores, clearLocalScores } from "@/services/scoreService";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 
 interface ScoreboardDialogProps {
   isOpen: boolean;
@@ -44,7 +56,11 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("local");
 
+  const [isResetting, setIsResetting] = useState(false);
+  const [isResetScoresDialogOpen, setIsResetScoresDialogOpen] = useState(false);
+
   const { isFirebaseConfigured, currentUser } = useAuth();
+  const { toast } = useToast();
 
   const fetchLocalScores = useCallback(async () => {
     setIsLoadingLocal(true);
@@ -93,88 +109,73 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
     setSelectedScoreForDetails(score);
     setIsDetailsDialogOpen(true);
   };
-
-  const renderScoreTable = (scores: ScoreEntry[], isLoading: boolean, error: string | null, type: "local" | "online") => {
-    if (isLoading) {
-      return (
-        <div className="flex justify-center items-center h-60">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-      );
+  
+  const handleResetLocalScores = async () => {
+    setIsResetting(true);
+    try {
+        await clearLocalScores();
+        toast({ title: "Local Scores Reset", description: "Your scores on this device have been cleared." });
+        fetchLocalScores(); // Refresh the list
+    } catch (error: any) {
+        toast({ title: "Reset Failed", description: "Could not reset local scores.", variant: "destructive" });
+    } finally {
+        setIsResetting(false);
+        setIsResetScoresDialogOpen(false);
     }
-    if (error) {
-      return (
-        <div className="flex flex-col justify-center items-center h-60 text-destructive">
-          <AlertTriangle className="h-12 w-12 mb-2" />
-          <p>{error}</p>
-          <Button onClick={type === 'local' ? fetchLocalScores : fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
-        </div>
-      );
-    }
-    if (scores.length === 0) {
-      return (
-        <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
-          <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
-          <p className="text-lg">No scores recorded yet {type === "local" ? "on this device" : "in online rankings"}.</p>
-          {type === "local" && <p className="text-sm">Complete a typing test to see your scores here!</p>}
-          {type === "online" && !currentUser && isFirebaseConfigured && <p className="text-sm">Sign in and complete tests to appear here!</p>}
-          {type === "online" && !isFirebaseConfigured && <p className="text-sm">Online rankings are currently unavailable.</p>}
-        </div>
-      );
-    }
-    return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
-            <TableHead className="text-xs sm:text-sm">User</TableHead>
-            <TableHead className="text-right text-xs sm:text-sm">Score</TableHead>
-            <TableHead className="text-right text-xs sm:text-sm">WPM</TableHead>
-            <TableHead className="text-right text-xs sm:text-sm">Accuracy</TableHead>
-            <TableHead className="text-right text-xs sm:text-sm">Date</TableHead>
-            <TableHead className="text-center w-[70px] sm:w-[80px] text-xs sm:text-sm">Details</TableHead> 
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {scores.map((score, index) => (
-            <TableRow key={score.id}>
-              <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
-              <TableCell className="font-medium text-xs sm:text-sm">
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-6 w-6 sm:h-8 sm:w-8">
-                    <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
-                    <AvatarFallback>
-                      {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-5 w-5" />}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
-                    {score.userEmail || 'Anonymous'}
-                  </span>
-                </div>
-              </TableCell>
-              <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
-              <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
-              <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
-              <TableCell className="text-right text-xs">
-                {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
-              </TableCell>
-              <TableCell className="text-center">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => handleOpenDetails(score)}
-                  className="p-1 h-auto"
-                  title="View Score Details"
-                >
-                  <Info className="h-4 w-4 text-primary" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
   };
+
+  const ScoreTable = ({scores}: {scores: ScoreEntry[]}) => (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
+          <TableHead className="text-xs sm:text-sm">User</TableHead>
+          <TableHead className="text-right text-xs sm:text-sm">Score</TableHead>
+          <TableHead className="text-right text-xs sm:text-sm">WPM</TableHead>
+          <TableHead className="text-right text-xs sm:text-sm">Accuracy</TableHead>
+          <TableHead className="text-right text-xs sm:text-sm">Date</TableHead>
+          <TableHead className="text-center w-[70px] sm:w-[80px] text-xs sm:text-sm">Details</TableHead> 
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {scores.map((score, index) => (
+          <TableRow key={score.id}>
+            <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
+            <TableCell className="font-medium text-xs sm:text-sm">
+              <div className="flex items-center gap-2">
+                <Avatar className="h-6 w-6 sm:h-8 sm:w-8">
+                  <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
+                  <AvatarFallback>
+                    {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-5 w-5" />}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
+                  {score.userEmail || 'Anonymous'}
+                </span>
+              </div>
+            </TableCell>
+            <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
+            <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
+            <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
+            <TableCell className="text-right text-xs">
+              {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
+            </TableCell>
+            <TableCell className="text-center">
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => handleOpenDetails(score)}
+                className="p-1 h-auto"
+                title="View Score Details"
+              >
+                <Info className="h-4 w-4 text-primary" />
+              </Button>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
 
   return (
     <>
@@ -199,8 +200,42 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden">
-              {renderScoreTable(localScores, isLoadingLocal, errorLocal, "local")}
+            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden flex flex-col">
+               {isLoadingLocal ? (
+                <div className="flex justify-center items-center h-60">
+                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                </div>
+              ) : errorLocal ? (
+                <div className="flex flex-col justify-center items-center h-60 text-destructive">
+                  <AlertTriangle className="h-12 w-12 mb-2" />
+                  <p>{errorLocal}</p>
+                  <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
+                </div>
+              ) : localScores.length === 0 ? (
+                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
+                  <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                  <p className="text-lg">No scores recorded yet on this device.</p>
+                  <p className="text-sm">Complete a typing test to see your scores here!</p>
+                </div>
+              ) : (
+                <div className="flex-grow flex flex-col">
+                  <div className="flex-grow overflow-y-auto">
+                    <ScoreTable scores={localScores} />
+                  </div>
+                  <div className="mt-4 pt-4 border-t flex justify-end">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-destructive text-destructive hover:bg-destructive/10"
+                      onClick={() => setIsResetScoresDialogOpen(true)}
+                      disabled={isResetting}
+                    >
+                      {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                      Reset All Local Scores
+                    </Button>
+                  </div>
+                </div>
+              )}
             </TabsContent>
             <TabsContent value="online" className="flex-grow overflow-y-auto data-[state=inactive]:hidden">
               {!isFirebaseConfigured ? (
@@ -209,8 +244,24 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
                   <p className="font-semibold">Online Rankings Unavailable</p>
                   <p className="text-sm text-center mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
                 </div>
+              ) : isLoadingOnline ? (
+                <div className="flex justify-center items-center h-60">
+                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                </div>
+              ) : errorOnline ? (
+                <div className="flex flex-col justify-center items-center h-60 text-destructive">
+                  <AlertTriangle className="h-12 w-12 mb-2" />
+                  <p>{errorOnline}</p>
+                  <Button onClick={fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
+                </div>
+              ) : onlineScores.length === 0 ? (
+                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
+                  <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                  <p className="text-lg">No scores recorded yet in online rankings.</p>
+                  {!currentUser && isFirebaseConfigured && <p className="text-sm">Sign in and complete tests to appear here!</p>}
+                </div>
               ) : (
-                renderScoreTable(onlineScores, isLoadingOnline, errorOnline, "online")
+                 <ScoreTable scores={onlineScores} />
               )}
             </TabsContent>
           </Tabs>
@@ -230,6 +281,24 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
           score={selectedScoreForDetails}
         />
       )}
+
+      <AlertDialog open={isResetScoresDialogOpen} onOpenChange={setIsResetScoresDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete all of your locally stored scores from this device. Online scores will not be affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isResetting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleResetLocalScores} disabled={isResetting} className={buttonVariants({ variant: "destructive" })}>
+              {isResetting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Yes, reset scores
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

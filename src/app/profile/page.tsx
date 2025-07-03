@@ -34,7 +34,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
-import { deleteUserScores, clearLocalScores } from "@/services/scoreService";
+import { deleteUserScores } from "@/services/scoreService";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
@@ -78,7 +78,6 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isResetScoresDialogOpen, setIsResetScoresDialogOpen] = useState(false);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
   const [hasSocialProfilePicture, setHasSocialProfilePicture] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
@@ -140,19 +139,6 @@ export default function ProfilePage() {
     toast({ title: "Guest Session Ended"});
   };
 
-  const handleResetLocalScores = async () => {
-    setIsLoading(true);
-    try {
-        await clearLocalScores();
-        toast({ title: "Local Scores Reset", description: "Your scores on this device have been cleared." });
-    } catch (error: any) {
-        toast({ title: "Reset Failed", description: "Could not reset local scores.", variant: "destructive" });
-    } finally {
-        setIsLoading(false);
-        setIsResetScoresDialogOpen(false);
-    }
-  };
-  
   const handleAccountDeletion = async () => {
     setIsDeleting(true);
     if (!currentUser) {
@@ -365,17 +351,9 @@ export default function ProfilePage() {
             <div className="space-y-4 rounded-lg border border-destructive/50 p-4">
               <h3 className="font-semibold text-destructive">Danger Zone</h3>
               <p className="text-xs text-muted-foreground">
-                These actions are irreversible. Please be certain before proceeding.
+                This action is irreversible. Please be certain before proceeding.
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button
-                  variant="outline"
-                  className="border-destructive text-destructive hover:bg-destructive/10"
-                  onClick={() => setIsResetScoresDialogOpen(true)}
-                  disabled={isLoading}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" /> Reset Local Scores
-                </Button>
                 {!isGuest && isFirebaseConfigured && currentUser && (
                   <Button
                     variant="destructive"
@@ -415,23 +393,6 @@ export default function ProfilePage() {
         onGuestContinue={() => setIsSignupDialogOpen(false)}
     />
     
-    <AlertDialog open={isResetScoresDialogOpen} onOpenChange={setIsResetScoresDialogOpen}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. This will permanently delete all of your locally stored scores from this device. Online scores will not be affected.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleResetLocalScores} className={buttonVariants({ variant: "destructive" })}>
-            Yes, reset scores
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
     <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
       <AlertDialogContent>
         <AlertDialogHeader>
