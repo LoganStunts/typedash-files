@@ -15,7 +15,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import type { ScoreEntry } from "@/types";
 import { format } from "date-fns";
-import { Trophy, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal, UserCircle } from "lucide-react";
+import { Trophy, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal, UserCircle, RefreshCcw } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
@@ -23,6 +23,7 @@ interface ScoreDetailsDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   score: ScoreEntry | null;
+  onStartPractice: (text: string) => void;
 }
 
 const StatItem: React.FC<{ icon: React.ElementType, label: string, value: string | number }> = ({ icon: Icon, label, value }) => (
@@ -36,12 +37,19 @@ const StatItem: React.FC<{ icon: React.ElementType, label: string, value: string
 );
 
 
-export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: ScoreDetailsDialogProps) {
+export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStartPractice }: ScoreDetailsDialogProps) {
   if (!score) return null;
 
   const capitalize = (s: string | undefined) => {
     if (!s) return '';
     return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+
+  const handlePracticeClick = () => {
+    if (score?.challengeText) {
+      onStartPractice(score.challengeText);
+      onOpenChange(false); // Close this dialog
+    }
   };
 
   return (
@@ -96,7 +104,11 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score }: Scor
           </div>
         </ScrollArea>
         
-        <DialogFooter className="mt-auto pt-4 border-t">
+        <DialogFooter className="mt-auto pt-4 border-t flex justify-between">
+          <Button onClick={handlePracticeClick}>
+            <RefreshCcw className="mr-2 h-4 w-4" />
+            Practice this Challenge
+          </Button>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
         </DialogFooter>
       </DialogContent>

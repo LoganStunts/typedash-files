@@ -41,9 +41,10 @@ import {
 interface ScoreboardDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  onStartPractice: (text: string) => void;
 }
 
-export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDialogProps) {
+export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice }: ScoreboardDialogProps) {
   const [localScores, setLocalScores] = useState<ScoreEntry[]>([]);
   const [onlineScores, setOnlineScores] = useState<ScoreEntry[]>([]);
   const [isLoadingLocal, setIsLoadingLocal] = useState(false);
@@ -276,6 +277,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
           isOpen={isDetailsDialogOpen}
           onOpenChange={setIsDetailsDialogOpen}
           score={selectedScoreForDetails}
+          onStartPractice={onStartPractice}
         />
       )}
 

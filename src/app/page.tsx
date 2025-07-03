@@ -51,6 +51,8 @@ export default function Home() {
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
   const [clientSideReady, setClientSideReady] = useState(false);
 
+  const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
+
   useEffect(() => {
     setClientSideReady(true);
   }, []);
@@ -68,6 +70,11 @@ export default function Home() {
       setShowWelcomeDialog(true);
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
+  
+  const handleStartPractice = (text: string) => {
+    setPracticeChallenge(text);
+    setIsScoreboardOpen(false); 
+  };
 
   const handleWelcomeDialogAction = (action: "guest" | "login") => {
     if (dontShowWelcomeAgain) {
@@ -387,6 +394,8 @@ service cloud.firestore {
         <TypingTest
           onOpenLoginDialog={() => setIsLoginDialogOpen(true)}
           onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
+          practiceChallenge={practiceChallenge}
+          onPracticeTestCompleted={() => setPracticeChallenge(null)}
         />
 
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
@@ -435,7 +444,11 @@ service cloud.firestore {
         )}
       </div>
     </main>
-    <ScoreboardDialog isOpen={isScoreboardOpen} onOpenChange={setIsScoreboardOpen} />
+    <ScoreboardDialog 
+      isOpen={isScoreboardOpen} 
+      onOpenChange={setIsScoreboardOpen} 
+      onStartPractice={handleStartPractice}
+    />
     </>
   );
 }
