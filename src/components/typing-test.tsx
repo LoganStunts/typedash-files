@@ -667,6 +667,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
             </>
           )}
         </div>
+        {!testFinished && (
+          <p className="text-center text-sm text-muted-foreground pt-2">
+            Sharpen Your Keystrokes, Master Your Speed.
+          </p>
+        )}
       </CardContent>
     </Card>
     <ScoreboardDialog 
