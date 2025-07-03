@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/context/ThemeContext";
 export const metadata: Metadata = {
   title: 'TypeDash',
   description: 'Test your typing speed and accuracy.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
