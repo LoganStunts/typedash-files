@@ -28,16 +28,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter as IntroAlertDialogFooter,
-  AlertDialogHeader as IntroAlertDialogHeader,
-  AlertDialogTitle as IntroAlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -47,8 +37,7 @@ import { db } from "@/lib/firebase";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import LoadingScreen from "@/components/LoadingScreen";
 
-const HIDE_INTRO_KEY = 'typedash-hide-intro-session';
-const HIDE_AUTH_CHOICE_KEY = 'typedash-hide-auth-choice-session';
+const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
 
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
@@ -57,11 +46,10 @@ export default function Home() {
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [isDevNotesOpen, setIsDevNotesOpen] = useState(false);
-  const [showIntroDialog, setShowIntroDialog] = useState(false);
-  const [dontShowIntroAgain, setDontShowIntroAgain] = useState(false);
-  const [showAuthChoiceDialog, setShowAuthChoiceDialog] = useState(false);
-  const [dontShowAuthChoiceAgain, setDontShowAuthChoiceAgain] = useState(false);
-  const [enteredGuestName, setEnteredGuestName] = useState("");
+  
+  const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
+  const [dontShowWelcomeAgain, setDontShowWelcomeAgain] = useState(false);
+  const [guestNameInput, setGuestNameInput] = useState("");
 
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
@@ -75,91 +63,54 @@ export default function Home() {
     if (!clientSideReady || loading) return;
 
     if (currentUser || isGuest) { 
-      setShowIntroDialog(false);
-      setShowAuthChoiceDialog(false);
+      setShowWelcomeDialog(false);
       return;
     }
     
-    const hideIntroPreference = sessionStorage.getItem(HIDE_INTRO_KEY);
-    
-    if (hideIntroPreference === 'true') {
-      setShowIntroDialog(false);
-      const hideAuthChoicePreference = sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY);
-      if (hideAuthChoicePreference !== 'true') { 
-        setShowAuthChoiceDialog(true);
-      } else {
-        setShowAuthChoiceDialog(false);
-      }
-    } else {
-      setShowIntroDialog(true);
-      setShowAuthChoiceDialog(false); 
+    const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
+    if (hideWelcomePreference !== 'true') {
+      setShowWelcomeDialog(true);
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
 
-
-  const handleIntroDialogClose = () => {
-    if (dontShowIntroAgain && typeof window !== "undefined") {
-      sessionStorage.setItem(HIDE_INTRO_KEY, 'true');
+  const handleWelcomeDialogAction = (action: "guest" | "login") => {
+    if (dontShowWelcomeAgain) {
+      sessionStorage.setItem(HIDE_WELCOME_KEY, 'true');
     }
-    setShowIntroDialog(false);
-
-    if (!currentUser && !isGuest) { 
-        const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-        if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true);
-        }
-    }
-  };
-  
-  const handleIntroDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter' && showIntroDialog) {
-      event.preventDefault();
-      handleIntroDialogClose();
-    }
-  };
-
-  const handleAuthChoiceDialogAction = (action: "guest" | "login") => {
-    if (dontShowAuthChoiceAgain && typeof window !== "undefined") { 
-        sessionStorage.setItem(HIDE_AUTH_CHOICE_KEY, 'true');
-    }
-    setShowAuthChoiceDialog(false); 
+    setShowWelcomeDialog(false);
 
     if (action === "guest") {
-      signInAsGuest(enteredGuestName || "Guest"); 
+      signInAsGuest(guestNameInput || "Guest"); 
     } else if (action === "login") {
       setIsLoginDialogOpen(true);
     }
   };
+
+  const handleWelcomeDialogClose = () => {
+    if (dontShowWelcomeAgain) {
+      sessionStorage.setItem(HIDE_WELCOME_KEY, 'true');
+    }
+    setShowWelcomeDialog(false);
+  };
   
+  const handleWelcomeDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      handleWelcomeDialogClose();
+    }
+  };
+
   const handleGuestNameInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      handleAuthChoiceDialogAction("guest");
+      handleWelcomeDialogAction("guest");
     }
-  };
-
-  const handleLogout = async () => {
-    try {
-      await logout(); 
-      const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-      if (hideAuthChoicePreference !== 'true') {
-          setShowAuthChoiceDialog(true);
-      }
-    } catch (error) {
-      console.error("Failed to log out", error);
-    }
-  };
-
-  const handleOpenLoginDialogFromAuthChoice = () => {
-    setShowAuthChoiceDialog(false); 
-    setIsLoginDialogOpen(true);     
   };
   
-  const handleDialogCloseReopenAuthChoice = (open: boolean) => {
+  const handleDialogCloseReopenWelcome = (open: boolean) => {
     if (!open && !currentUser && !isGuest) { 
-        const hideAuthChoicePreference = typeof window !== "undefined" ? sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) : null;
-        if (hideAuthChoicePreference !== 'true') {
-            setShowAuthChoiceDialog(true); 
+        const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
+        if (hideWelcomePreference !== 'true') {
+            setShowWelcomeDialog(true); 
         }
     }
   };
@@ -203,95 +154,68 @@ export default function Home() {
     }
   };
 
-
-  if (clientSideReady && loading && !sessionStorage.getItem(HIDE_INTRO_KEY) && !sessionStorage.getItem(HIDE_AUTH_CHOICE_KEY) && !currentUser && !isGuest) {
+  if (clientSideReady && loading && !sessionStorage.getItem(HIDE_WELCOME_KEY) && !currentUser && !isGuest) {
     return <LoadingScreen />;
   }
 
-
   return (
     <>
-    <AlertDialog 
-      open={showIntroDialog} 
-      onOpenChange={(open) => { if (!open) handleIntroDialogClose(); else setShowIntroDialog(open); }}
-    >
-      <AlertDialogContent onKeyDown={handleIntroDialogKeyDown}>
-        <IntroAlertDialogHeader>
-          <IntroAlertDialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</IntroAlertDialogTitle>
-        </IntroAlertDialogHeader>
-        <div className="flex flex-col items-center text-center space-y-4 pt-3 text-foreground/90">
-          <div className="flex items-center space-x-3">
-            <Keyboard className="h-8 w-8 text-accent" />
-            <Bluetooth className="h-8 w-8 text-accent" />
+    <Dialog open={showWelcomeDialog} onOpenChange={(open) => { if (!open) handleWelcomeDialogClose(); }}>
+      <DialogContent showCloseButton={false} onKeyDown={handleWelcomeDialogKeyDown} className="max-w-md">
+          <DialogHeader>
+              <DialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</DialogTitle>
+              <DialogDescription className="text-center text-sm">
+                  Let's get started!
+              </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col items-center text-center space-y-2 pt-2 text-foreground/90">
+              <div className="flex items-center space-x-3 text-accent">
+                  <Keyboard className="h-7 w-7" />
+                  <Bluetooth className="h-7 w-7" />
+              </div>
+              <p className="text-sm px-4">
+                  TypeDash is great for boosting your speed, especially with a <strong>Bluetooth keyboard</strong>.
+              </p>
           </div>
-          <p className="text-base">
-            TypeDash is designed to help you boost your typing speed and accuracy,
-            especially when using a <strong>Bluetooth keyboard</strong> with your mobile device or computer.
-          </p>
-          <p className="text-sm text-muted-foreground">Practice regularly to see improvement!</p>
-        </div>
-        <IntroAlertDialogFooter className="flex flex-col-reverse sm:flex-row sm:justify-between items-center pt-4">
-          <div className="flex items-center space-x-2 mt-4 sm:mt-0">
-            <Checkbox
-              id="dont-show-intro-again"
-              checked={dontShowIntroAgain}
-              onCheckedChange={(checked) => setDontShowIntroAgain(checked as boolean)}
-            />
-            <Label htmlFor="dont-show-intro-again" className="text-sm font-normal text-muted-foreground">
-              Don't show this again (this session)
-            </Label>
+          <div className="space-y-4 pt-4">
+              <div>
+                  <Label htmlFor="guestName" className="text-sm font-medium">Continue as Guest</Label>
+                  <Input
+                    id="guestName"
+                    placeholder="Enter a name (optional)"
+                    value={guestNameInput}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setGuestNameInput(e.target.value)}
+                    onKeyDown={handleGuestNameInputKeyDown}
+                    className="mt-1"
+                  />
+              </div>
+              <Button onClick={() => handleWelcomeDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90">
+                  <User className="mr-2 h-4 w-4" /> Continue as {guestNameInput || "Guest"}
+              </Button>
+              <div className="my-2 relative">
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                      <div className="w-full border-t border-border" />
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                      <span className="bg-background px-2 text-muted-foreground">OR</span>
+                  </div>
+              </div>
+              <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full">
+                  Sign In / Sign Up
+              </Button>
           </div>
-          <AlertDialogAction onClick={handleIntroDialogClose} className="w-full sm:w-auto bg-primary hover:bg-primary/90">Got it!</AlertDialogAction>
-        </IntroAlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
-    <Dialog
-      open={showAuthChoiceDialog}
-       onOpenChange={(openValue) => {
-        if (openValue) { 
-          setShowAuthChoiceDialog(true);
-        }
-      }}
-    >
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle className="text-center text-2xl text-primary font-headline">Join or Continue</DialogTitle>
-          <DialogDescription className="text-center text-sm">
-            Choose an option to proceed.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4 py-4">
-        <div className="text-center">
-            <Label htmlFor="guestName" className="text-sm font-medium text-center">Enter Guest Name (Optional)</Label>
-            <Input
-              id="guestName"
-              placeholder="Guest"
-              value={enteredGuestName}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => setEnteredGuestName(e.target.value)}
-              onKeyDown={handleGuestNameInputKeyDown}
-              className="mt-1 text-center"
-            />
-          </div>
-          <Button onClick={() => handleAuthChoiceDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90">
-            <User className="mr-2 h-4 w-4" /> Continue
-          </Button>
-          <Button onClick={handleOpenLoginDialogFromAuthChoice} variant="outline" className="w-full">
-              Sign In / Sign Up
-          </Button>
-        </div>
-        <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
-           <div className="flex items-center space-x-2 mt-2 sm:mt-0">
-            <Checkbox
-              id="dont-show-auth-choice-again"
-              checked={dontShowAuthChoiceAgain}
-              onCheckedChange={(checked) => setDontShowAuthChoiceAgain(checked as boolean)}
-            />
-            <Label htmlFor="dont-show-auth-choice-again" className="text-sm font-normal text-muted-foreground">
-              Don't show this again (this session)
-            </Label>
-          </div>
-        </DialogFooter>
+          <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
+              <div className="flex items-center space-x-2 mt-2 sm:mt-0">
+                  <Checkbox
+                      id="dont-show-welcome-again"
+                      checked={dontShowWelcomeAgain}
+                      onCheckedChange={(checked) => setDontShowWelcomeAgain(checked as boolean)}
+                  />
+                  <Label htmlFor="dont-show-welcome-again" className="text-sm font-normal text-muted-foreground">
+                      Don't show again (this session)
+                  </Label>
+              </div>
+          </DialogFooter>
       </DialogContent>
     </Dialog>
 
@@ -299,31 +223,31 @@ export default function Home() {
         isOpen={isLoginDialogOpen}
         onOpenChange={(open) => {
             setIsLoginDialogOpen(open);
-            handleDialogCloseReopenAuthChoice(open);
+            handleDialogCloseReopenWelcome(open);
         }}
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
-            signInAsGuest(enteredGuestName || "Guest"); 
+            signInAsGuest(guestNameInput || "Guest"); 
         }}
     />
     <SignupDialog
         isOpen={isSignupDialogOpen}
         onOpenChange={(open) => {
             setIsSignupDialogOpen(open);
-            handleDialogCloseReopenAuthChoice(open);
+            handleDialogCloseReopenWelcome(open);
         }}
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => {
             setIsSignupDialogOpen(false);
-            signInAsGuest(enteredGuestName || "Guest");
+            signInAsGuest(guestNameInput || "Guest");
         }}
     />
 
     <Dialog open={isDevNotesOpen} onOpenChange={setIsDevNotesOpen}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="text-xl font-headline text-primary">Developer Notes & Next Steps</DialogTitle>
+          <DialogTitle className="text-xl font-headline text-primary">Developer Notes &amp; Next Steps</DialogTitle>
           <DialogDescription>
             A checklist for getting this application production-ready.
           </DialogDescription>
@@ -369,15 +293,15 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                     <pre className="whitespace-pre-wrap">
 {`rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
+  match /databases/[database]/documents {
 
     // Allow read/write for the test collection for verification.
-    match /testCollection/{testDoc} {
+    match /testCollection/[testDoc] {
       allow read, write: if true;
     }
 
     // Leaderboard rules
-    match /leaderboard/{scoreDocument} {
+    match /leaderboard/[scoreDocument] {
       // Anyone can read the leaderboard.
       allow read;
 
@@ -485,7 +409,7 @@ service cloud.firestore {
 
         <div className="flex items-center gap-1 sm:gap-2">
           {!loading && (currentUser || isGuest) ? (
-            <Button variant="outline" size="sm" onClick={handleLogout} className="text-primary border-primary hover:bg-primary/10">
+            <Button variant="outline" size="sm" onClick={logout} className="text-primary border-primary hover:bg-primary/10">
               <LogOut className="h-4 w-4 md:mr-2" />
               <span className="hidden md:inline">{isGuest ? "End Guest Session" : "Logout"}</span>
             </Button>
@@ -499,7 +423,7 @@ service cloud.firestore {
               </Button>
             </div>
           ) : !loading && !currentUser && !isGuest && !isFirebaseConfigured ? (
-             <Button onClick={() => setShowAuthChoiceDialog(true)} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
+             <Button onClick={() => setShowWelcomeDialog(true)} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
                 Play as Guest / Options
             </Button>
           ): null }
