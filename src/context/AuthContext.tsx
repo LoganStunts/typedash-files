@@ -70,13 +70,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [guestName, setGuestName] = useState<string | null>(null);
   const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR);
   const isFirebaseConfigured = !!firebaseAuthInstance;
-  const [isInitialCheckDone, setIsInitialCheckDone] = useState(false);
-
 
   useEffect(() => {
-    // This effect runs on the client to check for guest state from localStorage
-    // or set up the Firebase auth listener.
-    let isGuestSession = false;
+    // This effect runs on the client to determine auth state from localStorage (for guests) or Firebase.
+    // Check for a guest session first. This is synchronous.
     try {
       if (localStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
         const storedGuestName = localStorage.getItem(GUEST_NAME_STORAGE_KEY);
@@ -86,30 +83,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setGuestName(storedGuestName || "Guest");
         setGuestAvatarUrl(storedGuestAvatarUrl || DEFAULT_GUEST_AVATAR);
         setCurrentUser(null);
-        setLoading(false); // Guest session found, no more loading needed.
-        isGuestSession = true;
+        setLoading(false); // We're ready, no need to check Firebase.
+        return; // Exit effect for guest user.
       }
     } catch (e) {
       console.warn("Could not read guest state from localStorage", e);
     }
     
-    // Once localStorage is checked, we can proceed.
-    setIsInitialCheckDone(true);
-
-    if (isGuestSession) {
-      return; // Stop if it's a guest session.
-    }
-
+    // If not a guest, proceed with Firebase auth check.
     if (isFirebaseConfigured && firebaseAuthInstance) {
       const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
+        setCurrentUser(user);
         if (user) { 
           clearGuestState(); 
         }
-        setCurrentUser(user);
-        setLoading(false);
+        setLoading(false); // Auth state determined, we're ready.
       });
-      return unsubscribe; 
+      return unsubscribe; // Cleanup listener on unmount
     } else {
+      // Firebase is not configured. We're ready.
       setCurrentUser(null);
       setLoading(false);
     }
@@ -193,12 +185,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
-    // The actual deletion logic (e.g., firebaseAuthInstance.currentUser.delete())
-    // might require recent sign-in for security reasons and often involves re-authentication.
-    // This should be handled carefully, often by prompting the user to re-enter their password.
-    // For now, this is a placeholder; proper implementation needs careful consideration of Firebase's API and security.
     await firebaseAuthInstance.currentUser.delete();
-    setCurrentUser(null); // Update local state after successful deletion
+    setCurrentUser(null);
   };
 
 
@@ -281,9 +269,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateGuestAvatarUrl,
   };
   
-  // On the server or before the client-side check is done, show the loading screen.
-  // Also show loading screen if firebase is still authenticating (and it's not a guest session).
-  if (!isInitialCheckDone || loading) {
+  if (loading) {
     return <LoadingScreen />;
   }
   
