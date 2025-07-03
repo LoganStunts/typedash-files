@@ -218,7 +218,7 @@ export default function Home() {
                 <p><strong>Environment Variables:</strong> Ensure all `NEXT_PUBLIC_` variables from your `.env.local` file are configured in your hosting provider's settings (e.g., Vercel, Firebase Hosting).</p>
                 <div>
                   <p className="font-semibold">Custom Domain &amp; OAuth Configuration:</p>
-                  <p className="mt-1">When deploying to a custom domain (e.g., <code>www.your-app.com</code>), social logins will fail until you update your configuration in two places. This is a critical security step.</p>
+                  <p className="mt-1">When deploying to your custom domain (<code>waffleskindaguy.com</code>), social logins will fail until you update your configuration in two places. This is a critical security step.</p>
                   <ul className="list-disc pl-5 mt-2 space-y-1">
                     <li>
                       <strong>Firebase Console:</strong> Add your custom domain to the list of "Authorized domains" under <strong>Authentication &rarr; Settings</strong>.
