@@ -358,8 +358,14 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                   <p>For optimal security, you must apply rules to your `leaderboard` collection. Go to the **Firestore Database** section in Firebase, click the **Rules** tab, and paste the following block inside the existing `service cloud.firestore` block. This is critical to prevent cheating.</p>
                   <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
                     <pre className="whitespace-pre-wrap">
-{`    // Leaderboard rules
-    match /leaderboard/[scoreId] {
+{`    // Allow read/write for the test collection to verify Firebase connection.
+    // For production, you should restrict this.
+    match /testCollection/{docId} {
+      allow read, write: if true;
+    }
+
+    // Leaderboard rules
+    match /leaderboard/{scoreId} {
       // Anyone can read the leaderboard.
       allow read;
 
