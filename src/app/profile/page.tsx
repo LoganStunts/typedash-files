@@ -34,6 +34,8 @@ const emojiAvatars = [
   { id: 'emoji_26', emoji: '😴', name: 'Sleeping Face' },
   { id: 'emoji_27', emoji: '😇', name: 'Smiling Face with Halo' },
   { id: 'emoji_28', emoji: '😈', name: 'Smiling Face with Horns' },
+  { id: 'emoji_42', emoji: '🤡', name: 'Clown Face' },
+  { id: 'emoji_43', emoji: '🤠', name: 'Cowboy Hat Face' },
 
   // Animals
   { id: 'emoji_6', emoji: '🦊', name: 'Fox' },
@@ -44,6 +46,10 @@ const emojiAvatars = [
   { id: 'emoji_29', emoji: '🦉', name: 'Owl' },
   { id: 'emoji_30', emoji: '🦋', name: 'Butterfly' },
   { id: 'emoji_31', emoji: '🐢', name: 'Turtle' },
+  { id: 'emoji_39', emoji: '🐧', name: 'Penguin' },
+  { id: 'emoji_44', emoji: '🦁', name: 'Lion' },
+  { id: 'emoji_45', emoji: '🐔', name: 'Chicken' },
+  { id: 'emoji_46', emoji: '🐸', name: 'Frog' },
 
   // Objects & Symbols
   { id: 'emoji_11', emoji: '🚀', name: 'Rocket' },
@@ -55,12 +61,10 @@ const emojiAvatars = [
   { id: 'emoji_17', emoji: '🎯', name: 'Target' },
   { id: 'emoji_18', emoji: '🎹', name: 'Musical Keyboard' },
   { id: 'emoji_19', emoji: '🎉', name: 'Party Popper' },
-  { id: 'emoji_20', emoji: '🍕', name: 'Pizza' },
   { id: 'emoji_21', emoji: '🎮', name: 'Video Game' },
   { id: 'emoji_22', emoji: '🏆', name: 'Trophy' },
   { id: 'emoji_23', emoji: '💎', name: 'Gem Stone' },
   { id: 'emoji_24', emoji: '🔑', name: 'Key' },
-  { id: 'emoji_25', emoji: '🥑', name: 'Avocado' },
   { id: 'emoji_32', emoji: '🎩', name: 'Top Hat' },
   { id: 'emoji_33', emoji: '🎨', name: 'Artist Palette' },
   { id: 'emoji_34', emoji: '🔥', name: 'Fire' },
@@ -68,9 +72,18 @@ const emojiAvatars = [
   { id: 'emoji_36', emoji: '🌍', name: 'Globe' },
   { id: 'emoji_37', emoji: '👻', name: 'Ghost' },
   { id: 'emoji_38', emoji: '👽', name: 'Alien' },
-  { id: 'emoji_39', emoji: '🐧', name: 'Penguin' },
   { id: 'emoji_40', emoji: '💀', name: 'Skull' },
+  { id: 'emoji_41', emoji: '💩', name: 'Pile of Poo' },
+  { id: 'emoji_49', emoji: '👑', name: 'Crown' },
+  { id: 'emoji_50', emoji: '💔', name: 'Broken Heart' },
+
+  // Food
+  { id: 'emoji_20', emoji: '🍕', name: 'Pizza' },
+  { id: 'emoji_25', emoji: '🥑', name: 'Avocado' },
+  { id: 'emoji_47', emoji: '🍔', name: 'Hamburger' },
+  { id: 'emoji_48', emoji: '🍟', name: 'French Fries' },
 ];
+
 
 const DEFAULT_AVATAR = emojiAvatars[0].emoji;
 
@@ -198,14 +211,14 @@ export default function ProfilePage() {
               aria-label="Change guest avatar"
               disabled={isLoading}
             >
-              <Avatar className="h-32 w-32 pointer-events-none">
+              <Avatar className="h-36 w-36 pointer-events-none">
                  <AvatarFallback className="bg-transparent text-7xl">
                     {currentAvatar}
                   </AvatarFallback>
               </Avatar>
             </button>
           ) : (
-            <Avatar className="h-32 w-32 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
+            <Avatar className="h-36 w-36 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
               {isCurrentAvatarUrl ? (
                 <>
                   <AvatarImage src={currentAvatar} alt={effectiveDisplayName} />
@@ -258,7 +271,7 @@ export default function ProfilePage() {
                 <RadioGroup 
                   value={photoURL || DEFAULT_AVATAR} 
                   onValueChange={(value) => setPhotoURL(value)}
-                  className="grid grid-cols-5 sm:grid-cols-8 gap-2 pt-2"
+                  className="grid grid-cols-6 sm:grid-cols-10 gap-2 pt-2"
                   aria-label="Select profile picture"
                   disabled={isLoading || (!isFirebaseConfigured && !currentUser) || hasSocialProfilePicture}
                 >
@@ -267,13 +280,13 @@ export default function ProfilePage() {
                       key={avatar.id}
                       htmlFor={avatar.id}
                       className={cn(
-                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-16 w-16",
+                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-14 w-14",
                         photoURL === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50',
                         ((!isFirebaseConfigured && !currentUser) || isLoading || hasSocialProfilePicture) ? 'opacity-50 cursor-not-allowed' : ''
                       )}
                     >
                       <RadioGroupItem value={avatar.emoji} id={avatar.id} className="sr-only" />
-                      <span className="text-4xl" aria-label={avatar.name}>
+                      <span className="text-3xl" aria-label={avatar.name}>
                         {avatar.emoji}
                       </span>
                     </Label>
@@ -370,7 +383,7 @@ export default function ProfilePage() {
               <DialogTitle>Choose Your Guest Avatar</DialogTitle>
               <DialogDescription>Select an avatar for your guest session.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 p-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-6 sm:grid-cols-10 gap-2 p-4 max-h-[60vh] overflow-y-auto">
               {emojiAvatars.map((avatar) => (
                 <button
                   key={avatar.id}
@@ -380,12 +393,12 @@ export default function ProfilePage() {
                     setIsGuestAvatarDialogOpen(false);
                   }}
                   className={cn(
-                    `relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-16 w-16`,
+                    `relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-14 w-14`,
                     (guestAvatarUrl || DEFAULT_AVATAR) === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'
                    )}
                   aria-label={`Select avatar ${avatar.name}`}
                 >
-                  <span className="text-4xl pointer-events-none" aria-hidden="true">
+                  <span className="text-3xl pointer-events-none" aria-hidden="true">
                     {avatar.emoji}
                   </span>
                 </button>
@@ -397,3 +410,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
