@@ -26,7 +26,6 @@ import { format } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,7 +59,6 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
   const [isResetScoresDialogOpen, setIsResetScoresDialogOpen] = useState(false);
 
   const { isFirebaseConfigured, currentUser } = useAuth();
-  const { toast } = useToast();
 
   const fetchLocalScores = useCallback(async () => {
     setIsLoadingLocal(true);
@@ -114,10 +112,9 @@ export default function ScoreboardDialog({ isOpen, onOpenChange }: ScoreboardDia
     setIsResetting(true);
     try {
         await clearLocalScores();
-        toast({ title: "Local Scores Reset", description: "Your scores on this device have been cleared." });
         fetchLocalScores(); // Refresh the list
     } catch (error: any) {
-        toast({ title: "Reset Failed", description: "Could not reset local scores.", variant: "destructive" });
+        console.error("Failed to reset local scores:", error);
     } finally {
         setIsResetting(false);
         setIsResetScoresDialogOpen(false);

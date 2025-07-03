@@ -31,7 +31,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import LoadingScreen from "@/components/LoadingScreen";
 
@@ -40,7 +39,6 @@ const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
-  const { toast } = useToast();
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [isDevNotesOpen, setIsDevNotesOpen] = useState(false);

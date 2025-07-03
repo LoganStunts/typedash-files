@@ -14,7 +14,6 @@ import {
   deleteDoc,
 } from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
-import { toast } from "@/hooks/use-toast";
 
 const LOCAL_SCORES_KEY = "typedash-local-scores";
 const MAX_LOCAL_SCORES = 50;
@@ -50,7 +49,6 @@ export async function addLocalScore(
     localStorage.setItem(LOCAL_SCORES_KEY, JSON.stringify(updatedScores));
   } catch (error) {
     console.error("Error adding score to localStorage: ", error);
-    toast({ title: "Local Save Failed", description: "Could not save your score locally.", variant: "destructive" });
   }
 }
 
@@ -82,7 +80,6 @@ export async function clearLocalScores(): Promise<void> {
     localStorage.removeItem(LOCAL_SCORES_KEY);
   } catch (error) {
     console.error("Error clearing local scores from localStorage: ", error);
-    toast({ title: "Reset Failed", description: "Could not clear local scores.", variant: "destructive" });
   }
 }
 
@@ -111,7 +108,7 @@ export async function addOnlineScore(
   user: FirebaseUser
 ): Promise<void> {
   if (!db) {
-    toast({ title: "Online Save Failed", description: "Database not available for online scores.", variant: "destructive" });
+    console.error("Online Save Failed: Database not available for online scores.");
     return;
   }
   try {
@@ -124,7 +121,6 @@ export async function addOnlineScore(
     });
   } catch (error) {
     console.error("Error adding online score to Firestore: ", error);
-    toast({ title: "Online Save Failed", description: "Could not save your score to online rankings.", variant: "destructive" });
   }
 }
 
@@ -165,7 +161,6 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
     return scores;
   } catch (error) {
     console.error("Error fetching online scores: ", error);
-    toast({ title: "Error Fetching Online Scores", description: "Could not load online rankings.", variant: "destructive" });
     return [];
   }
 }

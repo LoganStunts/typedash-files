@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import { Loader2, UserCircle, Save, AlertTriangle, Image as ImageIconLucide, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -54,7 +53,6 @@ export default function ProfilePage() {
     updateGuestAvatarUrl,
     signOutGuest
   } = useAuth();
-  const { toast } = useToast();
   const router = useRouter();
 
   const [displayName, setDisplayName] = useState("");
@@ -91,9 +89,9 @@ export default function ProfilePage() {
     if (isGuest) { 
       try {
         updateGuestName(editableGuestName);
-        toast({ title: "Guest Profile Updated", description: `Your guest name is now ${editableGuestName || "Guest"}.` });
+        router.push("/");
       } catch (error: any) {
-        toast({ title: "Update Failed", description: error.message || "Could not update guest profile.", variant: "destructive" });
+        console.error("Guest profile update error:", error);
       } finally {
         setIsLoading(false);
       }
@@ -101,17 +99,15 @@ export default function ProfilePage() {
     }
 
     if (!isFirebaseConfigured || !currentUser || !updateUserProfile) {
-       toast({ title: "Error", description: "Profile cannot be updated. Ensure you are logged in and Firebase is configured.", variant: "destructive" });
+       console.error("Profile cannot be updated. Ensure you are logged in and Firebase is configured.");
        setIsLoading(false);
        return;
     }
     
     try {
       await updateUserProfile({ displayName, photoURL });
-      toast({ title: "Profile Updated", description: "Your profile has been successfully updated." });
     } catch (error: any) {
       console.error("Profile update error:", error);
-      toast({ title: "Update Failed", description: error.message || "Could not update profile.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -120,7 +116,6 @@ export default function ProfilePage() {
   const handleEndGuestSession = () => {
     signOutGuest();
     router.push("/"); 
-    toast({ title: "Guest Session Ended"});
   };
 
   const handleBackgroundClick = (e: React.MouseEvent<HTMLElement>) => {

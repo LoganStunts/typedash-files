@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
-import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
@@ -102,7 +101,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
   
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
-  const { toast } = useToast();
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
 
   const isErrorPlaceholder = currentTextToType === ERROR_TEXT_PLACEHOLDER || currentTextToType === "";
@@ -180,11 +178,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
       setChallengeWordCount(calculateWordCount(newText));
     } catch (error) {
       console.error("Failed to load new text:", error);
-      toast({
-        title: "Error Loading Text",
-        description: "Could not fetch new typing text. Please try again.",
-        variant: "destructive",
-      });
       setCurrentTextToType(ERROR_TEXT_PLACEHOLDER);
       setRenderedChars(ERROR_TEXT_PLACEHOLDER.split("").map(char => ({ char, status: 'upcoming' })));
       setChallengeWordCount(0);
@@ -195,7 +188,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
          inputRef.current.focus();
       }
     }
-  }, [toast, selectedLanguage, selectedDifficulty]);
+  }, [selectedLanguage, selectedDifficulty]);
 
   useEffect(() => {
     loadNewTest(selectedLanguage, selectedDifficulty);
@@ -393,11 +386,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
         console.error('Error sharing score:', error);
       }
     } else {
-      toast({
-        title: "Share Not Supported",
-        description: "Your browser doesn't support direct sharing. You can copy your score details manually!",
-        variant: "default",
-      });
+      console.warn("Share API not supported in this browser.");
     }
   };
   
