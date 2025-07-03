@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
@@ -350,38 +351,42 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                 <p><strong>Facebook Login:</strong> This requires creating a Facebook Developer App to get an App ID and App Secret. These must be added to the Firebase Console's Facebook auth settings.</p>
               </CardContent>
             </Card>
-             <Card>
+            <Card>
               <CardHeader className="p-4">
                 <CardTitle className="text-lg">2. Firestore Security Rules</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
-                  <p>For optimal security, you must apply rules to your `leaderboard` collection. Go to the **Firestore Database** section in Firebase, click the **Rules** tab, and paste the following block inside the existing `service cloud.firestore` block. This is critical to prevent cheating.</p>
+                  <p>For optimal security, you must apply rules to your `leaderboard` collection. Go to the **Firestore Database** section in Firebase, click the **Rules** tab, and **replace the entire contents** of the rules editor with the following code. This is critical to prevent cheating and to allow the test buttons to work.</p>
                   <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
                     <pre className="whitespace-pre-wrap">
-{`    // Allow read/write for the test collection to verify Firebase connection.
-    // For production, you should restrict this.
-    match /testCollection/{docId} {
+{`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Allow read/write for the test collection for verification.
+    match /testCollection/{testDoc} {
       allow read, write: if true;
     }
 
     // Leaderboard rules
-    match /leaderboard/{scoreId} {
+    match /leaderboard/{scoreDocument} {
       // Anyone can read the leaderboard.
       allow read;
 
-      // A user must be logged in to create a score,
-      // and they can only create a score for their own userId.
-      // This also checks that the provided score data is valid.
-      allow create: if request.auth != null && 
+      // Users can only create scores for themselves, and data must be valid.
+      // Only 'expert' difficulty scores are saved to the online leaderboard.
+      allow create: if request.auth != null &&
                        request.resource.data.userId == request.auth.uid &&
                        request.resource.data.wpm is number &&
                        request.resource.data.accuracy is number &&
                        request.resource.data.score is number &&
                        request.resource.data.difficulty == 'expert';
-      
-      // Scores cannot be updated or deleted by users after being submitted.
+
+      // Scores cannot be updated or deleted by users.
       allow update, delete: if false;
-    }`}
+    }
+  }
+}`}
                     </pre>
                   </div>
               </CardContent>
@@ -578,3 +583,5 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
     </>
   );
 }
+
+    
