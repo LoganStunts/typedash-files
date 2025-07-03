@@ -235,7 +235,7 @@ export default function Home() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary px-2">
-                <Settings className="h-5 w-5" />
+                <Settings className="h-6 w-6" />
                 <span className="sr-only">Open Settings</span>
               </Button>
             </DropdownMenuTrigger>
@@ -264,7 +264,7 @@ export default function Home() {
             onClick={() => setIsScoreboardOpen(true)}
             title="View Leaderboards"
           >
-            <Trophy className="h-5 w-5" />
+            <Trophy className="h-6 w-6" />
             <span className="sr-only">View Leaderboards</span>
           </Button>
         </div>
