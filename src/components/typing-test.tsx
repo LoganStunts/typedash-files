@@ -667,9 +667,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
             </>
           )}
         </div>
-         <p className="text-xs text-muted-foreground text-center pt-1">
-            Tip: Score is based on speed, accuracy, and difficulty. Correcting errors has a small penalty.
-          </p>
       </CardContent>
     </Card>
     <ScoreboardDialog 
