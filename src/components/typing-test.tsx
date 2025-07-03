@@ -519,7 +519,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               ref={scrollableTextContainerRef}
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                "text-xs h-[74px] sm:text-sm sm:h-[92px] md:text-base md:h-[120px] lg:text-lg lg:h-[150px]",
+                "text-base h-[104px] sm:text-lg sm:h-[120px] md:text-xl md:h-[132px] lg:text-2xl lg:h-[156px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -550,7 +550,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               value={userInput}
               onChange={handleInputChange}
               placeholder={isLoadingText ? "Loading..." : (isErrorPlaceholder ? "Cannot type, error in text." : "Start typing here...")}
-              className="w-full text-xs sm:text-sm p-2 text-center border-2 focus:border-primary"
+              className="w-full text-sm sm:text-base md:text-lg lg:text-xl p-2 text-center border-2 focus:border-primary"
               disabled={testFinished || isLoadingText || isErrorPlaceholder}
               autoFocus
               autoComplete="off"
