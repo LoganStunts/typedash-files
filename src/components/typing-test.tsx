@@ -518,8 +518,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
             </CardHeader>
             <CardContent className="mt-2 space-y-3 text-xs sm:text-sm">
                 <div className="text-center">
-                    <p className="text-sm text-muted-foreground">Final Score</p>
-                    <p className="text-4xl font-bold text-primary drop-shadow-sm">{score}</p>
+                    <p className="text-sm text-muted-foreground">Words Per Minute</p>
+                    <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
                 </div>
               {currentTip && (
                 <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-t border-green-500/20 pb-3">
@@ -530,7 +530,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog }: Ty
                 </div>
               )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
-                    <div><span className="font-semibold">WPM:</span> <span className="text-primary float-right">{wpm}</span></div>
+                    <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score}</span></div>
                     <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
                     <div><span className="font-semibold">Time:</span> <span className="text-muted-foreground float-right">{timerDisplay}</span></div>
                     <div><span className="font-semibold">Words:</span> <span className="text-muted-foreground float-right">{challengeWordCount}</span></div>
