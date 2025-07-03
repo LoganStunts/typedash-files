@@ -271,7 +271,7 @@ export default function ProfilePage() {
                 <RadioGroup 
                   value={photoURL || DEFAULT_AVATAR} 
                   onValueChange={(value) => setPhotoURL(value)}
-                  className="grid grid-cols-6 sm:grid-cols-10 gap-2 pt-2"
+                  className="grid grid-cols-5 gap-2 pt-2"
                   aria-label="Select profile picture"
                   disabled={isLoading || (!isFirebaseConfigured && !currentUser) || hasSocialProfilePicture}
                 >
@@ -383,7 +383,7 @@ export default function ProfilePage() {
               <DialogTitle>Choose Your Guest Avatar</DialogTitle>
               <DialogDescription>Select an avatar for your guest session.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-6 sm:grid-cols-10 gap-2 p-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-5 gap-2 p-4 max-h-[60vh] overflow-y-auto">
               {emojiAvatars.map((avatar) => (
                 <button
                   key={avatar.id}
