@@ -254,11 +254,6 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
 service cloud.firestore {
   match /databases/[database]/documents {
 
-    // Allow read/write for the test collection for verification.
-    match /testCollection/[testDoc] {
-      allow read, write: if true;
-    }
-
     // Leaderboard rules
     match /leaderboard/[scoreDocument] {
       // Anyone can read the leaderboard.
