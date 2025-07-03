@@ -1,27 +1,28 @@
 {
   "name": "TypeDash",
   "short_name": "TypeDash",
-  "description": "Test your typing speed and accuracy. Sharpen your keystrokes and master your speed.",
-  "start_url": "/",
+  "description": "Test your typing speed and accuracy.",
+  "id": "/",
+  "start_url": ".",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F0F4F8",
   "theme_color": "#64B5F6",
+  "launch_handler": {
+    "client_mode": ["navigate-existing", "auto"]
+  },
   "icons": [
     {
-      "src": "/icon-192x192.png",
+      "src": "icon-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "/maskable-icon-512x512.png",
+      "src": "icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
