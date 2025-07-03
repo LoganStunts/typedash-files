@@ -25,16 +25,47 @@ import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 
 const emojiAvatars = [
+  // Faces
   { id: 'emoji_1', emoji: '😀', name: 'Grinning Face' },
-  { id: 'emoji_2', emoji: '🚀', name: 'Rocket' },
-  { id: 'emoji_3', emoji: '💻', name: 'Laptop' },
-  { id: 'emoji_4', emoji: '🎉', name: 'Party Popper' },
-  { id: 'emoji_5', emoji: '💡', name: 'Light Bulb' },
-  { id: 'emoji_6', emoji: '🤖', name: 'Robot' },
-  { id: 'emoji_7', emoji: '🧠', name: 'Brain' },
-  { id: 'emoji_8', emoji: '⚡️', name: 'High Voltage' },
-  { id: 'emoji_9', emoji: '🎯', name: 'Target' },
-  { id: 'emoji_10', emoji: '🎹', name: 'Musical Keyboard' },
+  { id: 'emoji_2', emoji: '😎', name: 'Smiling Face with Sunglasses' },
+  { id: 'emoji_3', emoji: '🤔', name: 'Thinking Face' },
+  { id: 'emoji_4', emoji: '🤯', name: 'Exploding Head' },
+  { id: 'emoji_5', emoji: '🥳', name: 'Partying Face' },
+  { id: 'emoji_26', emoji: '😴', name: 'Sleeping Face' },
+  { id: 'emoji_27', emoji: '😇', name: 'Smiling Face with Halo' },
+  { id: 'emoji_28', emoji: '😈', name: 'Smiling Face with Horns' },
+
+  // Animals
+  { id: 'emoji_6', emoji: '🦊', name: 'Fox' },
+  { id: 'emoji_7', emoji: '🦄', name: 'Unicorn' },
+  { id: 'emoji_8', emoji: '🐙', name: 'Octopus' },
+  { id: 'emoji_9', emoji: '🦖', name: 'T-Rex' },
+  { id: 'emoji_10', emoji: '🐳', name: 'Whale' },
+  { id: 'emoji_29', emoji: '🦉', name: 'Owl' },
+  { id: 'emoji_30', emoji: '🦋', name: 'Butterfly' },
+  { id: 'emoji_31', emoji: '🐢', name: 'Turtle' },
+
+  // Objects & Symbols
+  { id: 'emoji_11', emoji: '🚀', name: 'Rocket' },
+  { id: 'emoji_12', emoji: '💻', name: 'Laptop' },
+  { id: 'emoji_13', emoji: '💡', name: 'Light Bulb' },
+  { id: 'emoji_14', emoji: '🤖', name: 'Robot' },
+  { id: 'emoji_15', emoji: '🧠', name: 'Brain' },
+  { id: 'emoji_16', 'emoji': '⚡️', name: 'High Voltage' },
+  { id: 'emoji_17', emoji: '🎯', name: 'Target' },
+  { id: 'emoji_18', emoji: '🎹', name: 'Musical Keyboard' },
+  { id: 'emoji_19', emoji: '🎉', name: 'Party Popper' },
+  { id: 'emoji_20', emoji: '🍕', name: 'Pizza' },
+  { id: 'emoji_21', emoji: '🎮', name: 'Video Game' },
+  { id: 'emoji_22', emoji: '🏆', name: 'Trophy' },
+  { id: 'emoji_23', emoji: '💎', name: 'Gem Stone' },
+  { id: 'emoji_24', emoji: '🔑', name: 'Key' },
+  { id: 'emoji_25', emoji: '🥑', name: 'Avocado' },
+  { id: 'emoji_32', emoji: '🎩', name: 'Top Hat' },
+  { id: 'emoji_33', emoji: '🎨', name: 'Artist Palette' },
+  { id: 'emoji_34', emoji: '🔥', name: 'Fire' },
+  { id: 'emoji_35', emoji: '💧', name: 'Droplet' },
+  { id: 'emoji_36', emoji: '🌍', name: 'Globe' },
 ];
 
 const DEFAULT_AVATAR = emojiAvatars[0].emoji;
@@ -223,7 +254,7 @@ export default function ProfilePage() {
                 <RadioGroup 
                   value={photoURL || DEFAULT_AVATAR} 
                   onValueChange={(value) => setPhotoURL(value)}
-                  className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 pt-2"
+                  className="grid grid-cols-5 sm:grid-cols-8 gap-2 pt-2"
                   aria-label="Select profile picture"
                   disabled={isLoading || (!isFirebaseConfigured && !currentUser) || hasSocialProfilePicture}
                 >
@@ -232,13 +263,13 @@ export default function ProfilePage() {
                       key={avatar.id}
                       htmlFor={avatar.id}
                       className={cn(
-                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-24 w-24",
+                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-16 w-16",
                         photoURL === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50',
                         ((!isFirebaseConfigured && !currentUser) || isLoading || hasSocialProfilePicture) ? 'opacity-50 cursor-not-allowed' : ''
                       )}
                     >
                       <RadioGroupItem value={avatar.emoji} id={avatar.id} className="sr-only" />
-                      <span className="text-5xl" aria-label={avatar.name}>
+                      <span className="text-4xl" aria-label={avatar.name}>
                         {avatar.emoji}
                       </span>
                     </Label>
@@ -335,7 +366,7 @@ export default function ProfilePage() {
               <DialogTitle>Choose Your Guest Avatar</DialogTitle>
               <DialogDescription>Select an avatar for your guest session.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 p-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-5 sm:grid-cols-8 gap-2 p-4 max-h-[60vh] overflow-y-auto">
               {emojiAvatars.map((avatar) => (
                 <button
                   key={avatar.id}
@@ -345,12 +376,12 @@ export default function ProfilePage() {
                     setIsGuestAvatarDialogOpen(false);
                   }}
                   className={cn(
-                    `relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-24 w-24`,
+                    `relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-16 w-16`,
                     (guestAvatarUrl || DEFAULT_AVATAR) === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'
                    )}
                   aria-label={`Select avatar ${avatar.name}`}
                 >
-                  <span className="text-5xl pointer-events-none" aria-hidden="true">
+                  <span className="text-4xl pointer-events-none" aria-hidden="true">
                     {avatar.emoji}
                   </span>
                 </button>
