@@ -141,10 +141,10 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
             <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
             <TableCell className="font-medium text-xs sm:text-sm">
               <div className="flex items-center gap-2">
-                <Avatar className="h-6 w-6 sm:h-8 sm:w-8">
+                <Avatar className="h-7 w-7 sm:h-9 sm:w-9">
                   <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
                   <AvatarFallback>
-                    {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-5 w-5" />}
+                    {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />}
                   </AvatarFallback>
                 </Avatar>
                 <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>

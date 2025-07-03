@@ -57,10 +57,10 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
       <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <Avatar className="h-12 w-12 hidden sm:flex">
+            <Avatar className="h-14 w-14 hidden sm:flex">
               <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
               <AvatarFallback>
-                {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-8 w-8" />}
+                {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-10 w-10" />}
               </AvatarFallback>
             </Avatar>
             <div className="flex-grow">

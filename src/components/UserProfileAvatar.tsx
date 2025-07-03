@@ -13,13 +13,13 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
     const displayGuestName = guestName || "Guest";
     return (
       <Link href="/profile" className="flex items-center gap-3 text-muted-foreground hover:text-primary" title="Guest Profile">
-        <Avatar className="h-9 w-9">
+        <Avatar className="h-11 w-11">
           <AvatarImage src={guestAvatarUrl || undefined} alt={displayGuestName} data-ai-hint="guest avatar" />
           <AvatarFallback>
-            <UserCircle className="h-7 w-7" />
+            <UserCircle className="h-9 w-9" />
           </AvatarFallback>
         </Avatar>
-        <span className="text-base">
+        <span className="text-lg">
           {displayGuestName} (Guest)
         </span>
       </Link>
@@ -29,25 +29,25 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
   if (!currentUser) {
     return (
       <button onClick={onOpenLoginDialog} className="flex items-center gap-3 text-muted-foreground hover:text-primary text-left" title="Login / Sign Up">
-        <Avatar className="h-9 w-9">
+        <Avatar className="h-11 w-11">
           <AvatarFallback>
-            <UserCircle className="h-7 w-7" />
+            <UserCircle className="h-9 w-9" />
           </AvatarFallback>
         </Avatar>
-        <span className="text-base">Login</span>
+        <span className="text-lg">Login</span>
       </button>
     );
   }
 
   return (
     <Link href="/profile" className="flex items-center gap-3 text-muted-foreground hover:text-primary">
-      <Avatar className="h-9 w-9">
+      <Avatar className="h-11 w-11">
         <AvatarImage src={currentUser.photoURL || undefined} alt={currentUser.displayName || currentUser.email || "User"} data-ai-hint="profile avatar" />
         <AvatarFallback>
           {currentUser.displayName ? currentUser.displayName.substring(0, 2).toUpperCase() : (currentUser.email ? currentUser.email.substring(0,2).toUpperCase() : <UserCircle className="h-6 w-6" />)}
         </AvatarFallback>
       </Avatar>
-      <span className="text-base">
+      <span className="text-lg">
         {currentUser.displayName || currentUser.email}
       </span>
     </Link>

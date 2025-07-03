@@ -163,18 +163,18 @@ export default function ProfilePage() {
               aria-label="Change guest avatar"
               disabled={isLoading}
             >
-              <Avatar className="h-24 w-24 pointer-events-none">
+              <Avatar className="h-28 w-28 pointer-events-none">
                 <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={genericAvatars.find(a => a.src === currentAvatarSrc)?.hint || "guest avatar large"} />
-                <AvatarFallback className="text-3xl">
-                  {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-12 w-12" />}
+                <AvatarFallback className="text-4xl">
+                  {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-14 w-14" />}
                 </AvatarFallback>
               </Avatar>
             </button>
           ) : (
-            <Avatar className="h-24 w-24 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
+            <Avatar className="h-28 w-28 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
               <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={genericAvatars.find(a => a.src === currentAvatarSrc)?.hint || "profile large"} />
-              <AvatarFallback className="text-3xl">
-                {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-12 w-12" />}
+              <AvatarFallback className="text-4xl">
+                {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-14 w-14" />}
               </AvatarFallback>
             </Avatar>
           )}
@@ -234,8 +234,8 @@ export default function ProfilePage() {
                       <Image 
                         src={avatar.src} 
                         alt={avatar.alt} 
-                        width={80} 
-                        height={80} 
+                        width={88} 
+                        height={88} 
                         className="rounded-full aspect-square object-cover"
                         data-ai-hint={avatar.hint}
                       />
@@ -350,8 +350,8 @@ export default function ProfilePage() {
                   <Image
                     src={avatar.src}
                     alt={avatar.alt}
-                    width={80}
-                    height={80}
+                    width={88}
+                    height={88}
                     className="rounded-full aspect-square object-cover pointer-events-none"
                     data-ai-hint={avatar.hint}
                   />
@@ -364,5 +364,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
