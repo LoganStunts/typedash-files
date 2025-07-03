@@ -231,7 +231,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
          loadNewTest(selectedLanguage, selectedDifficulty);
       }
     }
-  }, [practiceChallenge]);
+  }, [practiceChallenge, currentTextToType, loadNewTest, selectedDifficulty, selectedLanguage]);
 
   // Effect for Timer Display
   useEffect(() => {
@@ -519,7 +519,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               ref={scrollableTextContainerRef}
               className={cn(
                 "leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                "text-base h-[104px] sm:text-lg sm:h-[120px] md:text-xl md:h-[132px] lg:text-2xl lg:h-[156px]",
+                "text-base h-[120px] sm:text-lg sm:h-[144px] md:text-xl md:h-[156px] lg:text-2xl lg:h-[180px]",
                 "overflow-y-auto", 
                 (isLoadingText || isErrorPlaceholder) && "flex items-center justify-center text-muted-foreground"
               )}
@@ -550,7 +550,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               value={userInput}
               onChange={handleInputChange}
               placeholder={isLoadingText ? "Loading..." : (isErrorPlaceholder ? "Cannot type, error in text." : "Start typing here...")}
-              className="w-full text-sm sm:text-base md:text-lg lg:text-xl p-2 text-center border-2 focus:border-primary"
+              className="w-full text-base sm:text-lg md:text-xl lg:text-2xl p-2 text-center border-2 focus:border-primary"
               disabled={testFinished || isLoadingText || isErrorPlaceholder}
               autoFocus
               autoComplete="off"
