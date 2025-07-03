@@ -448,7 +448,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     <Card className="w-full shadow-xl">
       <CardHeader>
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-            <CardTitle className="text-center text-lg sm:text-xl md:text-2xl lg:text-3xl font-headline text-primary">Typing Challenge</CardTitle>
+            <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
             <div className="flex gap-2 w-full sm:w-auto">
               <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)} disabled={!!practiceChallenge}>
                 <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
@@ -479,17 +479,17 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       </CardHeader>
       <CardContent className="space-y-2 sm:space-y-3">
         <div className="grid grid-cols-3 gap-2 sm:gap-4 text-center">
-          <div className="rounded-lg border bg-card p-2 shadow">
+          <div className="rounded-lg border bg-card p-3 shadow">
             <p className="text-sm font-medium text-muted-foreground">WPM</p>
-            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent">{wpm}</p>
+            <p className="text-xl sm:text-2xl md:text-3xl font-bold text-accent">{wpm}</p>
           </div>
-          <div className="rounded-lg border bg-card p-2 shadow">
+          <div className="rounded-lg border bg-card p-3 shadow">
             <p className="text-sm font-medium text-muted-foreground">Accuracy</p>
-            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent">{accuracy}%</p>
+            <p className="text-xl sm:text-2xl md:text-3xl font-bold text-accent">{accuracy}%</p>
           </div>
-          <div className="rounded-lg border bg-card p-2 shadow">
+          <div className="rounded-lg border bg-card p-3 shadow">
             <p className="text-sm font-medium text-muted-foreground">Time</p>
-            <p className="text-lg sm:text-xl md:text-2xl font-bold text-accent flex items-center justify-center">
+            <p className="text-xl sm:text-2xl md:text-3xl font-bold text-accent flex items-center justify-center">
               <TimerIcon className="h-5 w-5 mr-1 sm:h-6 sm:w-6" />
               {timerDisplay}
             </p>
