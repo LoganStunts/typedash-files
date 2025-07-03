@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { User, UserCredential } from "firebase/auth";
@@ -69,23 +70,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [guestName, setGuestName] = useState<string | null>(null);
   const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR_URL);
   const isFirebaseConfigured = !!firebaseAuthInstance;
+  const [isInitialCheckDone, setIsInitialCheckDone] = useState(false);
+
 
   useEffect(() => {
+    // This effect runs on the client to check for guest state from localStorage
+    // or set up the Firebase auth listener.
+    let isGuestSession = false;
     try {
-      const storedIsGuest = localStorage.getItem(IS_GUEST_STORAGE_KEY);
-      const storedGuestName = localStorage.getItem(GUEST_NAME_STORAGE_KEY);
-      const storedGuestAvatarUrl = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
-
-      if (storedIsGuest === 'true') {
+      if (localStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
+        const storedGuestName = localStorage.getItem(GUEST_NAME_STORAGE_KEY);
+        const storedGuestAvatarUrl = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
+        
         setIsGuest(true);
         setGuestName(storedGuestName || "Guest");
         setGuestAvatarUrl(storedGuestAvatarUrl || DEFAULT_GUEST_AVATAR_URL);
-        setCurrentUser(null); 
-        setLoading(false);
-        return; 
+        setCurrentUser(null);
+        setLoading(false); // Guest session found, no more loading needed.
+        isGuestSession = true;
       }
     } catch (e) {
       console.warn("Could not read guest state from localStorage", e);
+    }
+    
+    // Once localStorage is checked, we can proceed.
+    setIsInitialCheckDone(true);
+
+    if (isGuestSession) {
+      return; // Stop if it's a guest session.
     }
 
     if (isFirebaseConfigured && firebaseAuthInstance) {
@@ -100,12 +112,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } else {
       setCurrentUser(null);
       setLoading(false);
-      if (typeof window !== 'undefined' && !localStorage.getItem(IS_GUEST_STORAGE_KEY)) {
-         console.warn(
-          "Firebase is not configured. Authentication features will be disabled. " +
-          "Users can proceed as guest if guest mode is entered."
-        );
-      }
     }
   }, [isFirebaseConfigured]);
 
@@ -275,10 +281,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateGuestAvatarUrl,
   };
   
-  if (loading && typeof window !== 'undefined' && !localStorage.getItem(IS_GUEST_STORAGE_KEY) && !currentUser) {
+  // On the server or before the client-side check is done, show the loading screen.
+  // Also show loading screen if firebase is still authenticating (and it's not a guest session).
+  if (!isInitialCheckDone || loading) {
     return <LoadingScreen />;
   }
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+    
+
     
