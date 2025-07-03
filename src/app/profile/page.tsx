@@ -53,11 +53,11 @@ const emojiAvatars = [
   { id: 'emoji_31', emoji: '🐢', name: 'Turtle' },
   { id: 'emoji_39', emoji: '🐧', name: 'Penguin' },
   { id: 'emoji_44', emoji: '🦁', name: 'Lion' },
-  { id: 'emoji_45', emoji: '🐔', name: 'Chicken' },
   { id: 'emoji_46', emoji: '🐸', name: 'Frog' },
   { id: 'emoji_32', emoji: '🐶', name: 'Dog Face' },
   { id: 'emoji_36', emoji: '🐱', name: 'Cat Face' },
   { id: 'emoji_54', emoji: '🐻', name: 'Bear' },
+  { id: 'emoji_45', emoji: '🐔', name: 'Chicken' },
 
   // Food & Fun (15)
   { id: 'emoji_20', emoji: '🍕', name: 'Pizza' },
@@ -140,6 +140,14 @@ export default function ProfilePage() {
     }
   }, [currentUser, authLoading, isFirebaseConfigured, isGuest, currentGuestName]);
 
+  useEffect(() => {
+    // This effect handles redirecting unauthenticated users.
+    // It runs after the component renders to avoid state updates during render.
+    if (!isGuest && !currentUser && !authLoading && isFirebaseConfigured) {
+      router.push("/");
+    }
+  }, [isGuest, currentUser, authLoading, isFirebaseConfigured, router]);
+
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -191,7 +199,7 @@ export default function ProfilePage() {
   }
 
   if (!isGuest && !currentUser && !authLoading && isFirebaseConfigured) {
-     router.push("/");
+     // This state now shows a loading/redirecting screen while the useEffect handles the redirect.
      return (
         <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
           <p>Redirecting...</p>
@@ -420,5 +428,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
