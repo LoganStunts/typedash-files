@@ -17,7 +17,7 @@ import {
 import LoadingScreen from "@/components/LoadingScreen";
 
 // Default avatar for guests if none is set.
-const DEFAULT_GUEST_AVATAR_URL = 'https://placehold.co/100x100.png'; // Illustrated person portrait placeholder
+const DEFAULT_GUEST_AVATAR = '😀';
 
 interface UpdateProfileData {
   displayName?: string | null;
@@ -68,7 +68,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState<boolean>(false);
   const [guestName, setGuestName] = useState<string | null>(null);
-  const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR_URL);
+  const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR);
   const isFirebaseConfigured = !!firebaseAuthInstance;
   const [isInitialCheckDone, setIsInitialCheckDone] = useState(false);
 
@@ -84,7 +84,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         
         setIsGuest(true);
         setGuestName(storedGuestName || "Guest");
-        setGuestAvatarUrl(storedGuestAvatarUrl || DEFAULT_GUEST_AVATAR_URL);
+        setGuestAvatarUrl(storedGuestAvatarUrl || DEFAULT_GUEST_AVATAR);
         setCurrentUser(null);
         setLoading(false); // Guest session found, no more loading needed.
         isGuestSession = true;
@@ -118,7 +118,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const clearGuestState = () => {
     setIsGuest(false);
     setGuestName(null);
-    setGuestAvatarUrl(DEFAULT_GUEST_AVATAR_URL); 
+    setGuestAvatarUrl(DEFAULT_GUEST_AVATAR); 
     try {
       localStorage.removeItem(IS_GUEST_STORAGE_KEY);
       localStorage.removeItem(GUEST_NAME_STORAGE_KEY);
@@ -211,7 +211,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setIsGuest(true);
     setGuestName(finalGuestName);
     
-    let initialGuestAvatar = DEFAULT_GUEST_AVATAR_URL;
+    let initialGuestAvatar = DEFAULT_GUEST_AVATAR;
     try {
         const storedAvatar = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
         if (storedAvatar) {
@@ -289,6 +289,3 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-    
-
-    

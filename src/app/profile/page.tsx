@@ -9,10 +9,9 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, Image as ImageIconLucide, LogOut } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
-import Image from 'next/image';
 import {
   Dialog,
   DialogContent,
@@ -25,20 +24,20 @@ import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 
-const genericAvatars = [
-  { id: 'avatar_1', src: 'https://placehold.co/100x100/7F9CF5/FFFFFF.png', alt: 'Blue abstract avatar', hint: 'abstract portrait' },
-  { id: 'avatar_2', src: 'https://placehold.co/100x100/FBBF24/FFFFFF.png', alt: 'Yellow abstract avatar', hint: 'abstract sun' },
-  { id: 'avatar_3', src: 'https://placehold.co/100x100/A78BFA/FFFFFF.png', alt: 'Purple abstract avatar', hint: 'abstract geometric' },
-  { id: 'avatar_4', src: 'https://placehold.co/100x100/F472B6/FFFFFF.png', alt: 'Pink abstract avatar', hint: 'abstract floral' },
-  { id: 'avatar_5', src: 'https://placehold.co/100x100/34D399/FFFFFF.png', alt: 'Green abstract avatar', hint: 'abstract nature' },
-  { id: 'avatar_6', src: 'https://placehold.co/100x100/60A5FA/FFFFFF.png', alt: 'Light blue abstract avatar', hint: 'abstract water' },
-  { id: 'avatar_7', src: 'https://placehold.co/100x100/FB923C/FFFFFF.png', alt: 'Orange abstract avatar', hint: 'abstract fire' },
-  { id: 'avatar_8', src: 'https://placehold.co/100x100/F87171/FFFFFF.png', alt: 'Red abstract avatar', hint: 'abstract energy' },
-  { id: 'avatar_9', src: 'https://placehold.co/100x100/A3E635/FFFFFF.png', alt: 'Lime green abstract avatar', hint: 'abstract plant' },
-  { id: 'avatar_10', src: 'https://placehold.co/100x100/94A3B8/FFFFFF.png', alt: 'Gray abstract avatar', hint: 'abstract stone' },
+const emojiAvatars = [
+  { id: 'emoji_1', emoji: '😀', name: 'Grinning Face' },
+  { id: 'emoji_2', emoji: '🚀', name: 'Rocket' },
+  { id: 'emoji_3', emoji: '💻', name: 'Laptop' },
+  { id: 'emoji_4', emoji: '🎉', name: 'Party Popper' },
+  { id: 'emoji_5', emoji: '💡', name: 'Light Bulb' },
+  { id: 'emoji_6', emoji: '🤖', name: 'Robot' },
+  { id: 'emoji_7', emoji: '🧠', name: 'Brain' },
+  { id: 'emoji_8', emoji: '⚡️', name: 'High Voltage' },
+  { id: 'emoji_9', emoji: '🎯', name: 'Target' },
+  { id: 'emoji_10', emoji: '🎹', name: 'Musical Keyboard' },
 ];
 
-const DEFAULT_GUEST_AVATAR_URL = genericAvatars[0].src;
+const DEFAULT_AVATAR = emojiAvatars[0].emoji;
 
 export default function ProfilePage() {
   const { 
@@ -71,7 +70,7 @@ export default function ProfilePage() {
       setEditableGuestName(currentGuestName || "Guest");
     } else if (currentUser) {
       setDisplayName(currentUser.displayName || "");
-      setPhotoURL(currentUser.photoURL || DEFAULT_GUEST_AVATAR_URL);
+      setPhotoURL(currentUser.photoURL || DEFAULT_AVATAR);
       
       const providerId = currentUser.providerData[0]?.providerId;
       const hasSocialPic = (providerId === 'google.com' || providerId === 'facebook.com') && !!currentUser.photoURL;
@@ -79,7 +78,7 @@ export default function ProfilePage() {
 
     } else if (!authLoading && !isFirebaseConfigured) {
       setDisplayName("User (Firebase N/A)");
-      setPhotoURL(DEFAULT_GUEST_AVATAR_URL);
+      setPhotoURL(DEFAULT_AVATAR);
     }
   }, [currentUser, authLoading, isFirebaseConfigured, isGuest, currentGuestName]);
 
@@ -144,7 +143,8 @@ export default function ProfilePage() {
   }
 
   const effectiveDisplayName = isGuest ? (editableGuestName || "Guest") : (currentUser?.displayName || displayName || "User");
-  const currentAvatarSrc = isGuest ? (guestAvatarUrl || DEFAULT_GUEST_AVATAR_URL) : (photoURL || DEFAULT_GUEST_AVATAR_URL);
+  const currentAvatar = isGuest ? (guestAvatarUrl || DEFAULT_AVATAR) : (photoURL || DEFAULT_AVATAR);
+  const isCurrentAvatarUrl = typeof currentAvatar === 'string' && currentAvatar.startsWith('http');
   const effectiveEmail = currentUser?.email || (isGuest ? "N/A (Guest)" : "Not logged in");
 
   return (
@@ -163,19 +163,26 @@ export default function ProfilePage() {
               aria-label="Change guest avatar"
               disabled={isLoading}
             >
-              <Avatar className="h-28 w-28 pointer-events-none">
-                <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={genericAvatars.find(a => a.src === currentAvatarSrc)?.hint || "guest avatar large"} />
-                <AvatarFallback className="text-4xl">
-                  {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-14 w-14" />}
-                </AvatarFallback>
+              <Avatar className="h-32 w-32 pointer-events-none">
+                 <AvatarFallback className="bg-transparent text-7xl">
+                    {currentAvatar}
+                  </AvatarFallback>
               </Avatar>
             </button>
           ) : (
-            <Avatar className="h-28 w-28 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
-              <AvatarImage src={currentAvatarSrc} alt={effectiveDisplayName} data-ai-hint={genericAvatars.find(a => a.src === currentAvatarSrc)?.hint || "profile large"} />
-              <AvatarFallback className="text-4xl">
-                {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-14 w-14" />}
-              </AvatarFallback>
+            <Avatar className="h-32 w-32 mx-auto mb-4 ring-2 ring-primary ring-offset-2 ring-offset-background">
+              {isCurrentAvatarUrl ? (
+                <>
+                  <AvatarImage src={currentAvatar} alt={effectiveDisplayName} />
+                  <AvatarFallback className="text-4xl">
+                    {effectiveDisplayName ? effectiveDisplayName.substring(0, 2).toUpperCase() : <UserCircle className="h-16 w-16" />}
+                  </AvatarFallback>
+                </>
+              ) : (
+                 <AvatarFallback className="bg-transparent text-7xl">
+                    {currentAvatar}
+                  </AvatarFallback>
+              )}
             </Avatar>
           )}
           <CardTitle className="text-3xl font-headline text-primary">{isGuest ? "Guest Profile" : "Your Profile"}</CardTitle>
@@ -214,31 +221,26 @@ export default function ProfilePage() {
               <div className="space-y-2">
                 <Label>Profile Picture</Label>
                 <RadioGroup 
-                  value={photoURL || DEFAULT_GUEST_AVATAR_URL} 
+                  value={photoURL || DEFAULT_AVATAR} 
                   onValueChange={(value) => setPhotoURL(value)}
                   className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 pt-2"
                   aria-label="Select profile picture"
                   disabled={isLoading || (!isFirebaseConfigured && !currentUser) || hasSocialProfilePicture}
                 >
-                  {genericAvatars.map((avatar) => (
+                  {emojiAvatars.map((avatar) => (
                     <Label 
                       key={avatar.id}
                       htmlFor={avatar.id}
                       className={cn(
-                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all",
-                        photoURL === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50',
+                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-24 w-24",
+                        photoURL === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50',
                         ((!isFirebaseConfigured && !currentUser) || isLoading || hasSocialProfilePicture) ? 'opacity-50 cursor-not-allowed' : ''
                       )}
                     >
-                      <RadioGroupItem value={avatar.src} id={avatar.id} className="sr-only" />
-                      <Image 
-                        src={avatar.src} 
-                        alt={avatar.alt} 
-                        width={88} 
-                        height={88} 
-                        className="rounded-full aspect-square object-cover"
-                        data-ai-hint={avatar.hint}
-                      />
+                      <RadioGroupItem value={avatar.emoji} id={avatar.id} className="sr-only" />
+                      <span className="text-5xl" aria-label={avatar.name}>
+                        {avatar.emoji}
+                      </span>
                     </Label>
                   ))}
                 </RadioGroup>
@@ -334,27 +336,23 @@ export default function ProfilePage() {
               <DialogDescription>Select an avatar for your guest session.</DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 p-4 max-h-[60vh] overflow-y-auto">
-              {genericAvatars.map((avatar) => (
+              {emojiAvatars.map((avatar) => (
                 <button
                   key={avatar.id}
                   type="button"
                   onClick={() => {
-                    updateGuestAvatarUrl(avatar.src);
+                    updateGuestAvatarUrl(avatar.emoji);
                     setIsGuestAvatarDialogOpen(false);
                   }}
-                  className={`relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all focus:outline-none focus:ring-2 focus:ring-primary
-                              ${(guestAvatarUrl || DEFAULT_GUEST_AVATAR_URL) === avatar.src ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'}
-                            `}
-                  aria-label={`Select avatar ${avatar.alt}`}
+                  className={cn(
+                    `relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-24 w-24`,
+                    (guestAvatarUrl || DEFAULT_AVATAR) === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'
+                   )}
+                  aria-label={`Select avatar ${avatar.name}`}
                 >
-                  <Image
-                    src={avatar.src}
-                    alt={avatar.alt}
-                    width={88}
-                    height={88}
-                    className="rounded-full aspect-square object-cover pointer-events-none"
-                    data-ai-hint={avatar.hint}
-                  />
+                  <span className="text-5xl pointer-events-none" aria-hidden="true">
+                    {avatar.emoji}
+                  </span>
                 </button>
               ))}
             </div>

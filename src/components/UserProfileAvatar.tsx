@@ -6,6 +6,28 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserCircle } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
+const UserAvatar = ({ avatar, name }: { avatar: string | null | undefined, name: string | null }) => {
+    const isUrl = avatar && avatar.startsWith('http');
+    const fallbackText = name ? name.substring(0, 2).toUpperCase() : null;
+    const fallbackIcon = <UserCircle className="h-9 w-9" />;
+
+    return (
+        <Avatar className="h-12 w-12">
+            {isUrl ? (
+                <>
+                    <AvatarImage src={avatar} alt={name || "User"} />
+                    <AvatarFallback>{fallbackText || fallbackIcon}</AvatarFallback>
+                </>
+            ) : (
+                <AvatarFallback className="bg-transparent text-3xl">
+                    {avatar || fallbackIcon}
+                </AvatarFallback>
+            )}
+        </Avatar>
+    )
+}
+
+
 export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDialog: () => void; }) {
   const { currentUser, isGuest, guestName, guestAvatarUrl } = useAuth();
 
@@ -13,12 +35,7 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
     const displayGuestName = guestName || "Guest";
     return (
       <Link href="/profile" className="flex items-center gap-3 text-muted-foreground hover:text-primary" title="Guest Profile">
-        <Avatar className="h-11 w-11">
-          <AvatarImage src={guestAvatarUrl || undefined} alt={displayGuestName} data-ai-hint="guest avatar" />
-          <AvatarFallback>
-            <UserCircle className="h-9 w-9" />
-          </AvatarFallback>
-        </Avatar>
+        <UserAvatar avatar={guestAvatarUrl} name={displayGuestName} />
         <span className="text-lg">
           {displayGuestName} (Guest)
         </span>
@@ -29,7 +46,7 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
   if (!currentUser) {
     return (
       <button onClick={onOpenLoginDialog} className="flex items-center gap-3 text-muted-foreground hover:text-primary text-left" title="Login / Sign Up">
-        <Avatar className="h-11 w-11">
+        <Avatar className="h-12 w-12">
           <AvatarFallback>
             <UserCircle className="h-9 w-9" />
           </AvatarFallback>
@@ -41,12 +58,7 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
 
   return (
     <Link href="/profile" className="flex items-center gap-3 text-muted-foreground hover:text-primary">
-      <Avatar className="h-11 w-11">
-        <AvatarImage src={currentUser.photoURL || undefined} alt={currentUser.displayName || currentUser.email || "User"} data-ai-hint="profile avatar" />
-        <AvatarFallback>
-          {currentUser.displayName ? currentUser.displayName.substring(0, 2).toUpperCase() : (currentUser.email ? currentUser.email.substring(0,2).toUpperCase() : <UserCircle className="h-6 w-6" />)}
-        </AvatarFallback>
-      </Avatar>
+      <UserAvatar avatar={currentUser.photoURL} name={currentUser.displayName || currentUser.email} />
       <span className="text-lg">
         {currentUser.displayName || currentUser.email}
       </span>

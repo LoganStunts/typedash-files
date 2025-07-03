@@ -52,16 +52,25 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
     }
   };
 
+  const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
+  const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-10 w-10" />;
+
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <Avatar className="h-14 w-14 hidden sm:flex">
-              <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
-              <AvatarFallback>
-                {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-10 w-10" />}
-              </AvatarFallback>
+            <Avatar className="h-16 w-16 hidden sm:flex">
+               {isUrl ? (
+                <>
+                  <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
+                  <AvatarFallback>{fallback}</AvatarFallback>
+                </>
+              ) : (
+                <AvatarFallback className="bg-transparent text-4xl">
+                  {score.userPhotoUrl || fallback}
+                </AvatarFallback>
+              )}
             </Avatar>
             <div className="flex-grow">
               <DialogTitle className="text-2xl">Score Details</DialogTitle>

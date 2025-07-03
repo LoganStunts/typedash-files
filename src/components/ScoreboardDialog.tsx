@@ -136,41 +136,52 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
         </TableRow>
       </TableHeader>
       <TableBody>
-        {scores.map((score, index) => (
-          <TableRow key={score.id}>
-            <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
-            <TableCell className="font-medium text-xs sm:text-sm">
-              <div className="flex items-center gap-2">
-                <Avatar className="h-7 w-7 sm:h-9 sm:w-9">
-                  <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} data-ai-hint="leaderboard avatar" />
-                  <AvatarFallback>
-                    {score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
-                  {score.userEmail || 'Anonymous'}
-                </span>
-              </div>
-            </TableCell>
-            <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
-            <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
-            <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
-            <TableCell className="text-right text-xs">
-              {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
-            </TableCell>
-            <TableCell className="text-center">
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                onClick={() => handleOpenDetails(score)}
-                className="p-1 h-auto"
-                title="View Score Details"
-              >
-                <Info className="h-4 w-4 text-primary" />
-              </Button>
-            </TableCell>
-          </TableRow>
-        ))}
+        {scores.map((score, index) => {
+          const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
+          const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
+          
+          return (
+            <TableRow key={score.id}>
+              <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
+              <TableCell className="font-medium text-xs sm:text-sm">
+                <div className="flex items-center gap-2">
+                  <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
+                    {isUrl ? (
+                      <>
+                        <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
+                        <AvatarFallback>{fallback}</AvatarFallback>
+                      </>
+                    ) : (
+                      <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
+                        {score.userPhotoUrl || fallback}
+                      </AvatarFallback>
+                    )}
+                  </Avatar>
+                  <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
+                    {score.userEmail || 'Anonymous'}
+                  </span>
+                </div>
+              </TableCell>
+              <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
+              <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
+              <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
+              <TableCell className="text-right text-xs">
+                {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
+              </TableCell>
+              <TableCell className="text-center">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => handleOpenDetails(score)}
+                  className="p-1 h-auto"
+                  title="View Score Details"
+                >
+                  <Info className="h-4 w-4 text-primary" />
+                </Button>
+              </TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   );
