@@ -4,10 +4,10 @@
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserCircle } from "lucide-react";
-import { useAuth } from "@/context/AuthContext"; // Import useAuth
+import { useAuth } from "@/context/AuthContext";
 
-export default function UserProfileAvatar() { // Removed props, will get from context
-  const { currentUser, isGuest, guestName, guestAvatarUrl } = useAuth(); // Use context
+export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDialog: () => void; }) {
+  const { currentUser, isGuest, guestName, guestAvatarUrl } = useAuth();
 
   if (isGuest) {
     const displayGuestName = guestName || "Guest";
@@ -28,14 +28,14 @@ export default function UserProfileAvatar() { // Removed props, will get from co
   
   if (!currentUser) {
     return (
-      <Link href="/login" className="flex items-center gap-2 text-muted-foreground hover:text-primary" title="Login / Sign Up">
+      <button onClick={onOpenLoginDialog} className="flex items-center gap-2 text-muted-foreground hover:text-primary text-left" title="Login / Sign Up">
         <Avatar className="h-8 w-8">
           <AvatarFallback>
             <UserCircle className="h-6 w-6" />
           </AvatarFallback>
         </Avatar>
         <span className="text-sm">Login</span>
-      </Link>
+      </button>
     );
   }
 

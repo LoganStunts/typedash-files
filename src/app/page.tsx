@@ -83,20 +83,7 @@ export default function Home() {
       setIsLoginDialogOpen(true);
     }
   };
-
-  const handleWelcomeDialogClose = () => {
-    if (dontShowWelcomeAgain) {
-      sessionStorage.setItem(HIDE_WELCOME_KEY, 'true');
-    }
-    setShowWelcomeDialog(false);
-  };
   
-  const handleWelcomeDialogKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape') {
-      handleWelcomeDialogClose();
-    }
-  };
-
   const handleGuestNameInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
@@ -119,8 +106,13 @@ export default function Home() {
 
   return (
     <>
-    <Dialog open={showWelcomeDialog} onOpenChange={(open) => { if (!open) handleWelcomeDialogClose(); }}>
-      <DialogContent showCloseButton={false} onKeyDown={handleWelcomeDialogKeyDown} className="max-w-md">
+    <Dialog open={showWelcomeDialog}>
+      <DialogContent 
+        showCloseButton={false} 
+        onEscapeKeyDown={(e) => e.preventDefault()} 
+        onPointerDownOutside={(e) => e.preventDefault()}
+        className="max-w-md"
+      >
           <DialogHeader>
               <DialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</DialogTitle>
               <DialogDescription className="text-center text-sm">
@@ -255,7 +247,7 @@ service cloud.firestore {
   match /databases/[database]/documents {
 
     // Leaderboard rules
-    match /leaderboard/[scoreDocument] {
+    match /leaderboard/{scoreDocument} {
       // Anyone can read the leaderboard.
       allow read;
 
@@ -320,7 +312,7 @@ service cloud.firestore {
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
         <div className="flex items-center gap-1 sm:gap-2">
-          <UserProfileAvatar />
+          <UserProfileAvatar onOpenLoginDialog={() => setIsLoginDialogOpen(true)} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary px-2">
@@ -449,5 +441,3 @@ service cloud.firestore {
     </>
   );
 }
-
-    
