@@ -212,21 +212,52 @@ export default function Home() {
           <div className="space-y-4 py-4">
             <Card>
               <CardHeader className="p-4">
-                <CardTitle className="text-lg">1. Production Deployment</CardTitle>
+                <CardTitle className="text-lg">1. Domain &amp; Deployment</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
                 <p><strong>Environment Variables:</strong> Ensure all `NEXT_PUBLIC_` variables from your `.env.local` file are configured in your hosting provider's settings (e.g., Vercel, Firebase Hosting).</p>
                 <div>
                   <p className="font-semibold">Custom Domain &amp; OAuth Configuration:</p>
-                  <p className="mt-1">When deploying to your custom domain (<code>waffleskindaguy.com</code>), social logins will fail until you update your configuration in two places. This is a critical security step.</p>
+                  <p className="mt-1">When deploying to your custom domain (<code>waffleskindaguy.com</code>), social logins (like Google and Facebook) will fail until you update your configuration in two critical places. This is a security measure required by all social login providers.</p>
                   <ul className="list-disc pl-5 mt-2 space-y-1">
                     <li>
-                      <strong>Firebase Console:</strong> Add your custom domain to the list of "Authorized domains" under <strong>Authentication &rarr; Settings</strong>.
+                      <strong>Firebase Console:</strong> Go to your Firebase project, then to <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong>. Click "Add domain" and enter <code>waffleskindaguy.com</code>.
                     </li>
                     <li>
-                      <strong>OAuth Provider Dashboards (Google/Facebook):</strong> You must add your domain's specific OAuth callback URL to the "Authorized redirect URIs" list in both your Google Cloud Console and Facebook for Developers dashboard. Failure to do so will result in redirect errors.
+                      <strong>OAuth Provider Dashboards (Google/Facebook):</strong> You must add your domain's specific OAuth callback URL to the list of "Authorized redirect URIs" in both your Google Cloud Console and your Facebook for Developers dashboard. This URL is provided by Firebase and typically looks like <code>https://your-project-id.firebaseapp.com/__/auth/handler</code>. You need to add a similar one for your custom domain.
                     </li>
                   </ul>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader className="p-4">
+                <CardTitle className="text-lg">2. Monetization with Ads</CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
+                <p><strong>Ad Script Included:</strong> The Google AdSense script is already included in your app's layout. You're ready to place ad units.</p>
+                <div>
+                  <p className="font-semibold">Placing Ad Units:</p>
+                  <p className="mt-1">To display ads, you need to add an ad unit block (an <code>&lt;ins&gt;</code> tag) into your components. You can get the specific code for your ad units from your AdSense account.</p>
+                  <p className="mt-2"><strong>Example Placement:</strong> A good place might be below the main typing test card on the home page. You could also consider a banner in the footer or header.</p>
+                  <pre className="mt-2 p-2 bg-muted rounded-md text-xs overflow-x-auto">
+                    <code>
+                      {`
+<div className="my-4">
+  <ins className="adsbygoogle"
+       style={{ display: 'block' }}
+       data-ad-client="ca-pub-9258873814142104"
+       data-ad-slot="YOUR_AD_SLOT_ID"
+       data-ad-format="auto"
+       data-full-width-responsive="true"></ins>
+  <script>
+       (adsbygoogle = window.adsbygoogle || []).push({});
+  </script>
+</div>
+                      `}
+                    </code>
+                  </pre>
+                  <p className="mt-2 text-xs"><strong>Important:</strong> Replace <code>YOUR_AD_SLOT_ID</code> with the actual ID from your AdSense account. Ensure any ad implementation complies with Google's AdSense Program policies to avoid account issues.</p>
                 </div>
               </CardContent>
             </Card>
@@ -374,3 +405,5 @@ export default function Home() {
     </>
   );
 }
+
+    
