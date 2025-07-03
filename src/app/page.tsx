@@ -214,9 +214,20 @@ export default function Home() {
               <CardHeader className="p-4">
                 <CardTitle className="text-lg">1. Production Deployment</CardTitle>
               </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
+              <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
                 <p><strong>Environment Variables:</strong> Ensure all `NEXT_PUBLIC_` variables from your `.env.local` file are configured in your hosting provider's settings (e.g., Vercel, Firebase Hosting).</p>
-                 <p><strong>Custom Domain:</strong> For social logins (Google, Facebook) to work reliably in production, you must configure your custom domain in the Firebase Console's authorized domains list and within each OAuth provider's settings.</p>
+                <div>
+                  <p className="font-semibold">Custom Domain &amp; OAuth Configuration:</p>
+                  <p className="mt-1">When deploying to a custom domain (e.g., <code>www.your-app.com</code>), social logins will fail until you update your configuration in two places. This is a critical security step.</p>
+                  <ul className="list-disc pl-5 mt-2 space-y-1">
+                    <li>
+                      <strong>Firebase Console:</strong> Add your custom domain to the list of "Authorized domains" under <strong>Authentication &rarr; Settings</strong>.
+                    </li>
+                    <li>
+                      <strong>OAuth Provider Dashboards (Google/Facebook):</strong> You must add your domain's specific OAuth callback URL to the "Authorized redirect URIs" list in both your Google Cloud Console and Facebook for Developers dashboard. Failure to do so will result in redirect errors.
+                    </li>
+                  </ul>
+                </div>
               </CardContent>
             </Card>
           </div>
@@ -235,7 +246,7 @@ export default function Home() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary px-2">
-                <Settings className="h-6 w-6" />
+                <Settings className="h-7 w-7" />
                 <span className="sr-only">Open Settings</span>
               </Button>
             </DropdownMenuTrigger>
@@ -264,7 +275,7 @@ export default function Home() {
             onClick={() => setIsScoreboardOpen(true)}
             title="View Leaderboards"
           >
-            <Trophy className="h-6 w-6" />
+            <Trophy className="h-7 w-7" />
             <span className="sr-only">View Leaderboards</span>
           </Button>
         </div>
