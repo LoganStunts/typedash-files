@@ -36,6 +36,7 @@ const emojiAvatars = [
   { id: 'emoji_28', emoji: '😈', name: 'Smiling Face with Horns' },
   { id: 'emoji_42', emoji: '🤡', name: 'Clown Face' },
   { id: 'emoji_43', emoji: '🤠', name: 'Cowboy Hat Face' },
+  { id: 'emoji_40', emoji: '🤑', name: 'Money-Mouth Face' }, // Replaced Skull
 
   // Animals
   { id: 'emoji_6', emoji: '🦊', name: 'Fox' },
@@ -50,6 +51,8 @@ const emojiAvatars = [
   { id: 'emoji_44', emoji: '🦁', name: 'Lion' },
   { id: 'emoji_45', emoji: '🐔', name: 'Chicken' },
   { id: 'emoji_46', emoji: '🐸', name: 'Frog' },
+  { id: 'emoji_32', emoji: '🐶', name: 'Dog Face' },       // Replaced Top Hat
+  { id: 'emoji_36', emoji: '🐱', name: 'Cat Face' },       // Replaced Globe
 
   // Objects & Symbols
   { id: 'emoji_11', emoji: '🚀', name: 'Rocket' },
@@ -57,7 +60,7 @@ const emojiAvatars = [
   { id: 'emoji_13', emoji: '💡', name: 'Light Bulb' },
   { id: 'emoji_14', emoji: '🤖', name: 'Robot' },
   { id: 'emoji_15', emoji: '🧠', name: 'Brain' },
-  { id: 'emoji_16', 'emoji': '⚡️', name: 'High Voltage' },
+  { id: 'emoji_16', emoji: '⚡️', name: 'High Voltage' },
   { id: 'emoji_17', emoji: '🎯', name: 'Target' },
   { id: 'emoji_18', emoji: '🎹', name: 'Musical Keyboard' },
   { id: 'emoji_19', emoji: '🎉', name: 'Party Popper' },
@@ -65,23 +68,20 @@ const emojiAvatars = [
   { id: 'emoji_22', emoji: '🏆', name: 'Trophy' },
   { id: 'emoji_23', emoji: '💎', name: 'Gem Stone' },
   { id: 'emoji_24', emoji: '🔑', name: 'Key' },
-  { id: 'emoji_32', emoji: '🎩', name: 'Top Hat' },
   { id: 'emoji_33', emoji: '🎨', name: 'Artist Palette' },
   { id: 'emoji_34', emoji: '🔥', name: 'Fire' },
   { id: 'emoji_35', emoji: '💧', name: 'Droplet' },
-  { id: 'emoji_36', emoji: '🌍', name: 'Globe' },
   { id: 'emoji_37', emoji: '👻', name: 'Ghost' },
   { id: 'emoji_38', emoji: '👽', name: 'Alien' },
-  { id: 'emoji_40', emoji: '💀', name: 'Skull' },
   { id: 'emoji_41', emoji: '💩', name: 'Pile of Poo' },
   { id: 'emoji_49', emoji: '👑', name: 'Crown' },
-  { id: 'emoji_50', emoji: '💔', name: 'Broken Heart' },
+  { id: 'emoji_50', emoji: '🔮', name: 'Crystal Ball' }, // Replaced Broken Heart
 
   // Food
   { id: 'emoji_20', emoji: '🍕', name: 'Pizza' },
   { id: 'emoji_25', emoji: '🥑', name: 'Avocado' },
   { id: 'emoji_47', emoji: '🍔', name: 'Hamburger' },
-  { id: 'emoji_48', emoji: '🍟', name: 'French Fries' },
+  { id: 'emoji_48', emoji: '🍒', name: 'Cherries' }, // Replaced Fries
 ];
 
 
@@ -410,5 +410,7 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
 
     
