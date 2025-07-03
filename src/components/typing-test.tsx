@@ -58,6 +58,17 @@ const typingTips = [
   "Practice typing words or phrases that you frequently misspell or find difficult."
 ];
 
+const encouragingPhrases = [
+  "Practice makes progress.",
+  "Consistency is key.",
+  "Every keystroke counts.",
+  "Focus on accuracy, speed will follow.",
+  "You've got this!",
+  "Keep up the great work!",
+  "One test at a time.",
+  "Don't forget to breathe!",
+];
+
 // Memoized character component to prevent unnecessary re-renders of the entire text.
 const Character = React.memo(function Character({ char, status }: { char: string; status: CharStatus['status'] }) {
   return (
@@ -100,6 +111,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
   const [currentTip, setCurrentTip] = useState<string>("");
+  const [encouragingPhrase, setEncouragingPhrase] = useState<string>("");
   
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollableTextContainerRef = useRef<HTMLDivElement>(null); 
@@ -152,6 +164,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   const resetCurrentAttempt = useCallback(() => {
     resetCommonStates();
+    setEncouragingPhrase(""); // Don't show a stale phrase
     setRenderedChars(prepareRenderedChars(currentTextToType, ""));
     if (inputRef.current) {
       inputRef.current.disabled = false;
@@ -170,6 +183,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const diff = difficultyToLoad || selectedDifficulty;
     setIsLoadingText(true);
     resetCommonStates();
+    const randomPhrase = encouragingPhrases[Math.floor(Math.random() * encouragingPhrases.length)];
+    setEncouragingPhrase(randomPhrase);
     setRenderedChars(LOADING_TEXT_PLACEHOLDER.split("").map(char => ({ char, status: 'upcoming' })));
     setCurrentTextToType(LOADING_TEXT_PLACEHOLDER); 
     setChallengeWordCount(0);
@@ -330,6 +345,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
     if (newValue.length === currentTextToType.length && !isErrorPlaceholder) {
       setTestFinished(true);
+      setEncouragingPhrase("");
       const finalTime = Date.now();
       let finalWpm = 0;
       let finalAccuracy = 100;
@@ -668,9 +684,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           )}
         </div>
         {!testFinished && (
-          <p className="text-center text-sm text-muted-foreground pt-2">
-            Tip: Press <kbd>Enter</kbd> after a test for the next challenge.
-          </p>
+            <div className="text-center text-sm text-muted-foreground pt-2 space-y-1">
+                {encouragingPhrase && <p className="italic">{encouragingPhrase}</p>}
+                <p>
+                    Tip: Press <kbd>Enter</kbd> after a test for the next challenge.
+                </p>
+            </div>
         )}
       </CardContent>
     </Card>
