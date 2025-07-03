@@ -212,29 +212,7 @@ export default function Home() {
           <div className="space-y-4 py-4">
             <Card>
               <CardHeader className="p-4">
-                <CardTitle className="text-lg">1. User Profile Pictures</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-0 text-sm text-muted-foreground">
-                <p>Profile pictures are automatically synced for users signing in with Google or Facebook. For users who sign up with an email and password, they can choose from a selection of preset avatars on their profile page. Guest users can also select a preset avatar for their session.</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="p-4">
-                <CardTitle className="text-lg">2. Launchable Offline Version (PWA)</CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
-                <p>To make the app installable on a phone and work offline, you need to turn it into a Progressive Web App (PWA). This involves:</p>
-                <ul className="list-disc pl-5 space-y-1">
-                  <li>Installing a PWA package: `npm install @ducanh2912/next-pwa`</li>
-                  <li>Wrapping your `next.config.ts` with the PWA configuration.</li>
-                  <li>Creating a `public/manifest.json` file and adding appropriate app icons.</li>
-                </ul>
-                <p><em>(Note: PWA functionality was previously disabled to fix a build error but can be re-enabled for production.)</em></p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="p-4">
-                <CardTitle className="text-lg">3. Production Deployment</CardTitle>
+                <CardTitle className="text-lg">1. Production Deployment</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-2 text-sm text-muted-foreground">
                 <p><strong>Environment Variables:</strong> Ensure all `NEXT_PUBLIC_` variables from your `.env.local` file are configured in your hosting provider's settings (e.g., Vercel, Firebase Hosting).</p>
@@ -274,9 +252,6 @@ export default function Home() {
                 <Laptop className="mr-2 h-4 w-4" /> System Theme
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setIsScoreboardOpen(true)}>
-                <Trophy className="mr-2 h-4 w-4" /> View Leaderboards
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setIsDevNotesOpen(true)}>
                 <FileText className="mr-2 h-4 w-4" /> Developer Notes
               </DropdownMenuItem>
