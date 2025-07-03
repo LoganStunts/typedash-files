@@ -356,7 +356,15 @@ NEXT_PUBLIC_FIREBASE_APP_ID="YOUR_APP_ID"`}
                 <CardTitle className="text-lg">2. Firestore Security Rules</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0 space-y-4 text-sm text-muted-foreground">
-                  <p>For optimal security, you must apply rules to your `leaderboard` collection. Go to the **Firestore Database** section in Firebase, click the **Rules** tab, and **replace the entire contents** of the rules editor with the following code. This is critical to prevent cheating and to allow the test buttons to work.</p>
+                  <p>For security, you must apply rules to your database. This is critical to prevent cheating and to allow the test buttons to work.</p>
+                  
+                  <div className="mt-4 p-3 bg-yellow-50 border border-yellow-300 dark:bg-yellow-900/30 dark:border-yellow-700 rounded-md text-yellow-800 dark:text-yellow-300">
+                    <p className="font-bold flex items-center"><AlertTriangle className="h-4 w-4 mr-2" />Important</p>
+                    <p className="text-xs mt-1">Make sure you are in the **Cloud Firestore** section of the Firebase Console, NOT the Realtime Database section. The rules formats are different and will cause an error.</p>
+                  </div>
+              
+                  <p className="mt-4">In your Firebase project, navigate to **Build &gt; Cloud Firestore**, then click the **Rules** tab. Replace the entire contents of the editor with the following code and click **Publish**.</p>
+                  
                   <div className="mt-2 p-3 bg-muted rounded-md font-mono text-xs text-muted-foreground/90 overflow-x-auto">
                     <pre className="whitespace-pre-wrap">
 {`rules_version = '2';
