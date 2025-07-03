@@ -66,6 +66,10 @@ const emojiAvatars = [
   { id: 'emoji_34', emoji: '🔥', name: 'Fire' },
   { id: 'emoji_35', emoji: '💧', name: 'Droplet' },
   { id: 'emoji_36', emoji: '🌍', name: 'Globe' },
+  { id: 'emoji_37', emoji: '👻', name: 'Ghost' },
+  { id: 'emoji_38', emoji: '👽', name: 'Alien' },
+  { id: 'emoji_39', emoji: '🐧', name: 'Penguin' },
+  { id: 'emoji_40', emoji: '💀', name: 'Skull' },
 ];
 
 const DEFAULT_AVATAR = emojiAvatars[0].emoji;
