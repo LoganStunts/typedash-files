@@ -25,7 +25,7 @@ import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 
 const emojiAvatars = [
-  // Faces & Expressions (12)
+  // Faces & Expressions (15)
   { id: 'emoji_1', emoji: '😀', name: 'Grinning Face' },
   { id: 'emoji_2', emoji: '😎', name: 'Smiling Face with Sunglasses' },
   { id: 'emoji_3', emoji: '🤔', name: 'Thinking Face' },
@@ -38,8 +38,11 @@ const emojiAvatars = [
   { id: 'emoji_43', emoji: '🤠', name: 'Cowboy Hat Face' },
   { id: 'emoji_40', emoji: '🤑', name: 'Money-Mouth Face' },
   { id: 'emoji_14', emoji: '🤖', name: 'Robot' },
+  { id: 'emoji_51', emoji: '😂', name: 'Face with Tears of Joy' },
+  { id: 'emoji_52', emoji: '😭', name: 'Loudly Crying Face' },
+  { id: 'emoji_53', emoji: '😡', name: 'Enraged Face' },
 
-  // Animals (12)
+  // Animals (15)
   { id: 'emoji_6', emoji: '🦊', name: 'Fox' },
   { id: 'emoji_7', emoji: '🦄', name: 'Unicorn' },
   { id: 'emoji_8', emoji: '🐙', name: 'Octopus' },
@@ -52,14 +55,15 @@ const emojiAvatars = [
   { id: 'emoji_44', emoji: '🦁', name: 'Lion' },
   { id: 'emoji_45', emoji: '🐔', name: 'Chicken' },
   { id: 'emoji_46', emoji: '🐸', name: 'Frog' },
+  { id: 'emoji_32', emoji: '🐶', name: 'Dog Face' },
+  { id: 'emoji_36', emoji: '🐱', name: 'Cat Face' },
+  { id: 'emoji_54', emoji: '🐻', name: 'Bear' },
 
-  // Food & Fun (13)
+  // Food & Fun (15)
   { id: 'emoji_20', emoji: '🍕', name: 'Pizza' },
   { id: 'emoji_25', emoji: '🥑', name: 'Avocado' },
   { id: 'emoji_47', emoji: '🍔', name: 'Hamburger' },
   { id: 'emoji_48', emoji: '🍒', name: 'Cherries' },
-  { id: 'emoji_32', emoji: '🐶', name: 'Dog Face' },
-  { id: 'emoji_36', emoji: '🐱', name: 'Cat Face' },
   { id: 'emoji_19', emoji: '🎉', name: 'Party Popper' },
   { id: 'emoji_21', emoji: '🎮', name: 'Video Game' },
   { id: 'emoji_37', emoji: '👻', name: 'Ghost' },
@@ -67,8 +71,12 @@ const emojiAvatars = [
   { id: 'emoji_18', emoji: '🎹', name: 'Musical Keyboard' },
   { id: 'emoji_33', emoji: '🎨', name: 'Artist Palette' },
   { id: 'emoji_17', emoji: '🎯', name: 'Target' },
+  { id: 'emoji_55', emoji: '🍦', name: 'Soft Ice Cream' },
+  { id: 'emoji_56', emoji: '🎂', name: 'Birthday Cake' },
+  { id: 'emoji_57', emoji: '🎲', name: 'Game Die' },
+  { id: 'emoji_58', emoji: '🎸', name: 'Guitar' },
 
-  // Objects & Symbols (13)
+  // Objects & Symbols (15)
   { id: 'emoji_11', emoji: '🚀', name: 'Rocket' },
   { id: 'emoji_12', emoji: '💻', name: 'Laptop' },
   { id: 'emoji_13', emoji: '💡', name: 'Light Bulb' },
@@ -82,6 +90,8 @@ const emojiAvatars = [
   { id: 'emoji_38', emoji: '👽', name: 'Alien' },
   { id: 'emoji_49', emoji: '👑', name: 'Crown' },
   { id: 'emoji_50', emoji: '🔮', name: 'Crystal Ball' },
+  { id: 'emoji_59', emoji: '⭐', name: 'Star' },
+  { id: 'emoji_60', emoji: '🌙', name: 'Crescent Moon' },
 ];
 
 
@@ -410,3 +420,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
