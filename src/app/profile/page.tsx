@@ -77,7 +77,7 @@ const emojiAvatars = [
   { id: 'emoji_22', emoji: '🏆', name: 'Trophy' },
   { id: 'emoji_23', emoji: '💎', name: 'Gem Stone' },
   { id: 'emoji_24', emoji: '🔑', name: 'Key' },
-  { id: 'emoji_34', emoji: '🔥', name: 'Fire' },
+  { id: 'emoji_34', emoji: '🌹', name: 'Rose' },
   { id: 'emoji_35', emoji: '🌸', name: 'Cherry Blossom' },
   { id: 'emoji_38', emoji: '👽', name: 'Alien' },
   { id: 'emoji_49', emoji: '👑', name: 'Crown' },
@@ -409,4 +409,5 @@ export default function ProfilePage() {
       )}
     </>
   );
-}
+
+    
