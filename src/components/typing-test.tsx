@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, Repeat } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -134,6 +134,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [timeRemaining, setTimeRemaining] = useState(TEST_DURATION_SECONDS);
   const [testStarted, setTestStarted] = useState<boolean>(false);
   const [testFinished, setTestFinished] = useState<boolean>(false);
+  const [testStartTime, setTestStartTime] = useState<number | null>(null);
 
   const [wpm, setWpm] = useState<number>(0);
   const [accuracy, setAccuracy] = useState<number>(100);
@@ -161,6 +162,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setScore(0);
     setFinalStats(null);
     setTimeRemaining(TEST_DURATION_SECONDS);
+    setTestStartTime(null);
     setCurrentTip("");
     
     if (isNewTest && practiceChallenge) {
@@ -223,68 +225,83 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [practiceChallenge, loadNewTest, selectedLanguage]);
 
 
-  // Timer countdown and test completion logic
+  // Accurate timer logic using system clock
   useEffect(() => {
     let timerId: NodeJS.Timeout | undefined;
-    if (testStarted && timeRemaining > 0) {
+    if (testStarted && testStartTime) {
       timerId = setInterval(() => {
-        setTimeRemaining(t => t - 1);
-      }, 1000);
-    } else if (timeRemaining === 0 && testStarted && !testFinished) {
-      setTestFinished(true);
-      setTestStarted(false);
-      
-      let correctChars = 0;
-      let incorrectChars = 0;
-      let correctWords = 0;
-      let incorrectWords = 0;
-
-      wordStatus.forEach((status, index) => {
-        if (index < currentWordIndex) { // Only count completed words
-            if(status === 'correct') {
-                correctWords++;
-                correctChars += words[index].length + 1; // +1 for space
-            } else {
-                incorrectWords++;
-                incorrectChars += words[index].length + 1;
-            }
+        const elapsedTimeSeconds = (Date.now() - testStartTime) / 1000;
+        if (elapsedTimeSeconds >= TEST_DURATION_SECONDS) {
+          setTimeRemaining(0);
+          setTestFinished(true);
+          setTestStarted(false);
+          clearInterval(timerId);
+        } else {
+          setTimeRemaining(TEST_DURATION_SECONDS - Math.floor(elapsedTimeSeconds));
         }
-      });
-      
-      // Standard WPM is (correct characters / 5) / minutes. It doesn't include incorrect characters.
-      const finalWpm = Math.floor((correctChars / 5) / (TEST_DURATION_SECONDS / 60));
-
-      const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.round((correctWords / (correctWords + incorrectWords)) * 100) : 100;
-      const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
-
-      setWpm(Math.max(0, finalWpm));
-      setAccuracy(finalAccuracy);
-      setScore(finalScore);
-      setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars, incorrectChars });
-      
-      const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
-      const scoreData: NewScoreData = {
-        wpm: Math.max(0, finalWpm),
-        accuracy: finalAccuracy,
-        score: finalScore,
-        uncorrectedErrors: incorrectWords, 
-        correctedErrors: 0,
-        timeTaken: `${TEST_DURATION_SECONDS}s`,
-        challengeWordCount: correctWords + incorrectWords,
-        challengeText: words.slice(0, currentWordIndex).join(' '),
-        difficulty: selectedDifficulty,
-        userPhotoUrl: currentUserPhotoUrl,
-      };
-
-      addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
-      if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert' && !practiceChallenge) {
-          addOnlineScore(scoreData, currentUser);
-      }
-      setCurrentTip(typingTips[Math.floor(Math.random() * typingTips.length)]);
+      }, 500); // Check twice per second
     }
-
     return () => clearInterval(timerId);
-  }, [testStarted, timeRemaining, testFinished, currentWordIndex, wordStatus, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, practiceChallenge]);
+  }, [testStarted, testStartTime]);
+
+  // Test completion and score calculation logic
+  useEffect(() => {
+    if (!testFinished) return;
+
+    // Use a fallback for elapsed time in case the start time wasn't set perfectly
+    const elapsedTimeMs = testStartTime ? (Date.now() - testStartTime) : (TEST_DURATION_SECONDS * 1000);
+    const elapsedTimeMinutes = Math.max(elapsedTimeMs / 1000 / 60, 1 / 60); // Ensure no division by zero
+
+    let correctChars = 0;
+    let incorrectChars = 0;
+    let correctWords = 0;
+    let incorrectWords = 0;
+
+    wordStatus.forEach((status, index) => {
+      if (index < currentWordIndex) { // Only count completed words
+          if(status === 'correct') {
+              correctWords++;
+              correctChars += words[index].length + 1; // +1 for space
+          } else {
+              incorrectWords++;
+              incorrectChars += words[index].length + 1;
+          }
+      }
+    });
+    
+    // Standard WPM is (all typed characters / 5) / minutes. Use only correct chars for a stricter score.
+    const finalWpm = Math.floor((correctChars / 5) / elapsedTimeMinutes);
+
+    const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.round((correctWords / (correctWords + incorrectWords)) * 100) : 100;
+    const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
+
+    setWpm(Math.max(0, finalWpm));
+    setAccuracy(finalAccuracy);
+    setScore(finalScore);
+    setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars, incorrectChars });
+    
+    const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
+    const scoreData: NewScoreData = {
+      wpm: Math.max(0, finalWpm),
+      accuracy: finalAccuracy,
+      score: finalScore,
+      uncorrectedErrors: incorrectWords, 
+      correctedErrors: 0,
+      timeTaken: `${TEST_DURATION_SECONDS}s`,
+      challengeWordCount: correctWords + incorrectWords,
+      challengeText: words.slice(0, currentWordIndex).join(' '),
+      difficulty: selectedDifficulty,
+      userPhotoUrl: currentUserPhotoUrl,
+    };
+
+    addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
+    if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert' && !practiceChallenge) {
+        addOnlineScore(scoreData, currentUser);
+    }
+    setCurrentTip(typingTips[Math.floor(Math.random() * typingTips.length)]);
+
+  }, [testFinished, testStartTime, currentWordIndex, wordStatus, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, practiceChallenge]);
+
 
   // Auto-scroll the current word into view
   useEffect(() => {
@@ -301,6 +318,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
     if (!testStarted && timeRemaining > 0) {
       setTestStarted(true);
+      setTestStartTime(Date.now());
     }
     
     if (event.key === ' ') {
@@ -410,9 +428,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {!testFinished ? (
             <>
               {selectedDifficulty === 'practice' && !practiceChallenge && (
-                <div className="text-center -mt-1 mb-1 md:mb-2 md:text-sm text-xs text-green-600 dark:text-green-400 p-2 bg-green-50 dark:bg-green-900/40 rounded-md">
-                  <p className='flex items-center justify-center'>
-                      <Repeat className="h-4 w-4 mr-2"/>
+                <div className="text-center text-sm text-muted-foreground mb-2">
+                  <p>
                       <strong>Practice Mode:</strong> Type the most common words for 60 seconds.
                   </p>
                 </div>
@@ -495,11 +512,27 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           )}
 
           {testFinished && (
-            <div className="flex justify-center">
-              <Button onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} variant="default" size="lg" className="bg-primary hover:bg-primary/90 mt-2">
-                {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
-                New Test
-              </Button>
+            <div className="flex flex-col items-center gap-4 mt-2">
+                <Button 
+                    onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} 
+                    variant="default" 
+                    size="lg" 
+                    className="bg-primary hover:bg-primary/90"
+                >
+                    {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
+                    {selectedDifficulty === 'practice' ? 'New Practice Test' : 'New Test'}
+                </Button>
+                
+                {selectedDifficulty === 'practice' && (
+                    <div className="flex flex-col sm:flex-row items-center gap-2">
+                        <p className="text-sm text-muted-foreground">Or try a challenge:</p>
+                        <div className="flex items-center gap-2">
+                            <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
+                            <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
+                            <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
+                        </div>
+                    </div>
+                )}
             </div>
           )}
         </CardContent>
