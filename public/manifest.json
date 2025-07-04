@@ -4,49 +4,56 @@
   "description": "Test your typing speed and accuracy.",
   "start_url": "/",
   "display": "standalone",
-  "display_override": [
-    "window-controls-overlay"
-  ],
   "background_color": "#F0F4F8",
   "theme_color": "#64B5F6",
-  "orientation": "portrait",
-  "id": "/",
-  "scope": "/",
-  "launch_handler": {
-    "client_mode": "navigate-existing"
-  },
-  "dir": "ltr",
-  "lang": "en-US",
-  "categories": [
-    "utilities",
-    "education",
-    "games"
-  ],
-  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "maskable-icon-192x192.png",
+      "src": "https://placehold.co/192x192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "maskable-icon-512x512.png",
+      "src": "https://placehold.co/512x512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "https://placehold.co/192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://placehold.co/512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "/?source=pwa",
+  "orientation": "portrait-primary",
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "shortcuts": [
+    {
+      "name": "New Test",
+      "url": "/",
+      "description": "Start a new typing test."
+    },
+    {
+      "name": "My Profile",
+      "url": "/profile",
+      "description": "View your profile and settings."
     }
   ],
   "share_target": {
@@ -58,30 +65,12 @@
       "url": "url"
     }
   },
-  "shortcuts": [
-    {
-      "name": "New Typing Test",
-      "short_name": "New Test",
-      "description": "Start a new typing challenge.",
-      "url": "/",
-      "icons": [
-        {
-          "src": "/icon-192x192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
-      "name": "View Profile",
-      "short_name": "Profile",
-      "description": "View your user profile and settings.",
-      "url": "/profile",
-      "icons": [
-        {
-          "src": "/icon-192x192.png",
-          "sizes": "192x192"
-        }
-      ]
-    }
-  ]
+  "categories": [
+    "utilities",
+    "education",
+    "games"
+  ],
+  "dir": "ltr",
+  "lang": "en-US",
+  "prefer_related_applications": false
 }
