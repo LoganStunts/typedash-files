@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -91,34 +92,24 @@
   }
 }
 
-/* Custom styles for character states in TypingTest */
-.char-current {
-  @apply border-b-2 border-primary;
-  animation: blink-caret 1s step-end infinite;
+/* Custom styles for word states in the new TypingTest */
+.word-current {
+  @apply text-primary underline underline-offset-4 decoration-2 rounded;
 }
 
-@keyframes blink-caret {
-  from, to { border-color: transparent }
-  50% { @apply border-primary; }
+.word-correct {
+  @apply text-green-600;
 }
-
-.char-correct {
-  @apply text-green-600; /* Using a specific green for correct, as foreground is general text */
-}
-.dark .char-correct {
+.dark .word-correct {
   @apply text-green-400;
 }
 
-.char-incorrect {
-  @apply bg-destructive text-destructive-foreground rounded;
+.word-incorrect {
+  @apply text-destructive line-through decoration-destructive/70 decoration-2;
 }
 
-.char-upcoming {
+.word-upcoming {
   @apply text-muted-foreground;
 }
 
-.char-space-incorrect {
-  @apply bg-destructive rounded px-1 text-transparent; /* Make incorrect space visible */
-  min-width: 0.25em; /* Ensure it has some width */
-  display: inline-block; /* Needed for min-width */
-}
+    
