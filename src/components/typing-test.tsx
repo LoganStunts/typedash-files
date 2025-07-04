@@ -223,7 +223,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     
     setSelectedDifficulty(initialDifficulty);
     loadNewTest(selectedLanguage, initialDifficulty);
-  }, [practiceChallenge]);
+  }, [practiceChallenge, loadNewTest, selectedLanguage]);
 
 
   // Timer countdown and test completion logic
@@ -255,10 +255,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       });
       
       // Standard WPM is (correct characters / 5) / minutes. It doesn't include incorrect characters.
-      const finalWpm = Math.round((correctChars / 5) / (TEST_DURATION_SECONDS / 60));
+      const finalWpm = Math.floor((correctChars / 5) / (TEST_DURATION_SECONDS / 60));
 
       const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.round((correctWords / (correctWords + incorrectWords)) * 100) : 100;
-      const finalScore = Math.round(Math.max(0, finalWpm) * (finalAccuracy / 100));
+      const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
 
       setWpm(Math.max(0, finalWpm));
       setAccuracy(finalAccuracy);
@@ -523,3 +523,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
+
+    
