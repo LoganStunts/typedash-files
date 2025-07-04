@@ -42,36 +42,6 @@ const typingTips = [
   "The home row (ASDF JKL;) is your anchor. Always return your fingers there.",
 ];
 
-const PRACTICE_WORD_POOL = [
-  'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at',
-  'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she', 'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there',
-  'their', 'what', 'so', 'up', 'out', 'if', 'about', 'who', 'get', 'which', 'go', 'me', 'when', 'make', 'can', 'like', 'time',
-  'no', 'just', 'him', 'know', 'take', 'person', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than',
-  'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two', 'how', 'our', 'work',
-  'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give', 'day', 'most', 'us', 'people', 'may', 'water',
-  'long', 'little', 'very', 'after', 'words', 'called', 'just', 'where', 'most', 'know', 'get', 'through', 'much', 'before', 'go',
-  'good', 'man', 'right', 'old', 'mean', 'part', 'live', 'great', 'same', 'tell', 'boy', 'follow', 'came', 'want', 'show', 'around',
-  'form', 'three', 'small', 'set', 'put', 'end', 'does', 'another', 'well', 'large', 'must', 'big', 'even', 'such', 'because',
-  'turn', 'here', 'why', 'ask', 'went', 'men', 'read', 'need', 'land', 'different', 'home', 'us', 'move', 'try', 'kind', 'hand',
-  'picture', 'again', 'change', 'off', 'play', 'spell', 'air', 'away', 'animal', 'house', 'point', 'page', 'letter', 'mother',
-  'answer', 'found', 'study', 'still', 'learn', 'should', 'America', 'world', 'high', 'every', 'near', 'add', 'food', 'between',
-  'own', 'below', 'country', 'plant', 'last', 'school', 'father', 'keep', 'tree', 'never', 'start', 'city', 'earth', 'eye', 'light',
-  'thought', 'head', 'under', 'story', 'saw', 'left', 'don\'t', 'few', 'while', 'along', 'might', 'close', 'something', 'seem',
-  'next', 'hard', 'open', 'example', 'begin', 'life', 'always', 'those', 'both', 'paper', 'together', 'got', 'group', 'often',
-  'run', 'important', 'until', 'children', 'side', 'feet', 'car', 'mile', 'night', 'walk', 'white', 'sea', 'began', 'grow',
-  'took', 'river', 'four', 'carry', 'state', 'once', 'book', 'hear', 'stop', 'without', 'second', 'late', 'miss', 'idea',
-  'enough', 'eat', 'face', 'watch', 'far', 'Indian', 'real', 'almost', 'let', 'above', 'girl', 'sometimes', 'mountain',
-  'cut', 'young', 'talk', 'soon', 'list', 'song', 'being', 'leave', 'family', 'it\'s'
-];
-
-const generatePracticeWords = (count: number = 250): string[] => {
-  const words = [];
-  for (let i = 0; i < count; i++) {
-    words.push(PRACTICE_WORD_POOL[Math.floor(Math.random() * PRACTICE_WORD_POOL.length)]);
-  }
-  return words;
-};
-
 // Use a Map with the word's index as the key to handle duplicate words correctly.
 let wordStatusMap = new Map<number, 'correct' | 'incorrect'>();
 
@@ -151,6 +121,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
 
   const [timeRemaining, setTimeRemaining] = useState(TEST_DURATION_SECONDS);
+  const [elapsedTime, setElapsedTime] = useState(0);
+
   const [testStarted, setTestStarted] = useState<boolean>(false);
   const [testFinished, setTestFinished] = useState<boolean>(false);
   const [testStartTime, setTestStartTime] = useState<number | null>(null);
@@ -183,6 +155,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setScore(0);
     setFinalStats(null);
     setTimeRemaining(TEST_DURATION_SECONDS);
+    setElapsedTime(0);
     setTestStartTime(null);
     setCurrentTip("");
     wordStatusMap.clear();
@@ -208,20 +181,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
     let newWords: string[] = [];
     try {
-      if (diff === 'practice') {
-        newWords = generatePracticeWords();
-      } else {
-        const result = await generateTypingText({ language: lang, difficulty: diff });
+        const result = await generateTypingText({ language: lang, difficulty: diff === 'practice' ? 'intermediate' : diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         newWords = result.text.split(/\s+/).filter(Boolean);
-      }
       setWords(newWords);
     } catch (error) {
       console.error("Failed to load new text:", error);
-      setWords(["Error:", "Could", "not", "load", "text.", "Click", "Reset."]);
+      const errorMessage = "Error: Could not load text. Click Reset.";
+      setWords(errorMessage.split(' '));
     } finally {
       setIsLoadingText(false);
-      // Focus the correct input method after loading
        if (diff === 'practice') {
         mainContainerRef.current?.focus();
       } else {
@@ -254,34 +223,49 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   useEffect(() => {
     let timerId: NodeJS.Timeout | undefined;
-    if (testStarted && testStartTime) {
-      timerId = setInterval(() => {
-        const elapsedTimeSeconds = (Date.now() - testStartTime) / 1000;
-        if (elapsedTimeSeconds >= TEST_DURATION_SECONDS) {
-          setTimeRemaining(0);
-          setTestFinished(true);
-          setTestStarted(false);
-          clearInterval(timerId);
-        } else {
-          setTimeRemaining(TEST_DURATION_SECONDS - Math.floor(elapsedTimeSeconds));
-        }
-      }, 500);
+    if (testStarted && !testFinished && testStartTime) {
+      if (isPracticeMode) {
+        // Practice Mode: Countdown from 60 seconds
+        timerId = setInterval(() => {
+          const secondsPassed = (Date.now() - testStartTime) / 1000;
+          if (secondsPassed >= TEST_DURATION_SECONDS) {
+            setTimeRemaining(0);
+            setTestFinished(true); // End test
+          } else {
+            setTimeRemaining(TEST_DURATION_SECONDS - Math.floor(secondsPassed));
+          }
+        }, 500);
+      } else {
+        // Standard Mode: Count up
+        timerId = setInterval(() => {
+          setElapsedTime((Date.now() - testStartTime) / 1000);
+        }, 100);
+      }
     }
     return () => clearInterval(timerId);
-  }, [testStarted, testStartTime]);
+  }, [testStarted, testFinished, testStartTime, isPracticeMode]);
+
+  // Effect to end the standard test when all words are typed
+  useEffect(() => {
+    if (!isPracticeMode && testStarted && currentWordIndex === words.length && words.length > 0) {
+      setTestFinished(true);
+    }
+  }, [currentWordIndex, words, isPracticeMode, testStarted]);
 
   useEffect(() => {
-    if (!testFinished) return;
+    if (!testFinished || !testStartTime) return;
 
-    const elapsedTimeMs = testStartTime ? (Date.now() - testStartTime) : (TEST_DURATION_SECONDS * 1000);
-    const elapsedTimeMinutes = Math.max(elapsedTimeMs / 1000 / 60, 1 / 60);
+    const elapsedTimeSeconds = isPracticeMode ? TEST_DURATION_SECONDS : elapsedTime;
+    const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60);
 
     let correctChars = 0;
     let incorrectChars = 0;
     let correctWords = 0;
     let incorrectWords = 0;
 
-    for(let i = 0; i < currentWordIndex; i++) {
+    const wordCount = isPracticeMode ? currentWordIndex : words.length;
+
+    for(let i = 0; i < wordCount; i++) {
         const word = words[i];
         const status = wordStatusMap.get(i);
         if (status === 'correct') {
@@ -309,7 +293,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       score: finalScore,
       uncorrectedErrors: incorrectWords, 
       correctedErrors: 0,
-      timeTaken: `${TEST_DURATION_SECONDS}s`,
+      timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
       challengeWordCount: correctWords + incorrectWords,
       challengeText: words.slice(0, currentWordIndex).join(' '),
       difficulty: selectedDifficulty,
@@ -322,7 +306,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
     setCurrentTip(typingTips[Math.floor(Math.random() * typingTips.length)]);
 
-  }, [testFinished, testStartTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, practiceChallenge]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, practiceChallenge]);
 
 
   useEffect(() => {
@@ -353,7 +337,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
 
   const processWord = () => {
-    if (userInput.trim() === "" && isPracticeMode) return; // Prevent empty space submission in practice mode
+    if (userInput.trim() === "" && !isPracticeMode) return;
 
     const currentWord = words[currentWordIndex];
     const isCorrect = userInput.trim() === currentWord;
@@ -366,7 +350,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const handlePracticeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length) return;
 
-    if (!testStarted && timeRemaining > 0) {
+    if (!testStarted) {
       setTestStarted(true);
       setTestStartTime(Date.now());
     }
@@ -392,14 +376,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const handleStandardKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length) return;
 
-    if (!testStarted && timeRemaining > 0) {
+    if (!testStarted) {
       setTestStarted(true);
       setTestStartTime(Date.now());
     }
 
     if (event.key === ' ') {
         event.preventDefault();
-        processWord();
+        if (userInput.trim() !== '') {
+          processWord();
+        }
     }
   };
 
@@ -435,6 +421,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setWords([]); // Force re-render of words
     setTimeout(() => setWords(currentWords), 0);
   };
+
+  const timeDisplayValue = isPracticeMode ? timeRemaining : elapsedTime;
+  const minutes = String(Math.floor(timeDisplayValue / 60)).padStart(2, '0');
+  const seconds = String(Math.floor(timeDisplayValue % 60)).padStart(2, '0');
 
   return (
     <>
@@ -485,7 +475,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               <p className="text-sm font-medium text-muted-foreground">Time</p>
               <p className="text-xl sm:text-2xl md:text-3xl font-bold text-accent flex items-center justify-center">
                 <TimerIcon className="h-5 w-5 mr-1 sm:h-6 sm:w-6" />
-                {String(Math.floor(timeRemaining / 60)).padStart(2, '0')}:{String(timeRemaining % 60).padStart(2, '0')}
+                {minutes}:{seconds}
               </p>
             </div>
           </div>
@@ -532,8 +522,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 )}
                  {currentWordIndex >= words.length && !isLoadingText && !isErrorState && (
                     <div className="w-full text-center text-primary font-semibold">
-                        <p>All words typed!</p>
-                        <p className="text-sm text-muted-foreground">Wait for the timer to finish to see your final score.</p>
+                        <p>Wait for the timer to finish to see your final score.</p>
                     </div>
                  )}
               </div>
@@ -601,7 +590,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {testFinished && (
             <div className="flex flex-col items-center gap-4 mt-4">
               {(isPracticeMode || practiceChallenge) && (
-                <div className="flex flex-col sm:flex-row items-center gap-2 text-center">
+                <div className="flex flex-col items-center gap-2 text-center">
                     <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
                     <div className="flex items-center gap-2">
                         <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
@@ -647,3 +636,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
+
+    
