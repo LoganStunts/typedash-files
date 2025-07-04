@@ -167,12 +167,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       onPracticeTestCompleted();
     }
     
-    if (words.length > 0) {
-      setWordStatus(new Array(words.length).fill('untyped'));
-    }
-
     wordContainerRef.current?.focus();
-  }, [words, practiceChallenge, onPracticeTestCompleted]);
+  }, [practiceChallenge, onPracticeTestCompleted]);
 
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
@@ -196,6 +192,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     } catch (error) {
       console.error("Failed to load new text:", error);
       setWords(["Error:", "Could", "not", "load", "text.", "Click", "Reset."]);
+      setWordStatus(new Array(7).fill('untyped'));
     } finally {
       setIsLoadingText(false);
       wordContainerRef.current?.focus();
@@ -523,5 +520,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
-
-    
