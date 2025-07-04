@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -373,7 +372,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   };
 
   const handleTryAgain = () => {
+    if (practiceChallenge) {
+      onPracticeTestCompleted(); // Resets the practice challenge state
+    }
     resetTest();
+    // After reset, we need to re-initiate the text based on current settings
+    const currentWords = [...words];
+    setWords([]); // Force re-render of words
+    setTimeout(() => setWords(currentWords), 0);
   };
 
   return (
@@ -441,7 +447,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 ref={wordContainerRef}
                 className={cn(
                   "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                  "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
+                  selectedDifficulty === 'expert'
+                    ? "text-base h-[120px] sm:text-lg sm:h-[140px] md:text-xl md:h-[160px]"
+                    : "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
                   "overflow-y-auto cursor-text outline-none focus:ring-2 focus:ring-ring",
                   (isLoadingText || isErrorState) && "text-muted-foreground"
                 )}
