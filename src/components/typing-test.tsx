@@ -261,7 +261,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
 
     return () => clearInterval(timerId);
-  }, [testStarted, timeRemaining, wordStatus, words, testFinished, accuracy, addLocalScore, addOnlineScore, currentTip, currentUser, finalStats, guestAvatarUrl, guestName, isFirebaseConfigured, practiceChallenge, resetTest, score, selectedDifficulty, wpm]);
+  }, [testStarted, timeRemaining, wordStatus, words, testFinished, accuracy, addLocalScore, addOnlineScore, currentTip, currentUser, finalStats, guestAvatarUrl, guestName, isFirebaseConfigured, practiceChallenge, resetTest, score, selectedDifficulty, wpm, currentWordIndex]);
 
   // Auto-scroll the current word into view
   useEffect(() => {
@@ -275,7 +275,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   // Keyboard handling for spacebar and input
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (testFinished || isLoadingText || isErrorState) return;
+    if (testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length) return;
 
     if (event.key === ' ' || event.code === 'Space') {
       event.preventDefault();
@@ -427,9 +427,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   value={userInput}
                   onKeyDown={handleKeyDown}
                   onChange={handleInputChange}
-                  placeholder={isLoadingText ? "Loading..." : (isErrorState ? "Error..." : "Type here...")}
+                  placeholder={isLoadingText ? "Loading..." : isErrorState ? "Error..." : currentWordIndex >= words.length ? "All words typed!" : "Type here..."}
                   className="w-full text-lg sm:text-xl md:text-2xl p-2 text-center border-2 focus:border-primary"
-                  disabled={testFinished || isLoadingText || isErrorState}
+                  disabled={testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length}
                   autoFocus
                   autoComplete="off"
                   autoCorrect="off"
