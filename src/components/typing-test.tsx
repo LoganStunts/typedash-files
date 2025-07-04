@@ -259,12 +259,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         inputRef.current.focus();
       }
     } else {
-      // No practice challenge, load a new random one if this is the first load.
-      if (currentTextToType === "" || currentTextToType === LOADING_TEXT_PLACEHOLDER) {
-         loadNewTest(selectedLanguage, selectedDifficulty);
+      // On initial mount when there's no practice challenge, load a test.
+      // This condition ensures it only runs when the component is first created.
+      if (currentTextToType === "") {
+         loadNewTest();
       }
     }
-  }, [practiceChallenge, currentTextToType, loadNewTest, selectedDifficulty, selectedLanguage]);
+  // We only want this effect to re-run if the practiceChallenge prop changes,
+  // or on the initial load which is handled by the `loadNewTest` dependency.
+  // `currentTextToType` is removed from dependencies to prevent the re-triggering loop.
+  }, [practiceChallenge, loadNewTest]);
 
   // Effect for Timer Display
   useEffect(() => {
