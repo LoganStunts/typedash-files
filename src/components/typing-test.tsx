@@ -1,11 +1,10 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, TestTube2 } from "lucide-react";
+import { RefreshCcw, SkipForward, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb, TestTube2, Repeat } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -70,6 +69,50 @@ const encouragingPhrases = [
   "Don't forget to breathe!",
 ];
 
+// Word lists for Practice Mode
+const COMMON_WORDS = [
+  'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at',
+  'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she', 'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there',
+  'their', 'what', 'so', 'up', 'out', 'if', 'about', 'who', 'get', 'which', 'go', 'me', 'when', 'make', 'can', 'like', 'time',
+  'no', 'just', 'him', 'know', 'take', 'person', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than',
+  'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two', 'how', 'our', 'work',
+  'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give', 'day', 'most', 'us'
+];
+
+const CHALLENGE_WORDS = [
+  'understanding', 'being', 'levels', 'though', 'thought', 'popular', 'examine', 'quantum', 'balance', 'journey', 'knowledge',
+  'science', 'philosophy', 'adventure', 'development', 'community', 'experience', 'technology', 'structure', 'character',
+  'important', 'different', 'question', 'business', 'government', 'process', 'system', 'believe', 'however', 'another'
+];
+
+// Generates text for practice mode by shuffling word lists.
+const generatePracticeText = () => {
+  const targetLength = 300; // Approximate character length for the test
+  let text = '';
+  // Create shuffled copies of the word lists for variety
+  const shuffledCommon = [...COMMON_WORDS].sort(() => 0.5 - Math.random());
+  const shuffledChallenge = [...CHALLENGE_WORDS].sort(() => 0.5 - Math.random());
+  
+  let commonIndex = 0;
+  let challengeIndex = 0;
+
+  while (text.length < targetLength) {
+    // Add 4 common words, then 1 challenge word, to create a mixed-difficulty practice text
+    for (let i = 0; i < 4 && commonIndex < shuffledCommon.length; i++) {
+      text += shuffledCommon[commonIndex++] + ' ';
+    }
+    if (challengeIndex < shuffledChallenge.length) {
+      text += shuffledChallenge[challengeIndex++] + ' ';
+    }
+    // If we run out of words, reset indices to continue building the text to the target length
+    if (commonIndex >= shuffledCommon.length) commonIndex = 0;
+    if (challengeIndex >= shuffledChallenge.length) challengeIndex = 0;
+  }
+  
+  return text.trim(); // Remove any trailing space
+};
+
+
 // Memoized character component to prevent unnecessary re-renders of the entire text.
 const Character = React.memo(function Character({ char, status }: { char: string; status: CharStatus['status'] }) {
   return (
@@ -122,7 +165,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   useEffect(() => {
     const savedDifficulty = localStorage.getItem(TYPEDASH_DIFFICULTY_KEY) as Difficulty | null;
-    if (savedDifficulty && ['beginner', 'intermediate', 'expert'].includes(savedDifficulty)) {
+    if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
       setSelectedDifficulty(savedDifficulty);
     }
   }, []);
@@ -190,7 +233,21 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setCurrentTextToType(LOADING_TEXT_PLACEHOLDER); 
     setChallengeWordCount(0);
 
-    // Check for a prefetched challenge first
+    // If practice mode, generate text locally and bypass AI/cache logic
+    if (diff === 'practice') {
+        const newText = generatePracticeText();
+        setCurrentTextToType(newText);
+        setRenderedChars(prepareRenderedChars(newText, ""));
+        setChallengeWordCount(calculateWordCount(newText));
+        setIsLoadingText(false);
+        if (inputRef.current) {
+            inputRef.current.disabled = false;
+            inputRef.current.focus();
+        }
+        return; // Exit here, don't call AI
+    }
+
+    // Check for a prefetched challenge first (for AI-generated difficulties)
     try {
       if ('caches' in window) {
         const cache = await caches.open(PREFETCHED_CHALLENGE_CACHE);
@@ -267,7 +324,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
   // We only want this effect to re-run if the practiceChallenge prop changes,
   // or on the initial load which is handled by the `loadNewTest` dependency.
-  // `currentTextToType` is removed from dependencies to prevent the re-triggering loop.
   }, [practiceChallenge, loadNewTest]);
 
   // Effect for Timer Display
@@ -410,6 +466,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         difficultyMultiplier = 1.15;
       } else if (selectedDifficulty === 'expert') {
         difficultyMultiplier = 1.3;
+      } else if (selectedDifficulty === 'practice') {
+        difficultyMultiplier = 1.0; // Practice mode has no multiplier
       }
 
       // Small penalty for each corrected error (backspace). 0.25% reduction per correction.
@@ -440,6 +498,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         console.error("Failed to save score locally from TypingTest:", error);
       }
 
+      // Only 'expert' scores from random (non-practice) challenges go to the online leaderboard.
       if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert' && !practiceChallenge) {
         try {
           await addOnlineScore(scoreData, currentUser);
@@ -492,12 +551,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   <SelectValue placeholder="Difficulty" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="practice">Practice</SelectItem>
                   <SelectItem value="beginner">Beginner</SelectItem>
                   <SelectItem value="intermediate">Intermediate</SelectItem>
                   <SelectItem value="expert">Expert</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={!!practiceChallenge}>
+              <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={!!practiceChallenge || selectedDifficulty === 'practice'}>
                 <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Language" />
@@ -533,7 +593,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           </div>
         </div>
         
-        {practiceChallenge && !testFinished && (
+        {!!practiceChallenge && !testFinished && (
             <div className="text-center -mt-1 mb-1 md:mb-2 md:text-sm text-xs text-blue-600 dark:text-blue-400 p-2 bg-blue-50 dark:bg-blue-900/40 rounded-md">
                 <p className='flex items-center justify-center'>
                     <TestTube2 className="h-4 w-4 mr-2"/>
@@ -541,6 +601,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 </p>
             </div>
         )}
+
+        {selectedDifficulty === 'practice' && !testFinished && !practiceChallenge && (
+           <div className="text-center -mt-1 mb-1 md:mb-2 md:text-sm text-xs text-green-600 dark:text-green-400 p-2 bg-green-50 dark:bg-green-900/40 rounded-md">
+                <p className='flex items-center justify-center'>
+                    <Repeat className="h-4 w-4 mr-2"/>
+                    <strong>Practice Mode:</strong> Repeating common words to build muscle memory.
+                </p>
+            </div>
+        )}
+
         {!isLoadingText && !isErrorPlaceholder && challengeWordCount > 0 && !practiceChallenge && (
           <div className="text-center -mt-1 mb-1 md:mb-2 md:text-sm text-xs text-muted-foreground">
             <p>
@@ -631,7 +701,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   </p>
                 </div>
               )}
-               {practiceChallenge && (
+               {!!practiceChallenge && (
                 <div className="mt-3 p-2 text-xs sm:text-sm text-center bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700 rounded-md">
                   <p className="font-semibold text-primary">Practice Complete!</p>
                   <p className="text-muted-foreground mt-1">

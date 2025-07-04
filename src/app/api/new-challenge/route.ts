@@ -1,10 +1,10 @@
-
 import { NextResponse } from 'next/server';
 import { generateTypingText } from '@/ai/flows/generate-typing-text-flow';
 import type { Difficulty } from '@/types';
 
 export async function GET() {
   try {
+    // Practice mode is user-selected only, not for background pre-fetch.
     const difficulties: Difficulty[] = ['beginner', 'intermediate', 'expert'];
     const randomDifficulty = difficulties[Math.floor(Math.random() * difficulties.length)];
 

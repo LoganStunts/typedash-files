@@ -1,7 +1,6 @@
-
 import type { Timestamp } from "firebase/firestore";
 
-export type Difficulty = 'beginner' | 'intermediate' | 'expert';
+export type Difficulty = 'beginner' | 'intermediate' | 'expert' | 'practice';
 
 export interface ScoreEntry {
   id: string; 
