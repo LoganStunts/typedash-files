@@ -73,7 +73,10 @@ const generatePracticeWords = (count: number = 250): string[] => {
   return words;
 };
 
-const Word = React.memo(function WordDisplay({ word, status, typedWord, isCurrent }: { word: string; status: 'correct' | 'incorrect' | 'untyped'; typedWord: string; isCurrent: boolean; }) {
+const Word = React.memo(function WordDisplay({ word, isCurrent, typedWord }: { word: string; isCurrent: boolean; typedWord: string; }) {
+  const status = wordStatusMap.get(word) || 'untyped';
+  const isCompleted = status === 'correct' || status === 'incorrect';
+
   if (isCurrent) {
     const wordChars = word.split('');
     const typedChars = typedWord.split('');
@@ -114,7 +117,7 @@ const Word = React.memo(function WordDisplay({ word, status, typedWord, isCurren
         {
           'word-correct': status === 'correct',
           'word-incorrect': status === 'incorrect',
-          'word-upcoming': status === 'untyped',
+          'word-upcoming': status === 'untyped' && !isCompleted,
         }
       )}
     >
@@ -124,10 +127,11 @@ const Word = React.memo(function WordDisplay({ word, status, typedWord, isCurren
 });
 Word.displayName = 'Word';
 
+// Use a Map for efficient status updates of individual words
+let wordStatusMap = new Map<string, 'correct' | 'incorrect' | 'untyped'>();
 
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<string[]>([]);
-  const [wordStatus, setWordStatus] = useState<Array<'correct' | 'incorrect' | 'untyped'>>([]);
   const [userInput, setUserInput] = useState<string>("");
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
 
@@ -150,7 +154,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const wordContainerRef = useRef<HTMLDivElement>(null);
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
   
-  const isErrorState = words.length === 1 && words[0].startsWith("Error:");
+  const isErrorState = words.length > 0 && words[0].startsWith("Error:");
 
   const resetTest = useCallback((isNewTest: boolean = false) => {
     setTestStarted(false);
@@ -164,6 +168,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setTimeRemaining(TEST_DURATION_SECONDS);
     setTestStartTime(null);
     setCurrentTip("");
+    wordStatusMap.clear();
     
     if (isNewTest && practiceChallenge) {
       onPracticeTestCompleted();
@@ -190,11 +195,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         newWords = result.text.split(/\s+/).filter(Boolean);
       }
       setWords(newWords);
-      setWordStatus(new Array(newWords.length).fill('untyped'));
     } catch (error) {
       console.error("Failed to load new text:", error);
       setWords(["Error:", "Could", "not", "load", "text.", "Click", "Reset."]);
-      setWordStatus(new Array(7).fill('untyped'));
     } finally {
       setIsLoadingText(false);
       wordContainerRef.current?.focus();
@@ -203,26 +206,25 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   // Consolidated effect for initial load and practice challenges
   useEffect(() => {
+    let initialDifficulty: Difficulty = 'intermediate';
+    try {
+        const savedDifficulty = localStorage.getItem("typedash-difficulty") as Difficulty | null;
+        if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
+            initialDifficulty = savedDifficulty;
+        }
+    } catch (e) { console.warn("Could not read difficulty from localStorage", e); }
+    setSelectedDifficulty(initialDifficulty);
+
     if (practiceChallenge) {
       const practiceWords = practiceChallenge.split(/\s+/).filter(Boolean);
       setWords(practiceWords);
-      setWordStatus(new Array(practiceWords.length).fill('untyped'));
       setIsLoadingText(false);
       resetTest();
-      return;
+    } else {
+      loadNewTest(selectedLanguage, initialDifficulty);
     }
-
-    let initialDifficulty: Difficulty = 'intermediate';
-    try {
-      const savedDifficulty = localStorage.getItem("typedash-difficulty") as Difficulty | null;
-      if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
-        initialDifficulty = savedDifficulty;
-      }
-    } catch (e) { console.warn("Could not read difficulty from localStorage", e); }
-    
-    setSelectedDifficulty(initialDifficulty);
-    loadNewTest(selectedLanguage, initialDifficulty);
-  }, [practiceChallenge, loadNewTest, selectedLanguage]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [practiceChallenge]);
 
 
   // Accurate timer logic using system clock
@@ -257,22 +259,20 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     let correctWords = 0;
     let incorrectWords = 0;
 
-    wordStatus.forEach((status, index) => {
-      if (index < currentWordIndex) { // Only count completed words
-          if(status === 'correct') {
-              correctWords++;
-              correctChars += words[index].length + 1; // +1 for space
-          } else {
-              incorrectWords++;
-              incorrectChars += words[index].length + 1;
-          }
-      }
+    wordStatusMap.forEach((status, word) => {
+        if(status === 'correct') {
+            correctWords++;
+            correctChars += word.length + 1; // +1 for space
+        } else if (status === 'incorrect') {
+            incorrectWords++;
+            incorrectChars += word.length + 1;
+        }
     });
     
     // Standard WPM is (all typed characters / 5) / minutes. Use only correct chars for a stricter score.
     const finalWpm = Math.floor((correctChars / 5) / elapsedTimeMinutes);
 
-    const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.round((correctWords / (correctWords + incorrectWords)) * 100) : 100;
+    const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.floor((correctWords / (correctWords + incorrectWords)) * 100) : 100;
     const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
 
     setWpm(Math.max(0, finalWpm));
@@ -300,7 +300,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
     setCurrentTip(typingTips[Math.floor(Math.random() * typingTips.length)]);
 
-  }, [testFinished, testStartTime, currentWordIndex, wordStatus, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, practiceChallenge]);
+  }, [testFinished, testStartTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, practiceChallenge]);
 
 
   // Auto-scroll the current word into view
@@ -325,9 +325,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       event.preventDefault();
       if (userInput.trim() === "") return;
 
-      const newStatus = [...wordStatus];
-      newStatus[currentWordIndex] = userInput === words[currentWordIndex] ? 'correct' : 'incorrect';
-      setWordStatus(newStatus);
+      const currentWord = words[currentWordIndex];
+      const isCorrect = userInput === currentWord;
+      wordStatusMap.set(currentWord, isCorrect ? 'correct' : 'incorrect');
+
       setCurrentWordIndex(prev => prev + 1);
       setUserInput("");
       return;
@@ -344,7 +345,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       event.preventDefault();
       setUserInput(prev => prev + event.key);
     }
-  }, [testStarted, testFinished, isLoadingText, isErrorState, words, currentWordIndex, userInput, wordStatus, timeRemaining]);
+  }, [testStarted, testFinished, isLoadingText, isErrorState, words, currentWordIndex, userInput, timeRemaining]);
   
 
   const handleDifficultyChange = (newDifficulty: Difficulty) => {
@@ -369,6 +370,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     } else {
       console.warn("Share API not supported in this browser.");
     }
+  };
+
+  const handleTryAgain = () => {
+    resetTest();
   };
 
   return (
@@ -428,10 +433,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {!testFinished ? (
             <>
               {selectedDifficulty === 'practice' && !practiceChallenge && (
-                <div className="text-center text-sm text-muted-foreground mb-2">
-                  <p>
-                      <strong>Practice Mode:</strong> Type the most common words for 60 seconds.
-                  </p>
+                 <div className="text-center text-sm text-muted-foreground mb-2">
+                    <strong>Practice Mode:</strong> Type the most common words for 60 seconds.
                 </div>
               )}
               <div
@@ -450,18 +453,19 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               >
                 {isLoadingText ? (
                   <span className="animate-pulse">Loading...</span>
+                ) : isErrorState ? (
+                   <span className="text-destructive">{words.join(' ')}</span>
                 ) : (
                   words.map((word, index) => (
                     <Word
                       key={`${word}-${index}`}
                       word={word}
-                      status={wordStatus[index]}
-                      typedWord={userInput}
                       isCurrent={index === currentWordIndex}
+                      typedWord={userInput}
                     />
                   ))
                 )}
-                 {currentWordIndex >= words.length && !isLoadingText && (
+                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && (
                     <div className="w-full text-center text-primary font-semibold">
                         <p>All words typed!</p>
                         <p className="text-sm text-muted-foreground">Wait for the timer to finish to see your final score.</p>
@@ -469,15 +473,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                  )}
               </div>
               <div className="flex items-center justify-center gap-4 mt-2">
-                <Button onClick={() => resetTest()} variant="default" size="lg" className="bg-primary hover:bg-primary/90" disabled={isLoadingText}>
-                  <RefreshCcw className="h-6 w-6" />
+                <Button onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} variant="outline" size="sm" disabled={isLoadingText}>
+                  <RefreshCcw className="h-4 w-4 mr-2" />
+                   Skip Test
                 </Button>
               </div>
             </>
           ) : (
-            <Card className="text-center p-3 sm:p-4 bg-green-50 dark:bg-green-900/50 border-green-500/50 rounded-lg shadow-md">
+            <Card className="text-center p-3 sm:p-4 bg-card border-green-500/50 rounded-lg shadow-md">
               <CardHeader className="p-0 mb-1 sm:mb-2">
-                <CardTitle className="text-lg sm:text-xl text-green-700 dark:text-green-300">Test Completed!</CardTitle>
+                <CardTitle className="text-lg sm:text-xl text-primary">Test Completed!</CardTitle>
               </CardHeader>
               <CardContent className="mt-2 space-y-3 text-xs sm:text-sm">
                 <div className="text-center">
@@ -485,7 +490,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
                 </div>
                 {currentTip && (
-                  <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-t border-green-500/20 pb-3">
+                  <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-t border-border/50 pb-3">
                     <p className="flex items-start">
                       <Lightbulb className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
                       <span><strong>Typing Tip:</strong> {currentTip}</span>
@@ -512,27 +517,33 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           )}
 
           {testFinished && (
-            <div className="flex flex-col items-center gap-4 mt-2">
+            <div className="flex flex-col items-center gap-4 mt-4">
+              <div className="flex items-center justify-center gap-3">
+                 <Button onClick={handleTryAgain} variant="outline" size="lg">
+                    <RefreshCcw className="mr-2 h-5 w-5" />
+                    Try Again
+                </Button>
                 <Button 
-                    onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} 
-                    variant="default" 
-                    size="lg" 
-                    className="bg-primary hover:bg-primary/90"
+                  onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} 
+                  variant="default" 
+                  size="lg" 
+                  className="bg-primary hover:bg-primary/90"
                 >
                     {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
-                    {selectedDifficulty === 'practice' ? 'New Practice Test' : 'New Test'}
+                    New Test
                 </Button>
-                
-                {selectedDifficulty === 'practice' && (
-                    <div className="flex flex-col sm:flex-row items-center gap-2">
-                        <p className="text-sm text-muted-foreground">Or try a challenge:</p>
-                        <div className="flex items-center gap-2">
-                            <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
-                            <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
-                            <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
-                        </div>
+              </div>
+
+              {selectedDifficulty === 'practice' && (
+                <div className="mt-4 flex flex-col sm:flex-row items-center gap-2 text-center">
+                    <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
+                        <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
+                        <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
                     </div>
-                )}
+                </div>
+              )}
             </div>
           )}
         </CardContent>
@@ -544,7 +555,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           onPracticeTestCompleted(); // Clear any existing practice context
           const practiceWords = text.split(/\s+/).filter(Boolean);
           setWords(practiceWords);
-          setWordStatus(new Array(practiceWords.length).fill('untyped'));
           setIsLoadingText(false);
           resetTest();
           setIsScoreboardOpen(false);
