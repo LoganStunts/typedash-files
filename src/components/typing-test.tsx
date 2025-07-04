@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -95,7 +96,7 @@ const Word = React.memo(function WordDisplay({
     const wordChars = word.split('');
     const typedChars = userInput.split('');
     return (
-      <span className="mx-1" data-is-current={true}>
+      <span className="mx-1" data-word-index={wordIndex} data-is-current={true}>
         {wordChars.map((char, index) => {
           let charStatusClass = "text-muted-foreground"; // Untyped character
           const isCursorPosition = index === typedChars.length;
@@ -125,6 +126,8 @@ const Word = React.memo(function WordDisplay({
   // Styling for all other words (completed, upcoming, or current in standard mode)
   return (
     <span
+      data-word-index={wordIndex}
+      data-is-current={isCurrent}
       className={cn(
         'mx-1 transition-colors duration-150',
         {
@@ -246,7 +249,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       setSelectedDifficulty(initialDifficulty);
       loadNewTest(selectedLanguage, initialDifficulty);
     }
-  }, [practiceChallenge, loadNewTest, resetTest, selectedLanguage]);
+  }, [practiceChallenge, resetTest, selectedLanguage]);
 
 
   useEffect(() => {
@@ -324,12 +327,29 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   useEffect(() => {
     if (mainContainerRef.current) {
-      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>('span[data-is-current="true"]');
+      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>(`span[data-word-index="${currentWordIndex}"]`);
       if (currentWordElement) {
         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
   }, [currentWordIndex]);
+
+  useEffect(() => {
+    if (!testFinished) return;
+
+    const handleEnterPress = (event: KeyboardEvent) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        loadNewTest(selectedLanguage, selectedDifficulty);
+      }
+    };
+
+    window.addEventListener('keydown', handleEnterPress);
+
+    return () => {
+      window.removeEventListener('keydown', handleEnterPress);
+    };
+  }, [testFinished, loadNewTest, selectedLanguage, selectedDifficulty]);
 
 
   const processWord = () => {
@@ -542,7 +562,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               </div>
             </>
           ) : (
-            <Card className="text-center p-3 sm:p-4 bg-card border-green-500/50 rounded-lg shadow-md">
+            <Card className="text-center p-3 sm:p-4 bg-green-500/10 dark:bg-green-800/20 border-green-500/50 rounded-lg shadow-md">
               <CardHeader className="p-0 mb-1 sm:mb-2">
                 <CardTitle className="text-lg sm:text-xl text-primary">Test Completed!</CardTitle>
               </CardHeader>
@@ -580,6 +600,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
           {testFinished && (
             <div className="flex flex-col items-center gap-4 mt-4">
+              {(isPracticeMode || practiceChallenge) && (
+                <div className="flex flex-col sm:flex-row items-center gap-2 text-center">
+                    <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
+                    <div className="flex items-center gap-2">
+                        <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
+                        <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
+                        <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
+                    </div>
+                </div>
+              )}
               <div className="flex items-center justify-center gap-3">
                 {!isPracticeMode && (
                   <Button onClick={handleTryAgain} variant="outline" size="lg">
@@ -597,17 +627,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     New Test
                 </Button>
               </div>
-
-              {(isPracticeMode || practiceChallenge) && (
-                <div className="mt-4 flex flex-col sm:flex-row items-center gap-2 text-center">
-                    <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
-                    <div className="flex items-center gap-2">
-                        <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
-                        <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
-                        <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
-                    </div>
-                </div>
-              )}
             </div>
           )}
         </CardContent>
