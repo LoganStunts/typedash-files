@@ -78,7 +78,7 @@ const Word = React.memo(function WordDisplay({ word, status, typedWord, isCurren
     const wordChars = word.split('');
     const typedChars = typedWord.split('');
     return (
-      <span className="mx-1">
+      <span className="mx-1" data-is-current={true}>
         {wordChars.map((char, index) => {
           let charStatusClass = "text-muted-foreground"; // Untyped character
           const isCursorPosition = index === typedChars.length;
@@ -108,6 +108,7 @@ const Word = React.memo(function WordDisplay({ word, status, typedWord, isCurren
 
   return (
     <span
+      data-is-current={false}
       className={cn(
         'mx-1 transition-colors duration-150',
         {
@@ -121,6 +122,8 @@ const Word = React.memo(function WordDisplay({ word, status, typedWord, isCurren
     </span>
   );
 });
+Word.displayName = 'Word';
+
 
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<string[]>([]);
@@ -251,8 +254,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         }
       });
       
-      const grossWpm = (correctChars + incorrectChars) / 5 / (TEST_DURATION_SECONDS / 60);
-      const finalWpm = Math.round(grossWpm - (incorrectChars / 5 / (TEST_DURATION_SECONDS/60)));
+      // Standard WPM is (correct characters / 5) / minutes. It doesn't include incorrect characters.
+      const finalWpm = Math.round((correctChars / 5) / (TEST_DURATION_SECONDS / 60));
 
       const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.round((correctWords / (correctWords + incorrectWords)) * 100) : 100;
       const finalScore = Math.round(Math.max(0, finalWpm) * (finalAccuracy / 100));
@@ -446,7 +449,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 )}
                  {currentWordIndex >= words.length && !isLoadingText && (
                     <div className="w-full text-center text-primary font-semibold">
-                        <p>Test completed! Timer is still running.</p>
+                        <p>All words typed!</p>
                         <p className="text-sm text-muted-foreground">Wait for the timer to finish to see your final score.</p>
                     </div>
                  )}
@@ -520,5 +523,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
-
-    
