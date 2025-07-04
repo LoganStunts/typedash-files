@@ -21,7 +21,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2 } from "lucide-react";
 import { getLocalScores, getOnlineScores, clearLocalScores } from "@/services/scoreService";
-import type { ScoreEntry } from "@/types";
+import type { ScoreEntry, Difficulty } from "@/types";
 import { format } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
 import { useAuth } from "@/context/AuthContext";
@@ -36,6 +36,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 
 interface ScoreboardDialogProps {
@@ -55,6 +62,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   const [selectedScoreForDetails, setSelectedScoreForDetails] = useState<ScoreEntry | null>(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("local");
+  const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | 'all'>('all');
 
   const [isResetting, setIsResetting] = useState(false);
   const [isResetScoresDialogOpen, setIsResetScoresDialogOpen] = useState(false);
@@ -65,7 +73,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     setIsLoadingLocal(true);
     setErrorLocal(null);
     try {
-      const scores = await getLocalScores(20);
+      const scores = await getLocalScores(50); // Fetch more to allow for filtering
       setLocalScores(scores);
     } catch (err) {
       setErrorLocal("Failed to load local scores.");
@@ -84,7 +92,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     setIsLoadingOnline(true);
     setErrorOnline(null);
     try {
-      const scores = await getOnlineScores(20);
+      const scores = await getOnlineScores(50); // Fetch more to allow for filtering
       setOnlineScores(scores);
     } catch (err) {
       setErrorOnline("Failed to load online rankings.");
@@ -122,6 +130,19 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     }
   };
 
+  const capitalize = (s: string | undefined) => {
+    if (!s) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+
+  const displayedLocalScores = localScores.filter(
+    (score) => difficultyFilter === 'all' || score.difficulty === difficultyFilter
+  );
+
+  const displayedOnlineScores = onlineScores.filter(
+    (score) => difficultyFilter === 'all' || score.difficulty === difficultyFilter
+  );
+
   const ScoreTable = ({scores}: {scores: ScoreEntry[]}) => (
     <Table>
       <TableHeader>
@@ -131,6 +152,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
           <TableHead className="text-right text-xs sm:text-sm">Score</TableHead>
           <TableHead className="text-right text-xs sm:text-sm">WPM</TableHead>
           <TableHead className="text-right text-xs sm:text-sm">Accuracy</TableHead>
+          <TableHead className="text-center text-xs sm:text-sm">Difficulty</TableHead>
           <TableHead className="text-right text-xs sm:text-sm">Date</TableHead>
           <TableHead className="text-center w-[70px] sm:w-[80px] text-xs sm:text-sm">Details</TableHead> 
         </TableRow>
@@ -165,6 +187,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
               <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
               <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
               <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
+              <TableCell className="text-center text-xs sm:text-sm">{capitalize(score.difficulty)}</TableCell>
               <TableCell className="text-right text-xs">
                 {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
               </TableCell>
@@ -189,19 +212,34 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col p-4 sm:p-6">
-          <DialogHeader className="mb-2 sm:mb-4">
-            <DialogTitle className="text-xl sm:text-2xl flex items-center">
-              <Trophy className="mr-2 h-5 w-5 sm:h-6 sm:w-6 text-yellow-500" />
-              Leaderboards
-            </DialogTitle>
-            <DialogDescription className="text-xs sm:text-sm">
-              Check out local high scores and online rankings.
-            </DialogDescription>
-          </DialogHeader>
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 sm:mb-4">
+            <DialogHeader>
+              <DialogTitle className="text-xl sm:text-2xl flex items-center">
+                <Trophy className="mr-2 h-5 w-5 sm:h-6 sm:w-6 text-yellow-500" />
+                Leaderboards
+              </DialogTitle>
+              <DialogDescription className="text-xs sm:text-sm">
+                Check out local high scores and online rankings.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex-shrink-0">
+              <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
+                  <SelectTrigger className="w-full sm:w-[180px]">
+                      <SelectValue placeholder="Filter by difficulty" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">All Levels</SelectItem>
+                      <SelectItem value="beginner">Beginner</SelectItem>
+                      <SelectItem value="intermediate">Intermediate</SelectItem>
+                      <SelectItem value="expert">Expert</SelectItem>
+                  </SelectContent>
+              </Select>
+            </div>
+          </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-grow flex flex-col min-h-0">
-            <TabsList className="grid w-full grid-cols-2 mb-2 sm:mb-4">
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="local" className="text-xs sm:text-sm">
                 <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
               </TabsTrigger>
@@ -209,7 +247,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden flex flex-col">
+            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden flex flex-col mt-4">
                {isLoadingLocal ? (
                 <div className="flex justify-center items-center h-60">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -220,16 +258,21 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   <p>{errorLocal}</p>
                   <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
                 </div>
-              ) : localScores.length === 0 ? (
+              ) : displayedLocalScores.length === 0 ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
-                  <p className="text-lg">No scores recorded yet on this device.</p>
-                  <p className="text-sm">Complete a typing test to see your scores here!</p>
+                  <p className="text-lg">No scores to display.</p>
+                  <p className="text-sm">
+                    {difficultyFilter === 'all'
+                      ? "Complete a typing test to see your scores here!"
+                      : `No scores recorded for the '${difficultyFilter}' level yet.`
+                    }
+                  </p>
                 </div>
               ) : (
                 <div className="flex-grow flex flex-col">
                   <div className="flex-grow overflow-y-auto">
-                    <ScoreTable scores={localScores} />
+                    <ScoreTable scores={displayedLocalScores} />
                   </div>
                   <div className="mt-4 pt-4 border-t flex justify-end">
                     <Button
@@ -246,7 +289,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 </div>
               )}
             </TabsContent>
-            <TabsContent value="online" className="flex-grow overflow-y-auto data-[state=inactive]:hidden">
+            <TabsContent value="online" className="flex-grow overflow-y-auto data-[state=inactive]:hidden mt-4">
               {!isFirebaseConfigured ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
@@ -263,14 +306,19 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   <p>{errorOnline}</p>
                   <Button onClick={fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
                 </div>
-              ) : onlineScores.length === 0 ? (
+              ) : displayedOnlineScores.length === 0 ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
-                  <p className="text-lg">No scores recorded yet in online rankings.</p>
-                  {!currentUser && isFirebaseConfigured && <p className="text-sm">Sign in and complete tests to appear here!</p>}
+                   <p className="text-lg">No scores to display.</p>
+                  <p className="text-sm">
+                    {difficultyFilter === 'all'
+                      ? "Sign in and complete 'Expert' tests to appear here!"
+                      : `No online scores recorded for the '${difficultyFilter}' level yet.`
+                    }
+                  </p>
                 </div>
               ) : (
-                 <ScoreTable scores={onlineScores} />
+                 <ScoreTable scores={displayedOnlineScores} />
               )}
             </TabsContent>
           </Tabs>

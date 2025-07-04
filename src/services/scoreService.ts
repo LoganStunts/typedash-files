@@ -57,10 +57,13 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
     const storedScores = localStorage.getItem(LOCAL_SCORES_KEY);
     if (!storedScores) return [];
 
-    const scores: ScoreEntry[] = JSON.parse(storedScores).map((score: any) => ({
+    let scores: ScoreEntry[] = JSON.parse(storedScores).map((score: any) => ({
       ...score,
       timestamp: new Date(score.timestamp),
     }));
+
+    // Filter out 'practice' scores so they don't appear in the leaderboard
+    scores = scores.filter(score => score.difficulty !== 'practice');
 
     scores.sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
@@ -141,22 +144,25 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
     const scores: ScoreEntry[] = [];
     querySnapshot.forEach((doc) => {
       const data = doc.data();
-      scores.push({
-        id: doc.id,
-        userId: data.userId,
-        userEmail: data.userEmail, // This holds the displayName
-        userPhotoUrl: data.userPhotoUrl || null,
-        wpm: data.wpm,
-        accuracy: data.accuracy,
-        score: data.score,
-        uncorrectedErrors: data.uncorrectedErrors,
-        correctedErrors: data.correctedErrors,
-        timeTaken: data.timeTaken,
-        challengeWordCount: data.challengeWordCount,
-        challengeText: data.challengeText,
-        difficulty: data.difficulty,
-        timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0), // Convert Firestore Timestamp
-      });
+      // Also filter out any 'practice' scores that might exist online
+      if (data.difficulty !== 'practice') {
+        scores.push({
+          id: doc.id,
+          userId: data.userId,
+          userEmail: data.userEmail, // This holds the displayName
+          userPhotoUrl: data.userPhotoUrl || null,
+          wpm: data.wpm,
+          accuracy: data.accuracy,
+          score: data.score,
+          uncorrectedErrors: data.uncorrectedErrors,
+          correctedErrors: data.correctedErrors,
+          timeTaken: data.timeTaken,
+          challengeWordCount: data.challengeWordCount,
+          challengeText: data.challengeText,
+          difficulty: data.difficulty,
+          timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0), // Convert Firestore Timestamp
+        });
+      }
     });
     return scores;
   } catch (error) {
