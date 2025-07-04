@@ -42,7 +42,6 @@ const typingTips = [
   "The home row (ASDF JKL;) is your anchor. Always return your fingers there.",
 ];
 
-// Use a Map with the word's index as the key to handle duplicate words correctly.
 let wordStatusMap = new Map<number, 'correct' | 'incorrect'>();
 
 const Word = React.memo(function WordDisplay({ 
@@ -200,25 +199,30 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
   useEffect(() => {
-    let initialDifficulty: Difficulty = 'intermediate';
-    try {
+    const init = async () => {
+      let initialDifficulty: Difficulty = 'intermediate';
+      try {
         const savedDifficulty = localStorage.getItem("typedash-difficulty") as Difficulty | null;
         if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
-            initialDifficulty = savedDifficulty;
+          initialDifficulty = savedDifficulty;
         }
-    } catch (e) { console.warn("Could not read difficulty from localStorage", e); }
-    
-    if (practiceChallenge) {
-      const practiceWords = practiceChallenge.split(/\s+/).filter(Boolean);
-      setWords(practiceWords);
-      setSelectedDifficulty('practice');
-      setIsLoadingText(false);
-      resetTest();
-    } else {
-      setSelectedDifficulty(initialDifficulty);
-      loadNewTest(selectedLanguage, initialDifficulty);
-    }
-  }, [practiceChallenge, resetTest, selectedLanguage, loadNewTest]);
+      } catch (e) {
+        console.warn("Could not read difficulty from localStorage", e);
+      }
+
+      if (practiceChallenge) {
+        const practiceWords = practiceChallenge.split(/\s+/).filter(Boolean);
+        setWords(practiceWords);
+        setSelectedDifficulty('practice');
+        setIsLoadingText(false);
+        resetTest();
+      } else {
+        setSelectedDifficulty(initialDifficulty);
+        await loadNewTest(selectedLanguage, initialDifficulty);
+      }
+    };
+    init();
+  }, [practiceChallenge, selectedLanguage]);
 
 
   useEffect(() => {
@@ -237,11 +241,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         }, 500);
       } else {
         // Standard Mode: Count up
-        timerId = setInterval(() => {
-          if (testStarted && !testFinished && testStartTime) {
-            setElapsedTime((Date.now() - testStartTime) / 1000);
-          }
-        }, 100);
+        if(testStarted && !testFinished && testStartTime !== null) {
+            timerId = setInterval(() => {
+                setElapsedTime((Date.now() - testStartTime) / 1000);
+            }, 100);
+        }
       }
     }
     return () => clearInterval(timerId);
@@ -268,14 +272,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const wordCount = isPracticeMode ? currentWordIndex : words.length;
 
     for(let i = 0; i < wordCount; i++) {
-        const word = words[i];
         const status = wordStatusMap.get(i);
         if (status === 'correct') {
             correctWords++;
-            correctChars += word.length + 1; // +1 for space
+            correctChars += words[i].length + 1; // +1 for space
         } else if (status === 'incorrect') {
             incorrectWords++;
-            incorrectChars += word.length + 1;
+            incorrectChars += words[i].length + 1;
         }
     }
     
@@ -493,9 +496,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 ref={mainContainerRef}
                 className={cn(
                   "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                  isPracticeMode
+                  isPracticeMode || selectedDifficulty === 'beginner'
                     ? "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]"
-                    : "text-base h-[120px] sm:text-lg sm:h-[140px] md:text-xl md:h-[160px]",
+                    : "text-base h-[120px] sm:text-lg sm:h-[140px]",
                   "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                   (isLoadingText || isErrorState) && "text-muted-foreground",
                   isPracticeMode && "cursor-text",
@@ -542,7 +545,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     className="w-full text-center text-lg font-mono"
                     placeholder="Start typing here..."
                     value={userInput}
-                    onChange={(e) => setUserInput(e.target.value)}
+                    onChange={(e) => {
+                        if (!testStarted) {
+                            setTestStarted(true);
+                            setTestStartTime(Date.now());
+                        }
+                        setUserInput(e.target.value)
+                    }}
                     onKeyDown={handleStandardKeyDown}
                     disabled={testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length}
                     autoFocus
@@ -596,8 +605,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
           {testFinished && (
             <div className="flex flex-col items-center gap-4 mt-4">
-              {(isPracticeMode || practiceChallenge) && (
-                <div className="flex flex-col items-center gap-2 text-center mb-4">
+               {isPracticeMode && (
+                 <div className="flex flex-col items-center gap-2 text-center mb-4">
                     <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
                     <div className="flex items-center gap-2">
                         <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
