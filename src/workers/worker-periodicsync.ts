@@ -5,6 +5,7 @@ import { PREFETCHED_CHALLENGE_CACHE, PREFETCHED_CHALLENGE_URL, PERIODIC_SYNC_TAG
 
 declare const self: ServiceWorkerGlobalScope;
 
+// PERIODIC SYNC
 self.addEventListener('periodicsync', (event: any) => {
   if (event.tag === PERIODIC_SYNC_TAG) {
     event.waitUntil(fetchAndCacheNewChallenge());
@@ -34,6 +35,60 @@ async function fetchAndCacheNewChallenge() {
   }
 }
 
+// PUSH NOTIFICATIONS
+// This event listener is triggered when a push message is received.
+self.addEventListener('push', (event: PushEvent) => {
+  let data;
+  try {
+    // Try to parse the data as JSON
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    // If it's not JSON, just use the text
+    data = { body: event.data?.text() };
+  }
+
+  const title = data.title || 'TypeDash';
+  const options = {
+    body: data.body || 'You have a new notification.',
+    icon: '/icon-192x192.png',
+    badge: '/icon-96x96.png', // A monochrome badge for the notification tray
+    tag: data.tag || 'general-notification', // A tag to prevent stacking identical notifications
+    data: {
+      url: data.url || '/' // URL to open on click, defaults to home page
+    }
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+// This event listener is triggered when a user clicks on a notification.
+self.addEventListener('notificationclick', (event: NotificationEvent) => {
+  event.notification.close(); // Close the notification
+
+  const urlToOpen = new URL(event.notification.data.url || '/', self.location.origin).href;
+
+  // This looks for an existing window and focuses it.
+  // If no window is found, it opens a new one.
+  event.waitUntil(
+    self.clients.matchAll({
+      type: 'window',
+      includeUncontrolled: true,
+    }).then((clientList) => {
+      for (const client of clientList) {
+        // If a window with the same URL is already open, focus it.
+        if (client.url === urlToOpen && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      // If no matching window is found, open a new one.
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(urlToOpen);
+      }
+    })
+  );
+});
+
+// CACHE CLEANUP
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
