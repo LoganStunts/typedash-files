@@ -218,7 +218,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       setSelectedDifficulty(initialDifficulty);
       loadNewTest(selectedLanguage, initialDifficulty);
     }
-  }, [practiceChallenge, resetTest, selectedLanguage]);
+  }, [practiceChallenge, resetTest, selectedLanguage, loadNewTest]);
 
 
   useEffect(() => {
@@ -238,7 +238,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       } else {
         // Standard Mode: Count up
         timerId = setInterval(() => {
-          setElapsedTime((Date.now() - testStartTime) / 1000);
+          if (testStarted && !testFinished && testStartTime) {
+            setElapsedTime((Date.now() - testStartTime) / 1000);
+          }
         }, 100);
       }
     }
@@ -491,9 +493,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 ref={mainContainerRef}
                 className={cn(
                   "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                  selectedDifficulty === 'expert'
-                    ? "text-base h-[120px] sm:text-lg sm:h-[140px] md:text-xl md:h-[160px]"
-                    : "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
+                  isPracticeMode
+                    ? "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]"
+                    : "text-base h-[120px] sm:text-lg sm:h-[140px] md:text-xl md:h-[160px]",
                   "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                   (isLoadingText || isErrorState) && "text-muted-foreground",
                   isPracticeMode && "cursor-text",
@@ -520,9 +522,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     />
                   ))
                 )}
-                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && (
+                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && isPracticeMode && (
                     <div className="w-full text-center text-primary font-semibold">
                         <p>Wait for the timer to finish to see your final score.</p>
+                    </div>
+                 )}
+                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && !isPracticeMode && (
+                    <div className="w-full text-center text-primary font-semibold">
+                        <p>All words typed! Test finished.</p>
                     </div>
                  )}
               </div>
@@ -590,7 +597,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {testFinished && (
             <div className="flex flex-col items-center gap-4 mt-4">
               {(isPracticeMode || practiceChallenge) && (
-                <div className="flex flex-col items-center gap-2 text-center">
+                <div className="flex flex-col items-center gap-2 text-center mb-4">
                     <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
                     <div className="flex items-center gap-2">
                         <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
@@ -636,5 +643,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
-
-    
