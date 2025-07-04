@@ -9,7 +9,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from "zod";
 
 // Input schema for the exported flow function
 const GenerateTypingTextInputSchema = z.object({
