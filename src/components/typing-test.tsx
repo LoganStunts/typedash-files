@@ -19,6 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
+import { PREFETCHED_CHALLENGE_CACHE, PREFETCHED_CHALLENGE_URL } from '@/lib/pwa-constants';
 
 interface TypingTestProps {
   onOpenLoginDialog: () => void;
@@ -180,7 +181,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
     
     const lang = languageToLoad || selectedLanguage;
-    const diff = difficultyToLoad || selectedDifficulty;
+    let diff = difficultyToLoad || selectedDifficulty; // diff can be updated from cache
     setIsLoadingText(true);
     resetCommonStates();
     const randomPhrase = encouragingPhrases[Math.floor(Math.random() * encouragingPhrases.length)];
@@ -189,6 +190,38 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setCurrentTextToType(LOADING_TEXT_PLACEHOLDER); 
     setChallengeWordCount(0);
 
+    // Check for a prefetched challenge first
+    try {
+      if ('caches' in window) {
+        const cache = await caches.open(PREFETCHED_CHALLENGE_CACHE);
+        const cachedResponse = await cache.match(PREFETCHED_CHALLENGE_URL);
+        if (cachedResponse) {
+          console.log("Found a prefetched challenge in cache. Using it.");
+          const data = await cachedResponse.json();
+          setCurrentTextToType(data.text);
+          setRenderedChars(prepareRenderedChars(data.text, ""));
+          setChallengeWordCount(calculateWordCount(data.text));
+          
+          if (data.difficulty) {
+            setSelectedDifficulty(data.difficulty);
+            diff = data.difficulty;
+            localStorage.setItem(TYPEDASH_DIFFICULTY_KEY, data.difficulty);
+          }
+          
+          await cache.delete(PREFETCHED_CHALLENGE_URL);
+          setIsLoadingText(false);
+          if (inputRef.current) {
+             inputRef.current.disabled = false; 
+             inputRef.current.focus();
+          }
+          return; // Exit after using cached data
+        }
+      }
+    } catch (error) {
+        console.warn("Could not read from prefetched challenge cache. Fetching new text normally.", error);
+    }
+    
+    // If no cached text, fetch from AI as usual
     try {
       const result = await generateTypingText({ language: lang, difficulty: diff });
       const newText = result.text;
