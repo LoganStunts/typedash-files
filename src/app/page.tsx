@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -32,6 +32,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import LoadingScreen from "@/components/LoadingScreen";
 import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
+import { useToast } from "@/hooks/use-toast";
+
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
 
@@ -51,12 +53,20 @@ export default function Home() {
 
   const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
 
+  const { toast } = useToast();
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
+
   const handleStartPractice = (text: string) => {
     setPracticeChallenge(text);
     setIsScoreboardOpen(false); 
   };
 
   useEffect(() => {
+    // Check initial notification permission status on client-side
+    if ('Notification' in window) {
+      setNotificationPermission(Notification.permission);
+    }
+    
     setClientSideReady(true);
     // Check for shared text when the component mounts
     try {
@@ -110,6 +120,59 @@ export default function Home() {
         if (hideWelcomePreference !== 'true') {
             setShowWelcomeDialog(true); 
         }
+    }
+  };
+  
+  const urlBase64ToUint8Array = (base64String: string) => {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+      outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+  };
+
+  const handleSubscribe = async () => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+      toast({ title: "Unsupported", description: "Push notifications are not supported in this browser.", variant: "destructive" });
+      return;
+    }
+
+    const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if (!vapidPublicKey || vapidPublicKey.trim() === "") {
+      console.error("VAPID public key is not defined. Push notifications cannot be enabled.");
+      toast({ title: "Configuration Error", description: "Push notification setup is incomplete. Ask the developer to configure VAPID keys.", variant: "destructive" });
+      return;
+    }
+
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationPermission(permission);
+
+      if (permission === 'granted') {
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+        });
+
+        console.log('Push Subscription:', JSON.stringify(subscription));
+        // In a real app, you would send this subscription object to your server.
+        // await fetch('/api/save-subscription', {
+        //   method: 'POST',
+        //   headers: { 'Content-Type': 'application/json' },
+        //   body: JSON.stringify(subscription),
+        // });
+
+        toast({ title: "Subscribed!", description: "You will now receive notifications." });
+      } else {
+        toast({ title: "Permission Denied", description: "You have blocked notifications. You can change this in your browser settings.", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error('Failed to subscribe to push notifications:', error);
+      toast({ title: "Subscription Failed", description: "Could not subscribe to notifications. See console for details.", variant: "destructive" });
     }
   };
 
@@ -230,6 +293,21 @@ export default function Home() {
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setTheme('system')} className={theme === 'system' ? 'font-semibold text-primary' : ''}>
                 <Laptop className="mr-2 h-4 w-4" /> System Theme
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleSubscribe}
+                disabled={notificationPermission === 'denied'}
+                className={notificationPermission === 'granted' ? 'font-semibold text-green-600 dark:text-green-400' : ''}
+              >
+                {notificationPermission === 'granted' ? (
+                  <Bell className="mr-2 h-4 w-4" />
+                ) : (
+                  <BellOff className="mr-2 h-4 w-4" />
+                )}
+                {notificationPermission === 'granted' && 'Notifications Enabled'}
+                {notificationPermission === 'denied' && 'Notifications Blocked'}
+                {notificationPermission !== 'granted' && notificationPermission !== 'denied' && 'Enable Notifications'}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

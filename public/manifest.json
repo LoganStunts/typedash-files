@@ -1,92 +1,81 @@
 {
-  "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "name": "TypeDash",
   "short_name": "TypeDash",
-  "start_url": ".",
+  "description": "Test your typing speed and accuracy with TypeDash.",
+  "start_url": "/",
   "display": "standalone",
   "display_override": [
-    "window-controls-overlay",
-    "standalone"
+    "window-controls-overlay"
   ],
   "background_color": "#F0F4F8",
   "theme_color": "#64B5F6",
-  "description": "Test your typing speed and accuracy with TypeDash.",
-  "scope": "/",
-  "id": "/",
-  "orientation": "any",
-  "dir": "ltr",
-  "lang": "en-US",
-  "categories": [
-    "education",
-    "games",
-    "productivity"
+  "icons": [
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ],
-  "prefer_related_applications": false,
+  "id": "/?source=pwa",
+  "orientation": "portrait-primary",
   "launch_handler": {
     "client_mode": [
       "navigate-existing",
       "auto"
     ]
   },
-  "edge_side_panel": {
-    "preferred_width": 480
-  },
-  "shortcuts": [
-    {
-      "name": "New Test",
-      "short_name": "New Test",
-      "description": "Start a new typing test",
-      "url": "/?action=new-test",
-      "icons": [
-        {
-          "src": "/icons/icon-96x96.png",
-          "type": "image/png",
-          "sizes": "96x96"
-        }
-      ]
-    },
-    {
-      "name": "View Profile",
-      "short_name": "Profile",
-      "description": "View your user profile and settings",
-      "url": "/profile",
-      "icons": [
-        {
-          "src": "/icons/icon-96x96.png",
-          "type": "image/png",
-          "sizes": "96x96"
-        }
-      ]
-    }
-  ],
   "share_target": {
     "action": "/share-target",
     "method": "GET",
-    "enctype": "application/x-www-form-urlencoded",
     "params": {
       "title": "title",
       "text": "text",
       "url": "url"
     }
   },
-  "icons": [
+  "shortcuts": [
     {
-      "src": "/icons/icon-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "name": "New Typing Test",
+      "short_name": "New Test",
+      "description": "Start a new typing test challenge.",
+      "url": "/",
+      "icons": [
+        {
+          "src": "/icon-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "src": "/icons/icon-384x384.png",
-      "sizes": "384x384",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icons/icon-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "name": "View Profile",
+      "short_name": "Profile",
+      "description": "View your user profile and stats.",
+      "url": "/profile",
+      "icons": [
+        {
+          "src": "/icon-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
-  ]
+  ],
+  "edge_side_panel": {
+    "preferred_width": 480
+  },
+  "categories": [
+    "education",
+    "games",
+    "utilities"
+  ],
+  "dir": "auto",
+  "lang": "en-US",
+  "prefer_related_applications": false,
+  "gcm_sender_id": "103953800507"
 }
