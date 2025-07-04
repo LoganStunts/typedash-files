@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import LoadingScreen from "@/components/LoadingScreen";
+import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
 
@@ -50,8 +51,23 @@ export default function Home() {
 
   const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
 
+  const handleStartPractice = (text: string) => {
+    setPracticeChallenge(text);
+    setIsScoreboardOpen(false); 
+  };
+
   useEffect(() => {
     setClientSideReady(true);
+    // Check for shared text when the component mounts
+    try {
+      const sharedText = sessionStorage.getItem(SHARED_TEXT_SESSION_KEY);
+      if (sharedText) {
+        sessionStorage.removeItem(SHARED_TEXT_SESSION_KEY); // Clear it after use
+        handleStartPractice(sharedText);
+      }
+    } catch (e) {
+      console.error("Could not read shared text from sessionStorage", e);
+    }
   }, []);
 
   useEffect(() => {
@@ -67,11 +83,6 @@ export default function Home() {
       setShowWelcomeDialog(true);
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
-  
-  const handleStartPractice = (text: string) => {
-    setPracticeChallenge(text);
-    setIsScoreboardOpen(false); 
-  };
 
   const handleWelcomeDialogAction = (action: "guest" | "login") => {
     if (dontShowWelcomeAgain) {
