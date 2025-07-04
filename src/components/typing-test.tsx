@@ -121,16 +121,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   
   const isErrorState = words.length === 1 && words[0].startsWith("Error:");
 
-  // Effect to handle initial difficulty setting from localStorage
-  useEffect(() => {
-    try {
-      const savedDifficulty = localStorage.getItem("typedash-difficulty") as Difficulty | null;
-      if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
-        setSelectedDifficulty(savedDifficulty);
-      }
-    } catch (e) { console.warn("Could not read difficulty from localStorage", e); }
-  }, []);
-
   const resetTest = useCallback((isNewTest: boolean = false) => {
     setTestStarted(false);
     setTestFinished(false);
@@ -188,17 +178,35 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
-  // Handle initial load and practice challenges
+  // This consolidated effect handles all initial load scenarios to prevent race conditions.
   useEffect(() => {
+    // A practice challenge from the scoreboard takes highest priority.
     if (practiceChallenge) {
       setWords(practiceChallenge.split(/\s+/).filter(Boolean));
       setWordStatus(new Array(practiceChallenge.split(/\s+/).filter(Boolean).length).fill('untyped'));
       setIsLoadingText(false);
       resetTest();
-    } else {
-      loadNewTest(selectedLanguage, selectedDifficulty);
+      return; // Stop here if we're loading a practice challenge.
     }
-  }, [practiceChallenge]); // Only runs when practiceChallenge changes
+
+    // On a fresh load, determine the correct difficulty from localStorage or use default.
+    let initialDifficulty: Difficulty = 'intermediate'; // Default difficulty
+    try {
+      const savedDifficulty = localStorage.getItem("typedash-difficulty") as Difficulty | null;
+      if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
+        initialDifficulty = savedDifficulty;
+      }
+    } catch (e) { 
+      console.warn("Could not read difficulty from localStorage", e); 
+    }
+    
+    // Set the difficulty state for the UI to match.
+    setSelectedDifficulty(initialDifficulty);
+    // Finally, load the test with the correctly determined difficulty.
+    loadNewTest(selectedLanguage, initialDifficulty);
+
+  }, [practiceChallenge]); // This effect should only re-run if a practice challenge is passed in.
+
 
   // Timer countdown
   useEffect(() => {
@@ -253,7 +261,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
 
     return () => clearInterval(timerId);
-  }, [testStarted, timeRemaining, wordStatus, words, testFinished]);
+  }, [testStarted, timeRemaining, wordStatus, words, testFinished, accuracy, addLocalScore, addOnlineScore, currentTip, currentUser, finalStats, guestAvatarUrl, guestName, isFirebaseConfigured, practiceChallenge, resetTest, score, selectedDifficulty, wpm]);
 
   // Auto-scroll the current word into view
   useEffect(() => {
@@ -305,7 +313,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   const handleDifficultyChange = (newDifficulty: Difficulty) => {
     setSelectedDifficulty(newDifficulty);
-    localStorage.setItem("typedash-difficulty", newDifficulty);
+    try {
+      localStorage.setItem("typedash-difficulty", newDifficulty);
+    } catch (e) { console.warn("Could not save difficulty to localStorage", e); }
     loadNewTest(selectedLanguage, newDifficulty);
   };
 
@@ -493,5 +503,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
-
-    
