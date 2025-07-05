@@ -167,9 +167,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
     const lang = languageToLoad || selectedLanguage;
     const diff = difficultyToLoad || selectedDifficulty;
+    
+    // The AI doesn't have a 'practice' difficulty. We'll use 'intermediate' text for practice mode.
+    // The 'practice' setting only affects the UI (timer, input method).
+    const difficultyForApi = diff === 'practice' ? 'intermediate' : diff;
 
     try {
-        const result = await generateTypingText({ language: lang, difficulty: diff });
+        const result = await generateTypingText({ language: lang, difficulty: difficultyForApi });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         const newWords = result.text.split(/\s+/).filter(Boolean);
         setWords(newWords);
@@ -212,6 +216,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       }
     };
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [practiceChallenge]); // Removed dependencies to avoid re-running on language/loadNewTest/resetTest change
 
 
@@ -312,7 +317,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         addOnlineScore(scoreData, currentUser);
     }
 
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, practiceChallenge]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode]);
 
 
   useEffect(() => {
@@ -503,7 +508,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     : "text-base h-[120px] sm:text-lg sm:h-[140px]",
                   "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                   (isLoadingText || isErrorState) && "text-muted-foreground",
-                  !isPracticeMode && "cursor-default"
+                  !isPracticeMode && "cursor-text"
                 )}
                 onClick={() => { if (isPracticeMode) mainContainerRef.current?.focus(); else inputRef.current?.focus(); }}
               >
