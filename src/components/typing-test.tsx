@@ -29,19 +29,6 @@ interface TypingTestProps {
 
 const TEST_DURATION_SECONDS = 60;
 
-const typingTips = [
-  "Keep your wrists straight and fingers curved over the keys.",
-  "Use all your fingers, not just your index fingers. Each finger has its designated keys.",
-  "Practice regularly, even if it's just for 10-15 minutes a day. Consistency is key.",
-  "Focus on accuracy first. Speed will naturally increase as your accuracy improves.",
-  "Try not to look at the keyboard while typing. This helps build muscle memory.",
-  "Take short breaks during long typing sessions to avoid fatigue and strain.",
-  "Maintain good posture: sit up straight, feet flat on the floor, and elbows at a 90-degree angle.",
-  "Use online typing tutors and games to make practice more engaging.",
-  "Learn common keyboard shortcuts for your operating system and favorite apps to boost overall productivity.",
-  "The home row (ASDF JKL;) is your anchor. Always return your fingers there.",
-];
-
 let wordStatusMap = new Map<number, 'correct' | 'incorrect'>();
 
 const Word = React.memo(function WordDisplay({
@@ -64,7 +51,7 @@ const Word = React.memo(function WordDisplay({
   if (isPractice) {
     if (isCurrent) {
       return (
-        <span className="mx-1 text-primary underline underline-offset-4 decoration-2 rounded">
+        <span className="mx-1 text-primary rounded">
           {word.split('').map((char, charIndex) => {
             let charStatus = 'upcoming';
             if (charIndex < userInput.length) {
@@ -83,7 +70,6 @@ const Word = React.memo(function WordDisplay({
               </span>
             );
           })}
-          <span className="animate-blink-caret border-l-2 border-primary h-full"></span>
         </span>
       );
     }
@@ -130,7 +116,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
-  const [currentTip, setCurrentTip] = useState<string>("");
 
   const mainContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -151,7 +136,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setTimeRemaining(TEST_DURATION_SECONDS);
     setElapsedTime(0);
     setTestStartTime(null);
-    setCurrentTip("");
     wordStatusMap.clear();
 
     if (isNewTest && practiceChallenge) {
@@ -296,8 +280,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setScore(finalScore);
     setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars, incorrectChars });
 
-    setCurrentTip(typingTips[Math.floor(Math.random() * typingTips.length)]);
-    
     const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
     const scoreData: NewScoreData = {
       wpm: Math.max(0, finalWpm),
@@ -322,7 +304,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   useEffect(() => {
     if (mainContainerRef.current) {
-      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>(`span.bg-primary\\/20, span.underline`);
+      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>(`span.bg-primary\\/20, span.text-primary`);
       if (currentWordElement) {
         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -555,14 +537,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     <p className="text-sm text-muted-foreground">Words Per Minute</p>
                     <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
                 </div>
-                {currentTip && (
-                  <div className="mb-3 pt-2 text-sm sm:text-base text-muted-foreground text-left border-t border-border/50 pb-3">
-                    <p className="flex items-start">
-                      <Lightbulb className="h-5 w-5 mr-2 mt-0.5 flex-shrink-0 text-yellow-500" />
-                      <span><strong>Typing Tip:</strong> {currentTip}</span>
-                    </p>
-                  </div>
-                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
                   <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score}</span></div>
                   <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
