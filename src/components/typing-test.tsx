@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Share2, Lightbulb } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -63,7 +63,7 @@ const Word = React.memo(function WordDisplay({
                 className={cn({
                   'text-green-600 dark:text-green-400': charStatus === 'correct',
                   'text-destructive': charStatus === 'incorrect',
-                  'text-primary': charStatus === 'upcoming', // Use primary for upcoming chars in current word
+                  'text-primary': charStatus === 'upcoming',
                 })}
               >
                 {char}
@@ -97,7 +97,8 @@ Word.displayName = 'Word';
 
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<string[]>([]);
-  const [userInput, setUserInput] = useState<string>("");
+  const [practiceInput, setPracticeInput] = useState<string>(""); // For Practice Mode
+  const [standardInput, setStandardInput] = useState<string>(""); // For Standard Modes
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
 
   const [timeRemaining, setTimeRemaining] = useState(TEST_DURATION_SECONDS);
@@ -128,7 +129,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setTestStarted(false);
     setTestFinished(false);
     setCurrentWordIndex(0);
-    setUserInput("");
+    setPracticeInput("");
+    setStandardInput("");
     setWpm(0);
     setAccuracy(100);
     setScore(0);
@@ -143,6 +145,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
   }, [practiceChallenge, onPracticeTestCompleted]);
 
+  const processWord = useCallback((typedWord: string) => {
+    if (testFinished || currentWordIndex >= words.length) return;
+
+    const currentWord = words[currentWordIndex];
+    const isCorrect = typedWord === currentWord;
+    wordStatusMap.set(currentWordIndex, isCorrect ? 'correct' : 'incorrect');
+
+    setCurrentWordIndex(prev => prev + 1);
+  }, [testFinished, currentWordIndex, words]);
+
 
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
@@ -152,8 +164,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const lang = languageToLoad || selectedLanguage;
     const diff = difficultyToLoad || selectedDifficulty;
     
-    // The AI doesn't have a 'practice' difficulty. We'll use 'intermediate' text for practice mode.
-    // The 'practice' setting only affects the UI (timer, input method).
     const difficultyForApi = diff === 'practice' ? 'intermediate' : diff;
 
     try {
@@ -167,7 +177,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       setWords(errorMessage.split(' '));
     } finally {
       setIsLoadingText(false);
-      // Focus appropriate input based on mode
       if (diff === 'practice') {
         mainContainerRef.current?.focus();
       } else {
@@ -201,7 +210,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     };
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [practiceChallenge]); // Removed dependencies to avoid re-running on language/loadNewTest/resetTest change
+  }, [practiceChallenge]);
 
 
   useEffect(() => {
@@ -222,15 +231,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         }
       };
 
-      updateTimer(); // Initial call
-      timerId = setInterval(updateTimer, 500); // Update twice a second
+      updateTimer();
+      timerId = setInterval(updateTimer, 500);
     }
     return () => {
       if(timerId) clearInterval(timerId);
     };
   }, [testStarted, testFinished, testStartTime, isPracticeMode]);
 
-  // Effect to end the standard test when all words are typed
   useEffect(() => {
     if (!isPracticeMode && testStarted && words.length > 0 && currentWordIndex === words.length) {
       if (!testFinished) {
@@ -264,7 +272,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       const word = words[i];
       if (wordStatusMap.get(i) === 'correct') {
         correctWords++;
-        correctChars += word.length + 1; // +1 for space
+        correctChars += word.length + 1;
       } else if (wordStatusMap.get(i) === 'incorrect') {
         incorrectWords++;
         incorrectChars += word.length + 1;
@@ -328,17 +336,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     };
   }, [testFinished, loadNewTest, selectedLanguage, selectedDifficulty]);
 
-  const processWord = useCallback(() => {
-    if (testFinished || currentWordIndex >= words.length) return;
-
-    const currentWord = words[currentWordIndex];
-    const isCorrect = userInput.trim() === currentWord;
-    wordStatusMap.set(currentWordIndex, isCorrect ? 'correct' : 'incorrect');
-
-    setCurrentWordIndex(prev => prev + 1);
-    setUserInput("");
-  }, [userInput, currentWordIndex, words, testFinished]);
-
   const handleStandardInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (testFinished || currentWordIndex >= words.length) return;
     if (!testStarted) {
@@ -347,10 +344,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
     const value = e.target.value;
     if (value.endsWith(' ')) {
-      processWord();
-    } else {
-      setUserInput(value);
+      const typedWords = value.trim().split(' ');
+      const wordToProcess = typedWords[currentWordIndex];
+      if (wordToProcess) {
+        processWord(wordToProcess);
+      }
     }
+    setStandardInput(value);
   };
   
   const handlePracticeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -363,15 +363,17 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
     if (event.key === ' ') {
         event.preventDefault();
-        if (userInput.trim() !== '') {
-          processWord();
+        const wordToProcess = practiceInput.trim();
+        if (wordToProcess !== '') {
+          processWord(wordToProcess);
+          setPracticeInput("");
         }
     } else if (event.key === 'Backspace') {
         event.preventDefault();
-        setUserInput(prev => prev.slice(0, -1));
+        setPracticeInput(prev => prev.slice(0, -1));
     } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
-        setUserInput(prev => prev + event.key);
+        setPracticeInput(prev => prev + event.key);
     }
   };
 
@@ -389,24 +391,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     loadNewTest(newLanguage, selectedDifficulty);
   };
   
-  const handleShareScore = async () => {
-    const shareText = `I just scored ${score} points (${wpm} WPM at ${accuracy}% accuracy) on TypeDash! Try to beat my score at ${window.location.href}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'My TypeDash Score', text: shareText });
-      } catch (error) { console.error('Error sharing score:', error); }
-    } else {
-      console.warn("Share API not supported in this browser.");
-    }
-  };
-
   const handleTryAgain = () => {
     resetTest();
-    // This trick forces a re-render of the words to reset their state
     const currentWords = [...words];
     setWords([]);
     setTimeout(() => setWords(currentWords), 0);
-    // Refocus the correct input
     if (isPracticeMode) {
       mainContainerRef.current?.focus();
     } else {
@@ -501,11 +490,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 ) : (
                   words.map((word, index) => (
                     <Word
-                      key={`${word}-${index}-${words.length}`} // More unique key to fix duplicate word issue
+                      key={`${word}-${index}-${words.length}`}
                       word={word}
                       wordIndex={index}
                       currentWordIndex={currentWordIndex}
-                      userInput={userInput}
+                      userInput={practiceInput}
                       isPractice={isPracticeMode}
                     />
                   ))
@@ -517,9 +506,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   <Input 
                     ref={inputRef}
                     type="text"
-                    className="w-full text-center text-lg font-mono"
+                    className="w-full text-left text-lg font-mono"
                     placeholder="Start typing here..."
-                    value={userInput}
+                    value={standardInput}
                     onChange={handleStandardInputChange}
                     disabled={testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length}
                     autoFocus
@@ -543,13 +532,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
                   <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
                 </div>
-
                 <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                     <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
                       <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
-                    </Button>
-                    <Button onClick={handleShareScore} variant="outline" size="sm" className="w-full sm:w-auto">
-                      <Share2 className="mr-1.5 h-4 w-4" /> Share Score
                     </Button>
                 </div>
               </CardContent>
@@ -559,7 +544,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {testFinished && (
             <div className="flex flex-col items-center gap-4 mt-4">
               {isPracticeMode && (
-                 <div className="flex flex-col items-center gap-2 text-center">
+                 <div className="flex flex-col items-center gap-2 text-center mb-2">
                     <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
                     <div className="flex items-center gap-2">
                         <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
@@ -585,7 +570,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     New Test
                 </Button>
               </div>
-              <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+              <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-2">
                   <div className="flex items-center gap-2">
                       <Lightbulb className="h-5 w-5 text-yellow-400" />
                       <p className="font-semibold">Typing Tip:</p>
