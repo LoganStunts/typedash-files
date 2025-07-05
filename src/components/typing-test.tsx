@@ -24,6 +24,17 @@ const COMMON_WORDS_FOR_PRACTICE = [
     'a', 'about', 'all', 'also', 'an', 'and', 'any', 'are', 'as', 'at', 'back', 'be', 'because', 'been', 'but', 'by', 'can', 'come', 'could', 'day', 'do', 'down', 'even', 'find', 'first', 'for', 'from', 'get', 'give', 'go', 'good', 'has', 'have', 'he', 'her', 'here', 'him', 'his', 'how', 'I', 'if', 'in', 'into', 'is', 'it', 'its', 'just', 'know', 'like', 'look', 'make', 'man', 'many', 'me', 'more', 'my', 'new', 'no', 'not', 'now', 'of', 'on', 'one', 'only', 'or', 'other', 'our', 'out', 'people', 'say', 'see', 'she', 'so', 'some', 'take', 'tell', 'than', 'that', 'the', 'their', 'them', 'then', 'there', 'these', 'they', 'thing', 'think', 'this', 'those', 'time', 'to', 'two', 'up', 'use', 'very', 'want', 'was', 'way', 'we', 'well', 'what', 'when', 'which', 'who', 'will', 'with', 'work', 'world', 'would', 'year', 'you', 'your', 'after', 'again', 'air', 'along', 'always', 'another', 'answer', 'around', 'away', 'call', 'came', 'change', 'different', 'does', 'end', 'every', 'follow', 'food', 'form', 'found', 'friend', 'great', 'group', 'hand', 'help', 'home', 'house', 'important', 'keep', 'kind', 'land', 'large', 'last', 'learn', 'leave', 'left', 'let', 'letter', 'life', 'light', 'line', 'little', 'live', 'long', 'mean', 'men', 'might', 'mind', 'mother', 'move', 'much', 'must', 'name', 'near', 'need', 'never', 'next', 'old', 'open', 'own', 'page', 'part', 'place', 'plant', 'play', 'point', 'put', 'question', 'read', 'right', 'same', 'school', 'second', 'seem', 'sentence', 'set', 'should', 'show', 'side', 'small', 'sound', 'spell', 'still', 'story', 'study', 'such', 'talk', 'teacher', 'through', 'too', 'try', 'turn', 'under', 'until', 'us', 'walk', 'watch', 'water', 'while', 'white', 'why', 'word', 'write',
 ];
 
+const TYPING_TIPS = [
+  "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
+  "Maintain a good posture. Sit up straight, keep your feet flat, and don't slouch.",
+  "Use all your fingers, not just your index fingers. Proper hand positioning is key.",
+  "Avoid looking at the keyboard. This will train your muscle memory.",
+  "Practice consistently, even if it's just for 5-10 minutes a day.",
+  "Take short breaks during long practice sessions to avoid fatigue.",
+  "Use online typing tutors and games to make practice more fun.",
+  "Press keys with a light touch to type faster and with less effort."
+];
+
 interface TypingTestProps {
   onOpenLoginDialog: () => void;
   onOpenSignupDialog: () => void;
@@ -60,7 +71,7 @@ const Word = React.memo(function WordDisplay({
     // In practice mode, style the current word character-by-character
     if (isCurrent) {
       return (
-        <span className="mx-1 text-primary rounded p-1">
+        <span className="mx-1 p-1 rounded">
           {word.split('').map((char, charIndex) => {
             let charStatus = 'upcoming';
             if (charIndex < userInputForPractice.length) {
@@ -72,7 +83,7 @@ const Word = React.memo(function WordDisplay({
                 className={cn({
                   'text-green-600 dark:text-green-400': charStatus === 'correct',
                   'text-destructive': charStatus === 'incorrect',
-                  'text-primary': charStatus === 'upcoming',
+                  'text-muted-foreground': charStatus === 'upcoming',
                 })}
               >
                 {char}
@@ -126,6 +137,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
+  const [typingTip, setTypingTip] = useState<string>('');
 
   const mainContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -166,10 +178,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [testFinished, currentWordIndex, words]);
 
   const processStandardWords = useCallback((value: string) => {
-    const typedWords = value.split(' ');
+    const typedWords = value.trim().split(' ');
     
     // Clear status for words that are now ahead of the user's cursor
-    for (let i = typedWords.length - 1; i < words.length; i++) {
+    for (let i = typedWords.length; i < words.length; i++) {
         wordStatusMap.delete(words[i].key);
     }
 
@@ -187,7 +199,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       }
     });
 
-    const newCurrentWordIndex = typedWords.length > 0 ? typedWords.length - 1 : 0;
+    const newCurrentWordIndex = value.length > 0 ? typedWords.length - 1 : 0;
     setCurrentWordIndex(newCurrentWordIndex);
   }, [words]);
 
@@ -298,18 +310,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     let elapsedTimeSeconds;
     let wordCount;
     let typedWords;
-    let completedWordsArray;
-
+    
     if (isPracticeMode) {
         elapsedTimeSeconds = TEST_DURATION_SECONDS;
         wordCount = currentWordIndex;
         typedWords = words.slice(0, wordCount);
-        completedWordsArray = typedWords;
     } else {
         elapsedTimeSeconds = elapsedTime;
         wordCount = words.length;
         typedWords = words;
-        completedWordsArray = standardInput.trim().split(' ').filter(Boolean);
     }
     
     const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60);
@@ -360,10 +369,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, standardInput]);
 
+  useEffect(() => {
+    if (testFinished) {
+      const randomTip = TYPING_TIPS[Math.floor(Math.random() * TYPING_TIPS.length)];
+      setTypingTip(randomTip);
+    }
+  }, [testFinished]);
 
   useEffect(() => {
     if (mainContainerRef.current) {
-      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>(`span.bg-primary\\/20, span.text-primary`);
+      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>(`span.bg-primary\\/20`);
       if (currentWordElement) {
         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -583,47 +598,44 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                       <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
                     </Button>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {testFinished && (
-            <div className="flex flex-col items-center gap-4 mt-4">
-              {isPracticeMode && (
-                 <div className="flex flex-col items-center gap-2 text-center mb-2">
-                    <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
-                    <div className="flex items-center gap-2">
-                        <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
-                        <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
-                        <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
+                 <div className="flex flex-col items-center gap-4 mt-4">
+                    {isPracticeMode && (
+                        <div className="flex flex-col items-center gap-2 text-center mb-2">
+                            <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
+                            <div className="flex items-center gap-2">
+                                <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
+                                <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
+                                <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
+                            </div>
+                        </div>
+                    )}
+                    <div className="flex items-center justify-center gap-3">
+                        {!isPracticeMode && (
+                        <Button onClick={handleTryAgain} variant="outline" size="lg">
+                            <RefreshCcw className="mr-2 h-5 w-5" />
+                            Try Again
+                        </Button>
+                        )}
+                        <Button 
+                        onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} 
+                        variant="default" 
+                        size="lg" 
+                        className="bg-primary hover:bg-primary/90"
+                        >
+                            {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
+                            New Test
+                        </Button>
                     </div>
                 </div>
-              )}
-              <div className="flex items-center justify-center gap-3">
-                {!isPracticeMode && (
-                  <Button onClick={handleTryAgain} variant="outline" size="lg">
-                      <RefreshCcw className="mr-2 h-5 w-5" />
-                      Try Again
-                  </Button>
-                )}
-                <Button 
-                  onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} 
-                  variant="default" 
-                  size="lg" 
-                  className="bg-primary hover:bg-primary/90"
-                >
-                    {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
-                    New Test
-                </Button>
-              </div>
-              <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-2">
-                  <div className="flex items-center gap-2">
-                      <Lightbulb className="h-5 w-5 text-yellow-400" />
-                      <p className="font-semibold">Typing Tip:</p>
-                  </div>
-                  <p>Press <kbd>Enter</kbd> to start a new test quickly.</p>
-              </div>
-            </div>
+                <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border">
+                    <div className="flex items-center gap-2">
+                        <Lightbulb className="h-5 w-5 text-yellow-400" />
+                        <p className="font-semibold">Typing Tip:</p>
+                    </div>
+                    <p className="px-2">{typingTip}</p>
+                </div>
+              </CardContent>
+            </Card>
           )}
         </CardContent>
       </Card>
