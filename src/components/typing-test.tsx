@@ -165,18 +165,32 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setPracticeInput("");
   }, [testFinished, currentWordIndex, words]);
 
-  const processStandardWords = useCallback((typedWords: string) => {
-    const wordsToProcess = typedWords.trim().split(' ');
-    wordsToProcess.forEach((typedWord, index) => {
-        if (index < words.length) {
-            const currentWord = words[index].word;
-            const currentWordKey = words[index].key;
-            const isCorrect = typedWord === currentWord;
-            wordStatusMap.set(currentWordKey, isCorrect ? 'correct' : 'incorrect');
+  const processStandardWords = useCallback((value: string) => {
+    const typedWords = value.split(' ');
+    
+    // Clear status for words that are now ahead of the user's cursor
+    for (let i = typedWords.length - 1; i < words.length; i++) {
+        wordStatusMap.delete(words[i].key);
+    }
+
+    typedWords.forEach((typedWord, index) => {
+      if (index < words.length && typedWord) { // Only process if there's a corresponding word
+        const currentWordData = words[index];
+        const isCorrect = typedWord === currentWordData.word;
+        if (typedWord !== currentWordData.word && index < typedWords.length - 1) {
+            wordStatusMap.set(currentWordData.key, 'incorrect');
+        } else if (typedWord === currentWordData.word && index < typedWords.length - 1) {
+            wordStatusMap.set(currentWordData.key, 'correct');
+        } else {
+            wordStatusMap.delete(currentWordData.key); // It's the current word, don't color it yet
         }
+      }
     });
-    setCurrentWordIndex(wordsToProcess.length);
+
+    const newCurrentWordIndex = typedWords.length > 0 ? typedWords.length - 1 : 0;
+    setCurrentWordIndex(newCurrentWordIndex);
   }, [words]);
+
 
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
@@ -268,12 +282,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [testStarted, testFinished, testStartTime, isPracticeMode]);
 
   useEffect(() => {
-    if (!isPracticeMode && testStarted && words.length > 0 && currentWordIndex === words.length) {
-      if (!testFinished) {
-        setTestFinished(true);
-      }
+    if (!isPracticeMode && testStarted && words.length > 0 && currentWordIndex === words.length - 1) {
+        const lastTypedWord = standardInput.trim().split(' ').pop();
+        if (lastTypedWord === words[words.length - 1].word) {
+            if (!testFinished) {
+              setTestFinished(true);
+            }
+        }
     }
-  }, [currentWordIndex, words.length, isPracticeMode, testStarted, testFinished]);
+  }, [currentWordIndex, words, isPracticeMode, testStarted, testFinished, standardInput]);
 
   useEffect(() => {
     if (!testFinished || !testStartTime) return;
@@ -281,15 +298,18 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     let elapsedTimeSeconds;
     let wordCount;
     let typedWords;
+    let completedWordsArray;
 
     if (isPracticeMode) {
         elapsedTimeSeconds = TEST_DURATION_SECONDS;
         wordCount = currentWordIndex;
         typedWords = words.slice(0, wordCount);
+        completedWordsArray = typedWords;
     } else {
         elapsedTimeSeconds = elapsedTime;
         wordCount = words.length;
         typedWords = words;
+        completedWordsArray = standardInput.trim().split(' ').filter(Boolean);
     }
     
     const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60);
@@ -299,15 +319,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     let correctWords = 0;
     let incorrectWords = 0;
     
-    typedWords.forEach((wordWithKey) => {
-      const { word, key } = wordWithKey;
-      if (wordStatusMap.get(key) === 'correct') {
-        correctWords++;
-        correctChars += word.length + 1;
-      } else if (wordStatusMap.get(key) === 'incorrect') {
-        incorrectWords++;
-        incorrectChars += word.length + 1;
-      }
+    typedWords.forEach((wordWithKey, index) => {
+        const status = wordStatusMap.get(wordWithKey.key);
+        if (status === 'correct') {
+            correctWords++;
+            correctChars += wordWithKey.word.length + 1; // +1 for space
+        } else if (status === 'incorrect') {
+            incorrectWords++;
+            incorrectChars += wordWithKey.word.length + 1;
+        }
     });
     
     const finalWpm = Math.floor((correctChars / 5) / elapsedTimeMinutes);
@@ -338,7 +358,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         addOnlineScore(scoreData, currentUser);
     }
 
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, standardInput]);
 
 
   useEffect(() => {
@@ -490,7 +510,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {!testFinished ? (
             <>
               {isPracticeMode && (
-                <div className="text-center text-sm text-muted-foreground">
+                 <div className="text-center text-sm text-muted-foreground">
                     Practice Mode: Type the common words for 60 seconds.
                 </div>
               )}
@@ -536,7 +556,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     placeholder="Start typing here..."
                     value={standardInput}
                     onChange={handleStandardInputChange}
-                    disabled={testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length}
+                    disabled={testFinished || isLoadingText || isErrorState}
                     autoFocus
                   />
                 </div>
