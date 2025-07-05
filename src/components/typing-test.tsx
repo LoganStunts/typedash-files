@@ -48,59 +48,21 @@ const Word = React.memo(function WordDisplay({
   word, 
   wordIndex, 
   currentWordIndex, 
-  userInput, 
-  isPracticeMode 
 }: { 
   word: string; 
   wordIndex: number; 
   currentWordIndex: number;
-  userInput: string; 
-  isPracticeMode: boolean; 
 }) {
   const isCurrent = wordIndex === currentWordIndex;
   const status = wordStatusMap.get(wordIndex);
 
-  // "Follow-along" style for the current word in practice mode
-  if (isCurrent && isPracticeMode) {
-    const wordChars = word.split('');
-    const typedChars = userInput.split('');
-    return (
-      <span className="mx-1" data-word-index={wordIndex} data-is-current={true}>
-        {wordChars.map((char, index) => {
-          let charStatusClass = "text-muted-foreground"; // Untyped character
-          const isCursorPosition = index === typedChars.length;
-          
-          if (index < typedChars.length) {
-            charStatusClass = typedChars[index] === char ? "text-primary" : "text-destructive bg-destructive/20 rounded";
-          }
-          
-          return (
-            <span key={index} className={cn(charStatusClass, isCursorPosition && "border-l-2 border-primary animate-blink-caret")}>
-              {char}
-            </span>
-          );
-        })}
-        {typedChars.length > wordChars.length && (
-          <>
-            <span className="text-destructive bg-destructive/20 rounded">
-              {userInput.substring(wordChars.length)}
-            </span>
-            <span className="border-l-2 border-primary animate-blink-caret">&nbsp;</span>
-          </>
-        )}
-      </span>
-    );
-  }
-
-  // Styling for all other words (completed, upcoming, or current in standard mode)
   return (
     <span
       data-word-index={wordIndex}
-      data-is-current={isCurrent}
       className={cn(
         'mx-1 transition-colors duration-150',
         {
-          'word-current': isCurrent && !isPracticeMode, // Simple underline for standard mode
+          'word-current': isCurrent,
           'word-correct': status === 'correct',
           'word-incorrect': status === 'incorrect',
           'word-upcoming': !status && !isCurrent,
@@ -163,12 +125,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       onPracticeTestCompleted();
     }
     
-    if (selectedDifficulty === 'practice') {
-        mainContainerRef.current?.focus();
-    } else {
-        inputRef.current?.focus();
-    }
-  }, [practiceChallenge, onPracticeTestCompleted, selectedDifficulty]);
+    inputRef.current?.focus();
+  }, [practiceChallenge, onPracticeTestCompleted]);
 
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
@@ -178,23 +136,18 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const lang = languageToLoad || selectedLanguage;
     const diff = difficultyToLoad || selectedDifficulty;
 
-    let newWords: string[] = [];
     try {
-        const result = await generateTypingText({ language: lang, difficulty: diff === 'practice' ? 'intermediate' : diff });
+        const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
-        newWords = result.text.split(/\s+/).filter(Boolean);
-      setWords(newWords);
+        const newWords = result.text.split(/\s+/).filter(Boolean);
+        setWords(newWords);
     } catch (error) {
       console.error("Failed to load new text:", error);
       const errorMessage = "Error: Could not load text. Click Reset.";
       setWords(errorMessage.split(' '));
     } finally {
       setIsLoadingText(false);
-       if (diff === 'practice') {
-        mainContainerRef.current?.focus();
-      } else {
-        inputRef.current?.focus();
-      }
+      inputRef.current?.focus();
     }
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
@@ -222,7 +175,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       }
     };
     init();
-  }, [practiceChallenge, selectedLanguage]);
+  }, [practiceChallenge, selectedLanguage, loadNewTest, resetTest]);
 
 
   useEffect(() => {
@@ -241,22 +194,22 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         }, 500);
       } else {
         // Standard Mode: Count up
-        if(testStarted && !testFinished && testStartTime !== null) {
-            timerId = setInterval(() => {
-                setElapsedTime((Date.now() - testStartTime) / 1000);
-            }, 100);
-        }
+        timerId = setInterval(() => {
+            setElapsedTime((Date.now() - testStartTime) / 1000);
+        }, 100);
       }
     }
-    return () => clearInterval(timerId);
+    return () => {
+      if(timerId) clearInterval(timerId);
+    };
   }, [testStarted, testFinished, testStartTime, isPracticeMode]);
 
   // Effect to end the standard test when all words are typed
   useEffect(() => {
-    if (!isPracticeMode && testStarted && currentWordIndex === words.length && words.length > 0) {
+    if (!isPracticeMode && testStarted && words.length > 0 && currentWordIndex === words.length) {
       setTestFinished(true);
     }
-  }, [currentWordIndex, words, isPracticeMode, testStarted]);
+  }, [currentWordIndex, words.length, isPracticeMode, testStarted]);
 
   useEffect(() => {
     if (!testFinished || !testStartTime) return;
@@ -342,8 +295,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
 
   const processWord = () => {
-    if (userInput.trim() === "" && !isPracticeMode) return;
-
     const currentWord = words[currentWordIndex];
     const isCorrect = userInput.trim() === currentWord;
     wordStatusMap.set(currentWordIndex, isCorrect ? 'correct' : 'incorrect');
@@ -352,33 +303,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setUserInput("");
   }
   
-  const handlePracticeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length) return;
-
-    if (!testStarted) {
-      setTestStarted(true);
-      setTestStartTime(Date.now());
-    }
-    
-    if (event.key === ' ') {
-      event.preventDefault();
-      processWord();
-      return;
-    }
-
-    if (event.key === 'Backspace') {
-      event.preventDefault();
-      setUserInput(prev => prev.slice(0, -1));
-      return;
-    }
-
-    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-      event.preventDefault();
-      setUserInput(prev => prev + event.key);
-    }
-  };
-
-  const handleStandardKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length) return;
 
     if (!testStarted) {
@@ -421,9 +346,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
   const handleTryAgain = () => {
     resetTest();
-    // After reset, we need to re-initiate the text based on current words
     const currentWords = [...words];
-    setWords([]); // Force re-render of words
+    setWords([]);
     setTimeout(() => setWords(currentWords), 0);
   };
 
@@ -449,7 +373,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   <SelectItem value="expert">Expert</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={!!practiceChallenge || isPracticeMode}>
+              <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={!!practiceChallenge}>
                 <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Language" />
@@ -488,7 +412,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {!testFinished ? (
             <>
               {isPracticeMode && !practiceChallenge && (
-                 <div className="text-center text-sm text-muted-foreground mb-2">
+                <div className="text-center text-sm text-muted-foreground mb-2">
                     Practice Mode: Type the most common words for 60 seconds.
                 </div>
               )}
@@ -496,18 +420,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                 ref={mainContainerRef}
                 className={cn(
                   "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                  isPracticeMode || selectedDifficulty === 'beginner'
+                  (selectedDifficulty === 'practice' || selectedDifficulty === 'beginner')
                     ? "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]"
                     : "text-base h-[120px] sm:text-lg sm:h-[140px]",
                   "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                   (isLoadingText || isErrorState) && "text-muted-foreground",
-                  isPracticeMode && "cursor-text",
                 )}
-                onClick={() => { if(isPracticeMode) mainContainerRef.current?.focus(); else inputRef.current?.focus(); }}
-                onKeyDown={isPracticeMode ? handlePracticeKeyDown : undefined}
-                role={isPracticeMode ? "textbox" : undefined}
-                aria-readonly="true"
-                tabIndex={isPracticeMode ? 0 : -1}
+                onClick={() => inputRef.current?.focus()}
               >
                 {isLoadingText ? (
                   <span className="animate-pulse">Loading...</span>
@@ -520,44 +439,35 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                       word={word}
                       wordIndex={index}
                       currentWordIndex={currentWordIndex}
-                      userInput={userInput}
-                      isPracticeMode={isPracticeMode}
                     />
                   ))
                 )}
-                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && isPracticeMode && (
+                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && (
                     <div className="w-full text-center text-primary font-semibold">
-                        <p>Wait for the timer to finish to see your final score.</p>
-                    </div>
-                 )}
-                 {currentWordIndex >= words.length && !isLoadingText && !isErrorState && !isPracticeMode && (
-                    <div className="w-full text-center text-primary font-semibold">
-                        <p>All words typed! Test finished.</p>
+                        <p>{isPracticeMode ? "Wait for the timer to finish to see your final score." : "All words typed! Test finished."}</p>
                     </div>
                  )}
               </div>
 
-              {!isPracticeMode && (
-                <div className="mt-4 flex items-center justify-center gap-4">
-                  <Input 
-                    ref={inputRef}
-                    type="text"
-                    className="w-full text-center text-lg font-mono"
-                    placeholder="Start typing here..."
-                    value={userInput}
-                    onChange={(e) => {
-                        if (!testStarted) {
-                            setTestStarted(true);
-                            setTestStartTime(Date.now());
-                        }
-                        setUserInput(e.target.value)
-                    }}
-                    onKeyDown={handleStandardKeyDown}
-                    disabled={testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length}
-                    autoFocus
-                  />
-                </div>
-              )}
+              <div className="mt-4 flex items-center justify-center gap-4">
+                <Input 
+                  ref={inputRef}
+                  type="text"
+                  className="w-full text-center text-lg font-mono"
+                  placeholder="Start typing here..."
+                  value={userInput}
+                  onChange={(e) => {
+                      if (!testStarted) {
+                          setTestStarted(true);
+                          setTestStartTime(Date.now());
+                      }
+                      setUserInput(e.target.value)
+                  }}
+                  onKeyDown={handleKeyDown}
+                  disabled={testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length}
+                  autoFocus
+                />
+              </div>
 
               <div className="flex items-center justify-center gap-4 mt-2">
                 <Button onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} variant="outline" size="sm" disabled={isLoadingText}>
@@ -640,7 +550,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         isOpen={isScoreboardOpen} 
         onOpenChange={setIsScoreboardOpen} 
         onStartPractice={(text) => {
-          onPracticeTestCompleted(); // Clear any existing practice context
+          onPracticeTestCompleted();
           const practiceWords = text.split(/\s+/).filter(Boolean);
           setWords(practiceWords);
           setSelectedDifficulty('practice');
