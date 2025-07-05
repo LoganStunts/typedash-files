@@ -51,7 +51,7 @@ const Word = React.memo(function WordDisplay({
   if (isPractice) {
     if (isCurrent) {
       return (
-        <span className="mx-1 text-primary rounded">
+        <span className="mx-1 text-primary rounded p-1">
           {word.split('').map((char, charIndex) => {
             let charStatus = 'upcoming';
             if (charIndex < userInput.length) {
@@ -475,7 +475,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           {!testFinished ? (
             <>
               {isPracticeMode && (
-                <div className="text-center text-sm text-muted-foreground mb-2">
+                <div className="text-center text-sm text-muted-foreground">
                     Practice Mode: Type the words for 60 seconds.
                 </div>
               )}
@@ -558,8 +558,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
           {testFinished && (
             <div className="flex flex-col items-center gap-4 mt-4">
-               {isPracticeMode && (
-                 <div className="flex flex-col items-center gap-2 text-center mb-4">
+              {isPracticeMode && (
+                 <div className="flex flex-col items-center gap-2 text-center">
                     <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
                     <div className="flex items-center gap-2">
                         <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
@@ -584,6 +584,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
                     New Test
                 </Button>
+              </div>
+              <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
+                  <div className="flex items-center gap-2">
+                      <Lightbulb className="h-5 w-5 text-yellow-400" />
+                      <p className="font-semibold">Typing Tip:</p>
+                  </div>
+                  <p>Press <kbd>Enter</kbd> to start a new test quickly.</p>
               </div>
             </div>
           )}
