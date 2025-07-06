@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -208,6 +209,17 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const lang = languageToLoad || selectedLanguage;
     const diff = difficultyToLoad || selectedDifficulty;
 
+    const focusCorrectElement = () => {
+      // Use a timeout to ensure the element is rendered and ready for focus
+      setTimeout(() => {
+        if (diff === 'practice') {
+          mainContainerRef.current?.focus();
+        } else {
+          inputRef.current?.focus();
+        }
+      }, 0);
+    };
+
     // Point 1: Practice mode uses the local common word list and works fully offline.
     // It generates a new, random test every time.
     if (diff === 'practice') {
@@ -219,7 +231,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       const wordsWithKeys = practiceWords.map((word, index) => ({ word, key: `${index}-${word}` }));
       setWords(wordsWithKeys);
       setIsLoadingText(false);
-      mainContainerRef.current?.focus();
+      focusCorrectElement();
       return;
     }
 
@@ -244,7 +256,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           // Update the difficulty in the UI to match the test we loaded.
           setSelectedDifficulty(data.difficulty); 
           setIsLoadingText(false);
-          inputRef.current?.focus();
+          focusCorrectElement();
           return;
         } else {
           // If no cached response, fall through to the error state below.
@@ -273,7 +285,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       setWords(errorMessage);
     } finally {
       setIsLoadingText(false);
-      inputRef.current?.focus();
+      focusCorrectElement();
     }
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
@@ -622,7 +634,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     value={standardInput}
                     onChange={handleStandardInputChange}
                     disabled={testFinished || isLoadingText || isErrorState}
-                    autoFocus
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
                   />
                 </div>
               )}
