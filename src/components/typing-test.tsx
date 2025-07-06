@@ -52,12 +52,14 @@ type WordWithKey = {
 
 const Word = React.memo(function WordDisplay({
   word,
+  wordIndex,
   isCurrent,
   isPractice,
   status,
   userInputForWord,
 }: {
   word: string;
+  wordIndex: number;
   isCurrent: boolean;
   isPractice: boolean;
   status?: 'correct' | 'incorrect';
@@ -65,28 +67,28 @@ const Word = React.memo(function WordDisplay({
 }) {
 
   if (status === 'correct') {
-    return <span className="mx-1 p-1 rounded word-correct">{word}</span>;
+    return <span data-word-index={wordIndex} className="mx-1 p-1 rounded word-correct">{word}</span>;
   }
   if (status === 'incorrect') {
-    return <span className="mx-1 p-1 rounded word-incorrect">{word}</span>;
+    return <span data-word-index={wordIndex} className="mx-1 p-1 rounded word-incorrect">{word}</span>;
   }
 
   // Current word styling
   if (isCurrent) {
     return (
-      <span className={cn('mx-1 p-1 rounded', { 'word-current': !isPractice })}>
+      <span data-word-index={wordIndex} className={cn('mx-1 p-1 rounded', { 'word-current': !isPractice })}>
         {word.split('').map((char, charIndex) => {
           let charStatus = 'upcoming';
           if (charIndex < userInputForWord.length) {
             charStatus = userInputForWord[charIndex] === char ? 'char-correct' : 'char-incorrect';
           }
-          const isCursor = isPractice && charIndex === userInputForWord.length;
+          const isCursor = charIndex === userInputForWord.length;
           return (
             <span
               key={charIndex}
               className={cn(charStatus, {
                 'text-muted-foreground': charStatus === 'upcoming',
-                'cursor': isCursor,
+                'cursor': isCursor && !isPractice,
               })}
             >
               {char}
@@ -105,7 +107,7 @@ const Word = React.memo(function WordDisplay({
 
   // Upcoming word
   return (
-    <span className="mx-1 p-1 rounded word-upcoming">
+    <span data-word-index={wordIndex} className="mx-1 p-1 rounded word-upcoming">
       {word}
     </span>
   );
@@ -142,6 +144,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [typingTip, setTypingTip] = useState<string>('');
 
   const mainContainerRef = useRef<HTMLDivElement>(null); // For practice mode focus
+  const wordDisplayRef = useRef<HTMLDivElement>(null); // For standard mode word container
   const inputRef = useRef<HTMLInputElement>(null); // For standard mode focus
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
   
@@ -168,46 +171,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     }
   }, [practiceChallenge, onPracticeTestCompleted]);
   
-  const calculateLiveWPM = useCallback(() => {
-    if (!testStarted || !testStartTime) return;
-    
-    const now = Date.now();
-    const currentElapsedTimeSeconds = (now - testStartTime) / 1000;
-    
-    if (currentElapsedTimeSeconds < 1) return;
-
-    let correctChars = 0;
-
-    if (isPracticeMode) {
-      // WPM logic for Practice Mode
-      words.forEach((wordData, index) => {
-          if (index < currentWordIndex) {
-              if (wordStatusMap.current.get(wordData.key) === 'correct') {
-                  correctChars += wordData.word.length + 1; // +1 for the space
-              }
-          }
-      });
-      const currentWord = words[currentWordIndex]?.word || '';
-      for (let i = 0; i < userInput.length; i++) {
-          if (userInput[i] === currentWord[i]) {
-              correctChars++;
-          }
-      }
-    } else {
-      // WPM logic for Standard Modes
-      const typedWords = fullInput.trim().split(' ');
-      typedWords.forEach((typedWord, index) => {
-        if (words[index] && typedWord === words[index].word) {
-            correctChars += words[index].word.length + 1; // +1 for space
-        }
-      });
-    }
-    
-    const wpmValue = Math.round((correctChars / 5) / (currentElapsedTimeSeconds / 60));
-    setWpm(wpmValue > 0 ? wpmValue : 0);
-
-  }, [testStarted, testStartTime, isPracticeMode, words, currentWordIndex, userInput, fullInput]);
-
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
     resetTest(true);
@@ -330,16 +293,24 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           if (timeLeft <= 0) {
             setTestFinished(true);
           }
+          // WPM calculation for practice mode
+          let correctChars = 0;
+          words.slice(0, currentWordIndex).forEach((wordData) => {
+            if (wordStatusMap.current.get(wordData.key) === 'correct') {
+              correctChars += wordData.word.length + 1; // +1 for space
+            }
+          });
+          const wpmValue = Math.round((correctChars / 5) / (secondsPassed / 60));
+          setWpm(wpmValue > 0 ? wpmValue : 0);
         } else {
           setElapsedTime(secondsPassed);
         }
-        calculateLiveWPM(); // Recalculate WPM on interval for both modes
       }, 500);
     }
     return () => {
       if(timerId) clearInterval(timerId);
     };
-  }, [testStarted, testFinished, testStartTime, isPracticeMode, calculateLiveWPM]);
+  }, [testStarted, testFinished, testStartTime, isPracticeMode, words, currentWordIndex]);
 
   useEffect(() => {
     if (!testFinished || !testStartTime) return;
@@ -478,23 +449,42 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       if (testFinished || isLoadingText || isErrorState) return;
       const value = e.target.value;
 
+      let startTime = testStartTime;
       if (!testStarted) {
           setTestStarted(true);
-          setTestStartTime(Date.now());
+          const now = Date.now();
+          setTestStartTime(now);
+          startTime = now;
       }
       
-      if (value.split(' ').length > words.length) return;
+      if (value.split(' ').length > words.length + 1) return;
       
+      setFullInput(value);
+      
+      // Live WPM calculation
+      if (startTime) {
+          const now = Date.now();
+          const currentElapsedTimeSeconds = (now - startTime) / 1000;
+          if (currentElapsedTimeSeconds > 0) {
+              const typedWordsArray = value.trim().split(' ');
+              let correctChars = 0;
+              typedWordsArray.forEach((typedWord, index) => {
+                  if (words[index] && typedWord === words[index].word) {
+                      correctChars += words[index].word.length + 1;
+                  }
+              });
+              const wpmValue = Math.round((correctChars / 5) / (currentElapsedTimeSeconds / 60));
+              setWpm(wpmValue > 0 ? wpmValue : 0);
+          }
+      }
+
       const endsWithSpace = value.endsWith(' ');
       const typedWordCount = value.trim().split(' ').length;
-
       if (endsWithSpace && typedWordCount === words.length) {
           setFullInput(value.trim());
           setTestFinished(true);
           return;
       }
-      
-      setFullInput(value);
   };
 
 
@@ -532,6 +522,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   // Logic for standard test display
   const typedWords = fullInput.split(' ');
   const standardCurrentWordIndex = typedWords.length - 1;
+
+  useEffect(() => {
+    if (isPracticeMode || !wordDisplayRef.current) return;
+
+    const currentWordElement = wordDisplayRef.current.querySelector<HTMLElement>(`[data-word-index='${standardCurrentWordIndex}']`);
+    
+    if (currentWordElement) {
+         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [standardCurrentWordIndex, isPracticeMode]);
 
   return (
     <>
@@ -616,6 +616,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     <Word
                       key={wordWithKey.key}
                       word={wordWithKey.word}
+                      wordIndex={index}
                       isCurrent={index === currentWordIndex}
                       userInputForWord={userInput}
                       isPractice={true}
@@ -627,12 +628,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
             ) : (
               // UI for Standard Modes
               <>
-                <div className={cn(
-                  "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
-                  "text-base h-[120px] sm:text-lg sm:h-[140px]",
-                  "overflow-y-auto outline-none",
-                  (isLoadingText || isErrorState) && "text-muted-foreground"
-                )}>
+                <div 
+                  ref={wordDisplayRef}
+                  className={cn(
+                    "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
+                    "text-base h-[120px] sm:text-lg sm:h-[140px]",
+                    "overflow-y-auto outline-none",
+                    (isLoadingText || isErrorState) && "text-muted-foreground"
+                  )}
+                >
                     {isLoadingText ? (
                       <span className="animate-pulse">Loading...</span>
                     ) : isErrorState ? (
@@ -648,6 +652,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                             <Word
                               key={wordData.key}
                               word={wordData.word}
+                              wordIndex={index}
                               isCurrent={isCurrent}
                               isPractice={false}
                               status={status}
@@ -665,6 +670,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   disabled={isLoadingText || isErrorState}
                   className="w-full font-mono text-lg"
                   placeholder={!testStarted ? 'Start typing here...' : ''}
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck="false"
                 />
               </>
             )
