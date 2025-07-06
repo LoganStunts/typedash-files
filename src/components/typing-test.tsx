@@ -19,6 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
+import { PREFETCHED_CHALLENGE_CACHE, PREFETCHED_CHALLENGE_URL } from '@/lib/pwa-constants';
 
 const COMMON_WORDS_FOR_PRACTICE = [
     'a', 'about', 'all', 'also', 'an', 'and', 'any', 'are', 'as', 'at', 'back', 'be', 'because', 'been', 'but', 'by', 'can', 'come', 'could', 'day', 'do', 'down', 'even', 'find', 'first', 'for', 'from', 'get', 'give', 'go', 'good', 'has', 'have', 'he', 'her', 'here', 'him', 'his', 'how', 'I', 'if', 'in', 'into', 'is', 'it', 'its', 'just', 'know', 'like', 'look', 'make', 'man', 'many', 'me', 'more', 'my', 'new', 'no', 'not', 'now', 'of', 'on', 'one', 'only', 'or', 'other', 'our', 'out', 'people', 'say', 'see', 'she', 'so', 'some', 'take', 'tell', 'than', 'that', 'the', 'their', 'them', 'then', 'there', 'these', 'they', 'thing', 'think', 'this', 'those', 'time', 'to', 'two', 'up', 'use', 'very', 'want', 'was', 'way', 'we', 'well', 'what', 'when', 'which', 'who', 'will', 'with', 'work', 'world', 'would', 'year', 'you', 'your', 'after', 'again', 'air', 'along', 'always', 'another', 'answer', 'around', 'away', 'call', 'came', 'change', 'different', 'does', 'end', 'every', 'follow', 'food', 'form', 'found', 'friend', 'great', 'group', 'hand', 'help', 'home', 'house', 'important', 'keep', 'kind', 'land', 'large', 'last', 'learn', 'leave', 'left', 'let', 'letter', 'life', 'light', 'line', 'little', 'live', 'long', 'mean', 'men', 'might', 'mind', 'mother', 'move', 'much', 'must', 'name', 'near', 'need', 'never', 'next', 'old', 'open', 'own', 'page', 'part', 'place', 'plant', 'play', 'point', 'put', 'question', 'read', 'right', 'same', 'school', 'second', 'seem', 'sentence', 'set', 'should', 'show', 'side', 'small', 'sound', 'spell', 'still', 'story', 'study', 'such', 'talk', 'teacher', 'through', 'too', 'try', 'turn', 'under', 'until', 'us', 'walk', 'watch', 'water', 'while', 'white', 'why', 'word', 'write',
@@ -67,41 +68,39 @@ const Word = React.memo(function WordDisplay({
 }) {
   const status = wordStatusMap.get(wordKey);
 
-  if (isPractice) {
-    // In practice mode, style the current word character-by-character
-    if (isCurrent) {
-      return (
-        <span className="mx-1 p-1 rounded">
-          {word.split('').map((char, charIndex) => {
-            let charStatus = 'upcoming';
-            if (charIndex < userInputForPractice.length) {
-              charStatus = userInputForPractice[charIndex] === char ? 'correct' : 'incorrect';
-            }
-            return (
-              <span
-                key={charIndex}
-                className={cn({
-                  'text-green-600 dark:text-green-400': charStatus === 'correct',
-                  'text-destructive': charStatus === 'incorrect',
-                  'text-muted-foreground': charStatus === 'upcoming',
-                })}
-              >
-                {char}
-              </span>
-            );
-          })}
-        </span>
-      );
-    }
+  // In practice mode, style the current word character-by-character
+  if (isPractice && isCurrent) {
+    return (
+      <span className="mx-1 p-1 rounded">
+        {word.split('').map((char, charIndex) => {
+          let charStatus = 'upcoming';
+          if (charIndex < userInputForPractice.length) {
+            charStatus = userInputForPractice[charIndex] === char ? 'correct' : 'incorrect';
+          }
+          return (
+            <span
+              key={charIndex}
+              className={cn({
+                'text-green-600 dark:text-green-400': charStatus === 'correct',
+                'text-destructive': charStatus === 'incorrect',
+                'text-muted-foreground': charStatus === 'upcoming',
+              })}
+            >
+              {char}
+            </span>
+          );
+        })}
+      </span>
+    );
   }
 
-  // Standard style for all modes (including non-current words in practice mode)
+  // Standard highlight for standard modes, or non-current words in practice.
   return (
     <span
       className={cn(
         'mx-1 transition-colors duration-150 p-1 rounded',
         {
-          'bg-primary/20': isCurrent && !isPractice, // Standard mode current word highlight
+          'bg-primary/20': isCurrent,
           'word-correct': status === 'correct',
           'word-incorrect': status === 'incorrect',
           'word-upcoming': !status && !isCurrent,
@@ -113,7 +112,6 @@ const Word = React.memo(function WordDisplay({
   );
 });
 Word.displayName = 'Word';
-
 
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
@@ -203,7 +201,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setCurrentWordIndex(newCurrentWordIndex);
   }, [words]);
 
-
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
     resetTest(true);
@@ -212,6 +209,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const lang = languageToLoad || selectedLanguage;
     const diff = difficultyToLoad || selectedDifficulty;
 
+    // Point 1: Practice mode uses the local common word list and works fully offline.
+    // It generates a new, random test every time.
     if (diff === 'practice') {
       const practiceWords = [];
       for (let i = 0; i < 200; i++) {
@@ -225,6 +224,44 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       return;
     }
 
+    const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
+
+    // Point 2: For standard modes, check if offline and load the pre-fetched challenge.
+    if (!isOnline) {
+      console.log("Offline mode detected. Attempting to load pre-fetched challenge.");
+      try {
+        const cache = await caches.open(PREFETCHED_CHALLENGE_CACHE);
+        const cachedResponse = await cache.match(PREFETCHED_CHALLENGE_URL);
+
+        if (cachedResponse) {
+          console.log("Found pre-fetched challenge in cache.");
+          const data = await cachedResponse.json();
+          if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
+          
+          const newWords = data.text.split(/\s+/).filter(Boolean);
+          const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
+          
+          setWords(wordsWithKeys);
+          // Update the difficulty in the UI to match the test we loaded.
+          setSelectedDifficulty(data.difficulty); 
+          setIsLoadingText(false);
+          inputRef.current?.focus();
+          return;
+        } else {
+          // If no cached response, fall through to the error state below.
+          throw new Error("You are offline and no pre-fetched challenge is available.");
+        }
+      } catch (error) {
+        console.error("Failed to load offline text:", error);
+        // Display a more specific offline error message.
+        const errorMessage = [{ word: "Error:", key: 'err1' }, { word: "You", key: 'err2' }, { word: "are", key: 'err3' }, { word: "offline", key: 'err4' }, { word: "and", key: 'err5' }, { word: "no", key: 'err6' }, { word: "challenge", key: 'err7' }, { word: "is", key: 'err8' }, { word: "saved.", key: 'err9' }];
+        setWords(errorMessage);
+        setIsLoadingText(false);
+        return; // Stop execution
+      }
+    }
+
+    // Online logic for standard modes
     try {
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
@@ -310,6 +347,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     let elapsedTimeSeconds;
     let wordCount;
     let typedWords;
+    let actualTypedWords;
     
     if (isPracticeMode) {
         elapsedTimeSeconds = TEST_DURATION_SECONDS;
@@ -319,6 +357,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         elapsedTimeSeconds = elapsedTime;
         wordCount = words.length;
         typedWords = words;
+        actualTypedWords = standardInput.trim().split(' ');
     }
     
     const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60);
@@ -329,7 +368,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     let incorrectWords = 0;
     
     typedWords.forEach((wordWithKey, index) => {
-        const status = wordStatusMap.get(wordWithKey.key);
+        let status;
+        if(isPracticeMode){
+          status = wordStatusMap.get(wordWithKey.key);
+        } else {
+          status = actualTypedWords && actualTypedWords[index] === wordWithKey.word ? 'correct' : 'incorrect';
+        }
+        
         if (status === 'correct') {
             correctWords++;
             correctChars += wordWithKey.word.length + 1; // +1 for space
@@ -435,7 +480,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         setPracticeInput(prev => prev + event.key);
     }
   };
-
 
   const handleDifficultyChange = (newDifficulty: Difficulty) => {
     setSelectedDifficulty(newDifficulty);
@@ -579,28 +623,27 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
             </>
           ) : (
             <Card className="text-center p-3 sm:p-4 bg-green-500/10 dark:bg-green-800/20 border-green-500/50 rounded-lg shadow-md">
-              <CardHeader className="p-0 mb-1 sm:mb-2">
-                <CardTitle className="text-lg sm:text-xl text-primary">Test Completed!</CardTitle>
-              </CardHeader>
-              <CardContent className="mt-2 space-y-3 text-xs sm:text-sm">
-                <div className="text-center">
-                    <p className="text-sm text-muted-foreground">Words Per Minute</p>
-                    <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
-                  <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score}</span></div>
-                  <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
-                  <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
-                  <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
-                </div>
-                <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
-                    <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
-                      <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
-                    </Button>
-                </div>
-                 <div className="flex flex-col items-center gap-4 mt-4">
+                <CardHeader className="p-0 mb-1 sm:mb-2">
+                    <CardTitle className="text-lg sm:text-xl text-primary">Test Completed!</CardTitle>
+                </CardHeader>
+                <CardContent className="mt-2 space-y-3 text-xs sm:text-sm">
+                    <div className="text-center">
+                        <p className="text-sm text-muted-foreground">Words Per Minute</p>
+                        <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
+                    <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score}</span></div>
+                    <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
+                    <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
+                    <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
+                    </div>
+                    <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
+                        <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
+                        <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
+                        </Button>
+                    </div>
                     {isPracticeMode && (
-                        <div className="flex flex-col items-center gap-2 text-center mb-2">
+                        <div className="flex flex-col items-center gap-2 text-center pt-4 border-t border-border/50">
                             <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
                             <div className="flex items-center gap-2">
                                 <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
@@ -609,7 +652,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                             </div>
                         </div>
                     )}
-                    <div className="flex items-center justify-center gap-3">
+                    <div className="flex items-center justify-center gap-3 pt-4 border-t border-border/50">
                         {!isPracticeMode && (
                         <Button onClick={handleTryAgain} variant="outline" size="lg">
                             <RefreshCcw className="mr-2 h-5 w-5" />
@@ -626,15 +669,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                             New Test
                         </Button>
                     </div>
-                </div>
-                <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border">
-                    <div className="flex items-center gap-2">
-                        <Lightbulb className="h-5 w-5 text-yellow-400" />
-                        <p className="font-semibold">Typing Tip:</p>
+                    <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border/50">
+                        <div className="flex items-center gap-2">
+                            <Lightbulb className="h-5 w-5 text-yellow-400" />
+                            <p className="font-semibold">Typing Tip:</p>
+                        </div>
+                        <p className="px-2">{typingTip}</p>
                     </div>
-                    <p className="px-2">{typingTip}</p>
-                </div>
-              </CardContent>
+                </CardContent>
             </Card>
           )}
         </CardContent>
