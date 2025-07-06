@@ -422,8 +422,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [testFinished]);
 
   useEffect(() => {
-    if (mainContainerRef.current) {
-      const currentWordElement = mainContainerRef.current.querySelector<HTMLElement>(`span.bg-primary\\/20`);
+    if (mainContainerRef.current && mainContainerRef.current.children[currentWordIndex]) {
+      const currentWordElement = mainContainerRef.current.children[currentWordIndex] as HTMLElement;
       if (currentWordElement) {
         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }

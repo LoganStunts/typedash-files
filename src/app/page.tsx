@@ -402,6 +402,13 @@ export default function Home() {
           </p>
         </header>
 
+        <TypingTest
+          onOpenLoginDialog={() => setIsLoginDialogOpen(true)}
+          onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
+          practiceChallenge={practiceChallenge}
+          onPracticeTestCompleted={() => setPracticeChallenge(null)}
+        />
+
         {dailyTip && (
           <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
             <div className="flex items-center justify-center gap-2">
@@ -410,13 +417,6 @@ export default function Home() {
             </div>
           </div>
         )}
-
-        <TypingTest
-          onOpenLoginDialog={() => setIsLoginDialogOpen(true)}
-          onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
-          practiceChallenge={practiceChallenge}
-          onPracticeTestCompleted={() => setPracticeChallenge(null)}
-        />
 
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
