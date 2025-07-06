@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -517,7 +516,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       <Card className="w-full shadow-xl">
         <CardHeader>
           <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-            <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
+            <div className="flex flex-col items-center sm:items-start">
+              <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
+              {!isLoadingText && !isErrorState && !testFinished && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {words.length} words
+                </p>
+              )}
+            </div>
             <div className="flex gap-2 w-full sm:w-auto">
               <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)} disabled={!!practiceChallenge}>
                 <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
@@ -642,16 +648,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                         <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
                         </Button>
                     </div>
-                    {isPracticeMode && (
-                        <div className="flex flex-col items-center gap-2 text-center pt-4 border-t border-border/50">
-                            <p className="text-sm text-muted-foreground">Ready for a real challenge?</p>
-                            <div className="flex items-center gap-2">
-                                <Button onClick={() => handleDifficultyChange('beginner')} variant="outline" size="sm">Beginner</Button>
-                                <Button onClick={() => handleDifficultyChange('intermediate')} variant="outline" size="sm">Intermediate</Button>
-                                <Button onClick={() => handleDifficultyChange('expert')} variant="outline" size="sm">Expert</Button>
-                            </div>
-                        </div>
-                    )}
                     <div className="flex items-center justify-center gap-3 pt-4 border-t border-border/50">
                         {!isPracticeMode && (
                         <Button onClick={handleTryAgain} variant="outline" size="lg">
