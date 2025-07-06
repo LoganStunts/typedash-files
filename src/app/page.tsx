@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -38,6 +38,17 @@ import { PERIODIC_SYNC_TAG } from "@/lib/pwa-constants";
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
 
+const TYPING_TIPS = [
+  "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
+  "Maintain a good posture. Sit up straight, keep your feet flat, and don't slouch.",
+  "Use all your fingers, not just your index fingers. Proper hand positioning is key.",
+  "Avoid looking at the keyboard. This will train your muscle memory.",
+  "Practice consistently, even if it's just for 5-10 minutes a day.",
+  "Take short breaks during long practice sessions to avoid fatigue.",
+  "Use online typing tutors and games to make practice more fun.",
+  "Press keys with a light touch to type faster and with less effort."
+];
+
 export default function Home() {
   const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
@@ -56,6 +67,7 @@ export default function Home() {
 
   const { toast } = useToast();
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
+  const [dailyTip, setDailyTip] = useState<string>("");
 
   const handleStartPractice = (text: string) => {
     setPracticeChallenge(text);
@@ -63,6 +75,7 @@ export default function Home() {
   };
 
   useEffect(() => {
+    setDailyTip(TYPING_TIPS[Math.floor(Math.random() * TYPING_TIPS.length)]);
     // Check initial notification permission status on client-side
     if ('Notification' in window) {
       setNotificationPermission(Notification.permission);
@@ -388,6 +401,15 @@ export default function Home() {
             Sharpen Your Keystrokes, Master Your Speed.
           </p>
         </header>
+
+        {dailyTip && (
+          <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <Lightbulb className="h-5 w-5 text-yellow-400 flex-shrink-0" />
+              <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
+            </div>
+          </div>
+        )}
 
         <TypingTest
           onOpenLoginDialog={() => setIsLoginDialogOpen(true)}
