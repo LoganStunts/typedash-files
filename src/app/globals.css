@@ -105,11 +105,34 @@
 }
 
 .word-incorrect {
-  @apply text-destructive line-through decoration-destructive/70 decoration-2;
+  @apply text-destructive underline decoration-destructive/70 decoration-2 underline-offset-2;
 }
 
 .word-upcoming {
   @apply text-muted-foreground;
 }
 
+/* Custom styles for character states */
+.char-correct {
+  @apply text-green-600 dark:text-green-400;
+}
+
+.char-incorrect {
+  @apply text-destructive bg-destructive/10 rounded-sm;
+}
+
+.cursor {
+  @apply relative;
+}
+
+.cursor::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 10%;
+  bottom: 10%;
+  width: 2px;
+  background-color: hsl(var(--primary));
+  animation: blink-caret 1s step-end infinite;
+}
     
