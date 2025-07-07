@@ -1,8 +1,7 @@
 
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { AuthProvider } from "@/context/AuthContext";
-import { ThemeProvider } from "@/context/ThemeContext";
+import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'TypeDash',
@@ -39,11 +38,9 @@ export default function RootLayout({
         )}
       </head>
       <body className="font-body antialiased">
-        <ThemeProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-        </ThemeProvider>
+        <Providers>
+          {children}
+        </Providers>
       </body>
     </html>
   );
