@@ -317,7 +317,7 @@ export default function Home() {
         }}
     />
 
-    <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+    <main className="relative flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0 z-10">
         <div className="flex items-center gap-1 sm:gap-2">
           <UserProfileAvatar onOpenLoginDialog={() => setIsLoginDialogOpen(true)} />
