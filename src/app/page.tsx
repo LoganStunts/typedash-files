@@ -318,7 +318,7 @@ export default function Home() {
     />
 
     <main className="flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
-      <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0">
+      <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0 z-10">
         <div className="flex items-center gap-1 sm:gap-2">
           <UserProfileAvatar onOpenLoginDialog={() => setIsLoginDialogOpen(true)} />
           <DropdownMenu>
@@ -375,7 +375,7 @@ export default function Home() {
               variant={isGuest ? 'default' : 'outline'}
               size="sm"
               onClick={logout}
-              className={!isGuest ? 'text-primary border-primary hover:bg-primary/10' : undefined}
+              className={!isGuest ? 'text-primary border-primary hover:bg-primary/10' : 'bg-primary hover:bg-primary/90'}
             >
               <LogOut className="h-4 w-4 md:mr-2" />
               <span className="hidden md:inline">{isGuest ? "End Guest Session" : "Logout"}</span>
