@@ -65,16 +65,16 @@ const Word = React.memo(function WordDisplay({
 }) {
 
   if (status === 'correct') {
-    return <span data-word-index={wordIndex} className="mx-1 p-1 rounded word-correct">{word}</span>;
+    return <span data-word-index={wordIndex} className="p-1 rounded word-correct">{word}</span>;
   }
   if (status === 'incorrect') {
-    return <span data-word-index={wordIndex} className="mx-1 p-1 rounded word-incorrect">{word}</span>;
+    return <span data-word-index={wordIndex} className="p-1 rounded word-incorrect">{word}</span>;
   }
 
   // Current word styling
   if (isCurrent) {
     return (
-      <span data-word-index={wordIndex} className={'mx-1 p-1 rounded word-current'}>
+      <span data-word-index={wordIndex} className={'p-1 rounded word-current'}>
         {word.split('').map((char, charIndex) => {
           let charStatus = 'upcoming';
           if (charIndex < userInputForWord.length) {
@@ -105,7 +105,7 @@ const Word = React.memo(function WordDisplay({
 
   // Upcoming word
   return (
-    <span data-word-index={wordIndex} className="mx-1 p-1 rounded word-upcoming">
+    <span data-word-index={wordIndex} className="p-1 rounded word-upcoming">
       {word}
     </span>
   );
@@ -532,7 +532,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const currentWordElement = wordDisplayRef.current.querySelector<HTMLElement>(`[data-word-index='${standardCurrentWordIndex}']`);
     
     if (currentWordElement) {
-         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+         currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [standardCurrentWordIndex, isPracticeMode, fullInput]);
 
@@ -617,21 +617,28 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                       <span className="text-destructive">{words.map(w => w.word).join(' ')}</span>
                   ) : (
                     words.map((wordWithKey, index) => (
-                      <Word
-                        key={wordWithKey.key}
-                        word={wordWithKey.word}
-                        wordIndex={index}
-                        isCurrent={index === currentWordIndex}
-                        userInputForWord={userInput}
-                        status={wordStatusMap.current.get(wordWithKey.key)}
-                      />
+                      <React.Fragment key={wordWithKey.key}>
+                        <Word
+                          word={wordWithKey.word}
+                          wordIndex={index}
+                          isCurrent={index === currentWordIndex}
+                          userInputForWord={userInput}
+                          status={wordStatusMap.current.get(wordWithKey.key)}
+                        />
+                        {' '}
+                      </React.Fragment>
                     ))
                   )}
                 </div>
                 {!isErrorState && (
-                  <div className="flex justify-end mt-2">
+                  <div className="flex justify-center mt-2">
                     <Button
-                      onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)}
+                      onClick={() => {
+                        loadNewTest(selectedLanguage, selectedDifficulty);
+                        if (wordDisplayRef.current) {
+                          wordDisplayRef.current.scrollTo({ top: 0, behavior: 'auto' });
+                        }
+                      }}
                       variant="outline"
                       size="sm"
                       disabled={isLoadingText}
@@ -668,14 +675,16 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                             status = typedWords[index] === wordData.word ? 'correct' : 'incorrect';
                           }
                           return (
-                            <Word
-                              key={wordData.key}
-                              word={wordData.word}
-                              wordIndex={index}
-                              isCurrent={isCurrent}
-                              status={status}
-                              userInputForWord={isCurrent ? typedWords[standardCurrentWordIndex] : ''}
-                            />
+                            <React.Fragment key={wordData.key}>
+                              <Word
+                                word={wordData.word}
+                                wordIndex={index}
+                                isCurrent={isCurrent}
+                                status={status}
+                                userInputForWord={isCurrent ? typedWords[standardCurrentWordIndex] : ''}
+                              />
+                              {' '}
+                            </React.Fragment>
                           )
                        })
                     )}
