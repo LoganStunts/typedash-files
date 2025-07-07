@@ -52,6 +52,91 @@ interface ScoreboardDialogProps {
   onStartPractice: (text: string) => void;
 }
 
+const capitalize = (s: string | undefined) => {
+  if (!s) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDetails: (score: ScoreEntry) => void }) => {
+  return (
+    <div className="flex-grow flex flex-col min-h-0">
+      {/* Non-scrolling Header */}
+      <Table className="table-fixed">
+        <TableHeader>
+          <TableRow className="border-b-0 hover:bg-transparent">
+            <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
+            <TableHead className="text-xs sm:text-sm">User</TableHead>
+            <TableHead className="w-[80px] text-right text-xs sm:text-sm">Score</TableHead>
+            <TableHead className="w-[80px] text-right text-xs sm:text-sm">WPM</TableHead>
+            <TableHead className="w-[90px] text-right text-xs sm:text-sm">Accuracy</TableHead>
+            <TableHead className="w-[110px] text-center text-xs sm:text-sm">Difficulty</TableHead>
+            <TableHead className="w-[90px] text-right text-xs sm:text-sm">Date</TableHead>
+            <TableHead className="w-[80px] text-center text-xs sm:text-sm">Details</TableHead>
+          </TableRow>
+        </TableHeader>
+      </Table>
+      
+      {/* Scrolling Body */}
+      <div className="overflow-y-auto border-t">
+        <Table className="table-fixed">
+          <TableBody>
+            {scores.map((score, index) => {
+              const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
+              const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
+              
+              return (
+                <TableRow
+                  key={score.id}
+                  className={cn(index % 2 === 0 ? "bg-muted/50" : undefined)}
+                >
+                  <TableCell className="w-[50px] text-xs sm:text-sm">{index + 1}</TableCell>
+                  <TableCell className="font-medium text-xs sm:text-sm">
+                    <div className="flex items-center gap-2">
+                      <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
+                        {isUrl ? (
+                          <>
+                            <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
+                            <AvatarFallback>{fallback}</AvatarFallback>
+                          </>
+                        ) : (
+                          <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
+                            {score.userPhotoUrl || fallback}
+                          </AvatarFallback>
+                        )}
+                      </Avatar>
+                      <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
+                        {score.userEmail || 'Anonymous'}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="w-[80px] text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
+                  <TableCell className="w-[80px] text-right text-xs sm:text-sm">{score.wpm}</TableCell>
+                  <TableCell className="w-[90px] text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
+                  <TableCell className="w-[110px] text-center text-xs sm:text-sm">{capitalize(score.difficulty)}</TableCell>
+                  <TableCell className="w-[90px] text-right text-xs">
+                    {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
+                  </TableCell>
+                  <TableCell className="w-[80px] text-center">
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => onOpenDetails(score)}
+                      className="p-1 h-auto"
+                      title="View Score Details"
+                    >
+                      <Info className="h-4 w-4 text-primary" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+};
+
 export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice }: ScoreboardDialogProps) {
   const [localScores, setLocalScores] = useState<ScoreEntry[]>([]);
   const [onlineScores, setOnlineScores] = useState<ScoreEntry[]>([]);
@@ -74,7 +159,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     setIsLoadingLocal(true);
     setErrorLocal(null);
     try {
-      const scores = await getLocalScores(50); // Fetch more to allow for filtering
+      const scores = await getLocalScores(50);
       setLocalScores(scores);
     } catch (err) {
       setErrorLocal("Failed to load local scores.");
@@ -93,7 +178,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     setIsLoadingOnline(true);
     setErrorOnline(null);
     try {
-      const scores = await getOnlineScores(50); // Fetch more to allow for filtering
+      const scores = await getOnlineScores(50);
       setOnlineScores(scores);
     } catch (err) {
       setErrorOnline("Failed to load online rankings.");
@@ -122,7 +207,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     setIsResetting(true);
     try {
         await clearLocalScores();
-        fetchLocalScores(); // Refresh the list
+        fetchLocalScores();
     } catch (error: any) {
         console.error("Failed to reset local scores:", error);
     } finally {
@@ -131,86 +216,12 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     }
   };
 
-  const capitalize = (s: string | undefined) => {
-    if (!s) return '';
-    return s.charAt(0).toUpperCase() + s.slice(1);
-  };
-
   const displayedLocalScores = localScores.filter(
     (score) => difficultyFilter === 'all' || score.difficulty === difficultyFilter
   );
 
   const displayedOnlineScores = onlineScores.filter(
     (score) => difficultyFilter === 'all' || score.difficulty === difficultyFilter
-  );
-
-  const ScoreTable = ({scores}: {scores: ScoreEntry[]}) => (
-    <Table>
-      <TableHeader className="sticky top-0 bg-secondary z-10">
-        <TableRow>
-          <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
-          <TableHead className="text-xs sm:text-sm">User</TableHead>
-          <TableHead className="text-right text-xs sm:text-sm">Score</TableHead>
-          <TableHead className="text-right text-xs sm:text-sm">WPM</TableHead>
-          <TableHead className="text-right text-xs sm:text-sm">Accuracy</TableHead>
-          <TableHead className="text-center text-xs sm:text-sm">Difficulty</TableHead>
-          <TableHead className="text-right text-xs sm:text-sm">Date</TableHead>
-          <TableHead className="text-center w-[70px] sm:w-[80px] text-xs sm:text-sm">Details</TableHead> 
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {scores.map((score, index) => {
-          const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
-          const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
-          
-          return (
-            <TableRow
-              key={score.id}
-              className={cn(index % 2 === 0 ? "bg-muted/50" : undefined)}
-            >
-              <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
-              <TableCell className="font-medium text-xs sm:text-sm">
-                <div className="flex items-center gap-2">
-                  <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
-                    {isUrl ? (
-                      <>
-                        <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
-                        <AvatarFallback>{fallback}</AvatarFallback>
-                      </>
-                    ) : (
-                      <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
-                        {score.userPhotoUrl || fallback}
-                      </AvatarFallback>
-                    )}
-                  </Avatar>
-                  <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
-                    {score.userEmail || 'Anonymous'}
-                  </span>
-                </div>
-              </TableCell>
-              <TableCell className="text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
-              <TableCell className="text-right text-xs sm:text-sm">{score.wpm}</TableCell>
-              <TableCell className="text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
-              <TableCell className="text-center text-xs sm:text-sm">{capitalize(score.difficulty)}</TableCell>
-              <TableCell className="text-right text-xs">
-                {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
-              </TableCell>
-              <TableCell className="text-center">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={() => handleOpenDetails(score)}
-                  className="p-1 h-auto"
-                  title="View Score Details"
-                >
-                  <Info className="h-4 w-4 text-primary" />
-                </Button>
-              </TableCell>
-            </TableRow>
-          )
-        })}
-      </TableBody>
-    </Table>
   );
 
   return (
@@ -274,11 +285,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </p>
                 </div>
               ) : (
-                <div className="flex-grow flex flex-col min-h-0">
-                  <div className="flex-grow overflow-y-auto">
-                    <ScoreTable scores={displayedLocalScores} />
-                  </div>
-                </div>
+                <ScoresList scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
               )}
             </TabsContent>
             <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 bg-secondary p-2 sm:p-4 rounded-md">
@@ -310,11 +317,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </p>
                 </div>
               ) : (
-                 <div className="flex-grow flex flex-col min-h-0">
-                    <div className="flex-grow overflow-y-auto">
-                      <ScoreTable scores={displayedOnlineScores} />
-                    </div>
-                  </div>
+                 <ScoresList scores={displayedOnlineScores} onOpenDetails={handleOpenDetails} />
               )}
             </TabsContent>
           </Tabs>
@@ -370,5 +373,3 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
-
-    
