@@ -31,19 +31,6 @@ const PromptInputSchema = z.object({
   difficultyInstructions: z.string().describe('Detailed instructions for the AI based on the chosen difficulty.'),
 });
 
-const DIVERSE_TOPIC_HINTS = [
-  "technology", "history", "nature", "philosophy", "art", "space", "ocean", 
-  "adventure", "mystery", "innovation", "culture", "language", "music", 
-  "dreams", "journey", "discovery", "science", "literature", "mythology",
-  "architecture", "cinema", "sports", "food", "travel", "comedy", "poetry",
-  "biology", "chemistry", "physics", "mathematics", "economics", "psychology",
-  "sociology", "astronomy", "botany", "zoology", "geography", "exploration",
-  "invention", "freedom", "justice", "community", "silence", "sound", "color",
-  "future", "past", "memory", "friendship", "challenge", "growth", "wisdom",
-  "ecology", "genetics", "robotics", "cybersecurity", "democracy", "myth",
-  "folklore", "sustainability", "energy", "communication", "education", "health"
-];
-
 export async function generateTypingText(input: GenerateTypingTextInput): Promise<GenerateTypingTextOutput> {
   return generateTypingTextFlow(input);
 }
@@ -64,9 +51,7 @@ Consider drawing inspiration from:
 - Passages from famous historical speeches
 - Informative content from encyclopedia-like sources
 
-CRITICALLY IMPORTANT: You MUST ensure that EACH generated text is unique and significantly different from any text you have generated in previous requests, even if the language and topic hint are the same. Avoid repetition at all costs. Strive for novelty in every response.
-
-If a topic hint is provided (Topic Hint: {{{topicHint}}}), use it as a subtle source of inspiration to guide the theme or subject matter of the text. DO NOT explicitly mention the topic hint in your output. The hint is to encourage variety. Prioritize all other constraints first.
+CRITICALLY IMPORTANT: You MUST ensure that EACH generated text is unique and significantly different from any text you have generated in previous requests. Avoid repetition at all costs. Strive for novelty in every response.
 
 Do not use any markdown or special formatting (like bolding, italics, or lists).
 You must return the generated text in the 'text' field of your JSON output.
@@ -80,7 +65,6 @@ Ensure you use appropriate accents, special characters, and punctuation for the 
 - For Portuguese (pt): ç, á, â, ã, à, é, ê, í, ó, ô, õ, ú
 
 Language: {{{language}}}
-Topic Hint: {{{topicHint}}}
 `,
   config: {
     temperature: 0.95, // Slightly increased temperature for more diversity
@@ -112,12 +96,8 @@ const generateTypingTextFlow = ai.defineFlow(
         break;
     }
     
-    // Randomly select a topic hint
-    const randomTopicHint = DIVERSE_TOPIC_HINTS[Math.floor(Math.random() * DIVERSE_TOPIC_HINTS.length)];
-
     const promptInputForLLM = { 
       language: language,
-      topicHint: randomTopicHint,
       difficultyInstructions: difficultyInstructions
     };
     
