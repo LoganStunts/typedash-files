@@ -146,7 +146,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
 
   const ScoreTable = ({scores}: {scores: ScoreEntry[]}) => (
     <Table>
-      <TableHeader>
+      <TableHeader className="sticky top-0 bg-secondary z-10">
         <TableRow>
           <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
           <TableHead className="text-xs sm:text-sm">User</TableHead>
@@ -166,7 +166,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
           return (
             <TableRow
               key={score.id}
-              className={cn(index % 2 === 0 ? "bg-muted/30 dark:bg-muted/50" : undefined)}
+              className={cn(index % 2 === 0 ? "bg-muted/50" : undefined)}
             >
               <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
               <TableCell className="font-medium text-xs sm:text-sm">
@@ -251,7 +251,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden flex flex-col mt-4 bg-secondary p-2 sm:p-4 rounded-md">
+            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 bg-secondary p-2 sm:p-4 rounded-md">
                {isLoadingLocal ? (
                 <div className="flex justify-center items-center h-60">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -274,26 +274,14 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </p>
                 </div>
               ) : (
-                <div className="flex-grow flex flex-col">
+                <div className="flex-grow flex flex-col min-h-0">
                   <div className="flex-grow overflow-y-auto">
                     <ScoreTable scores={displayedLocalScores} />
-                  </div>
-                  <div className="mt-4 pt-4 border-t flex justify-end">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="border-destructive text-destructive hover:bg-destructive/10"
-                      onClick={() => setIsResetScoresDialogOpen(true)}
-                      disabled={isResetting}
-                    >
-                      {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                      Reset All Local Scores
-                    </Button>
                   </div>
                 </div>
               )}
             </TabsContent>
-            <TabsContent value="online" className="flex-grow overflow-y-auto data-[state=inactive]:hidden mt-4 bg-secondary p-2 sm:p-4 rounded-md">
+            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 bg-secondary p-2 sm:p-4 rounded-md">
               {!isFirebaseConfigured ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
@@ -322,13 +310,31 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </p>
                 </div>
               ) : (
-                 <ScoreTable scores={displayedOnlineScores} />
+                 <div className="flex-grow flex flex-col min-h-0">
+                    <div className="flex-grow overflow-y-auto">
+                      <ScoreTable scores={displayedOnlineScores} />
+                    </div>
+                  </div>
               )}
             </TabsContent>
           </Tabs>
 
           <div className="mt-auto pt-4 border-t">
-            <div className="flex justify-end">
+            <div className="flex justify-between items-center">
+              <div>
+                {activeTab === 'local' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-destructive text-destructive hover:bg-destructive/10"
+                    onClick={() => setIsResetScoresDialogOpen(true)}
+                    disabled={isResetting || localScores.length === 0}
+                  >
+                    {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                    Reset All Local Scores
+                  </Button>
+                )}
+              </div>
               <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </div>
@@ -364,3 +370,5 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
+    
