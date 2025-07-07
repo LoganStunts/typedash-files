@@ -212,7 +212,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6 bg-card text-card-foreground">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 sm:mb-4">
             <DialogHeader>
               <DialogTitle className="text-xl sm:text-2xl flex items-center">
@@ -247,7 +247,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden flex flex-col mt-4">
+            <TabsContent value="local" className="flex-grow overflow-y-auto data-[state=inactive]:hidden flex flex-col mt-4 bg-input p-2 sm:p-4 rounded-md">
                {isLoadingLocal ? (
                 <div className="flex justify-center items-center h-60">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -289,7 +289,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 </div>
               )}
             </TabsContent>
-            <TabsContent value="online" className="flex-grow overflow-y-auto data-[state=inactive]:hidden mt-4">
+            <TabsContent value="online" className="flex-grow overflow-y-auto data-[state=inactive]:hidden mt-4 bg-input p-2 sm:p-4 rounded-md">
               {!isFirebaseConfigured ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
