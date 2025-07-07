@@ -12,24 +12,24 @@
 
 @layer base {
   :root {
-    --background: 220 40% 96%; /* Soft Light Blue */
+    --background: 220 40% 92%; /* Dimmer Soft Blue */
     --foreground: 210 10% 23%; /* Dark Gray for text */
-    --card: 220 25% 99%; /* Soft Off-White */
+    --card: 220 30% 95%; /* Softer Off-White */
     --card-foreground: 210 10% 23%; /* Dark Gray */
-    --popover: 220 25% 99%; /* Soft Off-White */
+    --popover: 220 30% 95%; /* Softer Off-White */
     --popover-foreground: 210 10% 23%; /* Dark Gray */
     --primary: 207 88% 68%; /* #64B5F6 Calm Blue */
     --primary-foreground: 210 20% 98%; /* Almost White */
-    --secondary: 220 20% 94%; /* Slightly darker off-white */
+    --secondary: 220 20% 90%; /* Darker off-white */
     --secondary-foreground: 210 10% 23%; /* Dark Gray */
-    --muted: 220 20% 90%; /* Muted gray */
+    --muted: 220 20% 86%; /* Darker Muted gray */
     --muted-foreground: 220 10% 45%; /* Darker Muted Gray */
     --accent: 34 100% 65%; /* #FFB74D Orange */
     --accent-foreground: 24 95% 15%; /* Dark Brown/Black */
     --destructive: 0 72% 51%; /* Red */
     --destructive-foreground: 0 0% 98%; /* Almost White */
-    --border: 220 20% 92%; /* Lighter border */
-    --input: 220 25% 99%; /* Input background - Soft Off-White */
+    --border: 220 25% 88%; /* Darker border */
+    --input: 220 30% 95%; /* Input background - Softer Off-White */
     --ring: 207 88% 68%; /* #64B5F6 Calm Blue for focus rings */
     
     --chart-1: 12 76% 61%;
@@ -39,13 +39,13 @@
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
 
-    --sidebar-background: 220 25% 99%;
+    --sidebar-background: 220 30% 95%;
     --sidebar-foreground: 210 10% 23%;
     --sidebar-primary: 207 88% 68%;
     --sidebar-primary-foreground: 210 20% 98%;
-    --sidebar-accent: 220 20% 94%;
+    --sidebar-accent: 220 20% 90%;
     --sidebar-accent-foreground: 210 10% 23%;
-    --sidebar-border: 220 20% 92%;
+    --sidebar-border: 220 25% 88%;
     --sidebar-ring: 207 88% 68%;
   }
 
