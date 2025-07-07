@@ -363,7 +363,7 @@ export default function ProfilePage() {
               </div>
               <div className="pt-4">
                  <Button 
-                    variant="destructive" 
+                    variant="default" 
                     size="sm"
                     onClick={handleEndGuestSession}
                   >

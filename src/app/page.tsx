@@ -371,7 +371,12 @@ export default function Home() {
 
         <div className="flex items-center gap-1 sm:gap-2">
           {!loading && (currentUser || isGuest) ? (
-            <Button variant="outline" size="sm" onClick={logout} className="text-primary border-primary hover:bg-primary/10">
+            <Button
+              variant={isGuest ? 'default' : 'outline'}
+              size="sm"
+              onClick={logout}
+              className={!isGuest ? 'text-primary border-primary hover:bg-primary/10' : undefined}
+            >
               <LogOut className="h-4 w-4 md:mr-2" />
               <span className="hidden md:inline">{isGuest ? "End Guest Session" : "Logout"}</span>
             </Button>
