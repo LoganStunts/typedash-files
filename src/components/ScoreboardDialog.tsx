@@ -163,7 +163,10 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
           const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
           
           return (
-            <TableRow key={score.id}>
+            <TableRow
+              key={score.id}
+              className={index % 2 === 0 ? "bg-muted/20" : undefined}
+            >
               <TableCell className="text-xs sm:text-sm">{index + 1}</TableCell>
               <TableCell className="font-medium text-xs sm:text-sm">
                 <div className="flex items-center gap-2">
