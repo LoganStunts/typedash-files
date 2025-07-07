@@ -54,14 +54,12 @@ const Word = React.memo(function WordDisplay({
   word,
   wordIndex,
   isCurrent,
-  isPractice,
   status,
   userInputForWord,
 }: {
   word: string;
   wordIndex: number;
   isCurrent: boolean;
-  isPractice: boolean;
   status?: 'correct' | 'incorrect';
   userInputForWord: string;
 }) {
@@ -76,7 +74,7 @@ const Word = React.memo(function WordDisplay({
   // Current word styling
   if (isCurrent) {
     return (
-      <span data-word-index={wordIndex} className={cn('mx-1 p-1 rounded', { 'word-current': !isPractice })}>
+      <span data-word-index={wordIndex} className={'mx-1 p-1 rounded word-current'}>
         {word.split('').map((char, charIndex) => {
           let charStatus = 'upcoming';
           if (charIndex < userInputForWord.length) {
@@ -88,7 +86,7 @@ const Word = React.memo(function WordDisplay({
               key={charIndex}
               className={cn(charStatus, {
                 'text-muted-foreground': charStatus === 'upcoming',
-                'cursor': isCursor && !isPractice,
+                'cursor': isCursor,
               })}
             >
               {char}
@@ -143,8 +141,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
   const [typingTip, setTypingTip] = useState<string>('');
 
-  const mainContainerRef = useRef<HTMLDivElement>(null); // For practice mode focus
-  const wordDisplayRef = useRef<HTMLDivElement>(null); // For standard mode word container
+  const wordDisplayRef = useRef<HTMLDivElement>(null); // For word container
   const inputRef = useRef<HTMLInputElement>(null); // For standard mode focus
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
   
@@ -182,7 +179,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const focusCorrectElement = () => {
       setTimeout(() => {
         if (diff === 'practice') {
-          mainContainerRef.current?.focus();
+          wordDisplayRef.current?.focus();
         } else {
           inputRef.current?.focus();
         }
@@ -391,13 +388,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [testFinished]);
 
   useEffect(() => {
-    if (isPracticeMode && mainContainerRef.current && mainContainerRef.current.children[currentWordIndex]) {
-      const currentWordElement = mainContainerRef.current.children[currentWordIndex] as HTMLElement;
-      if (currentWordElement) {
-        currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    if (isPracticeMode && wordDisplayRef.current) {
+        const currentWordElement = wordDisplayRef.current.querySelector(`[data-word-index='${currentWordIndex}']`) as HTMLElement;
+        if (currentWordElement) {
+            currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     }
   }, [currentWordIndex, isPracticeMode]);
+  
 
   useEffect(() => {
     if (!testFinished) return;
@@ -466,13 +464,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           const now = Date.now();
           const currentElapsedTimeSeconds = (now - startTime) / 1000;
           if (currentElapsedTimeSeconds > 0) {
-              const typedWordsArray = value.trim().split(' ');
-              let correctChars = 0;
-              typedWordsArray.forEach((typedWord, index) => {
-                  if (words[index] && typedWord === words[index].word) {
-                      correctChars += words[index].word.length + 1;
-                  }
-              });
+              const correctChars = value.trim().split('').reduce((acc, char, i) => {
+                  return acc + (words.map(w=>w.word).join(' ')[i] === char ? 1 : 0);
+              }, 0);
+
               const wpmValue = Math.round((correctChars / 5) / (currentElapsedTimeSeconds / 60));
               setWpm(wpmValue > 0 ? wpmValue : 0);
           }
@@ -508,7 +503,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setTimeout(() => {
         setWords(currentWords);
         if (isPracticeMode) {
-          mainContainerRef.current?.focus();
+          wordDisplayRef.current?.focus();
         } else {
           inputRef.current?.focus();
         }
@@ -594,10 +589,25 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
             </div>
           </div>
           
+          {isPracticeMode && !testFinished && !isErrorState && (
+            <div className="flex justify-end">
+              <Button
+                onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)}
+                variant="outline"
+                size="sm"
+                disabled={isLoadingText}
+                className="text-primary border-primary hover:bg-primary/10"
+              >
+                {isLoadingText ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />}
+                New Words
+              </Button>
+            </div>
+          )}
+
           {!testFinished ? (
             isPracticeMode ? (
               <div
-                ref={mainContainerRef}
+                ref={wordDisplayRef}
                 tabIndex={0}
                 onKeyDown={handlePracticeKeyDown}
                 className={cn(
@@ -619,7 +629,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                       wordIndex={index}
                       isCurrent={index === currentWordIndex}
                       userInputForWord={userInput}
-                      isPractice={true}
                       status={wordStatusMap.current.get(wordWithKey.key)}
                     />
                   ))
@@ -630,8 +639,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               <>
                 <div 
                   ref={wordDisplayRef}
+                  onClick={() => inputRef.current?.focus()}
                   className={cn(
-                    "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none",
+                    "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     "text-base h-[120px] sm:text-lg sm:h-[140px]",
                     "overflow-y-auto outline-none",
                     (isLoadingText || isErrorState) && "text-muted-foreground"
@@ -654,7 +664,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                               word={wordData.word}
                               wordIndex={index}
                               isCurrent={isCurrent}
-                              isPractice={false}
                               status={status}
                               userInputForWord={isCurrent ? typedWords[standardCurrentWordIndex] : ''}
                             />
@@ -667,7 +676,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   type="text"
                   value={fullInput}
                   onChange={handleStandardInputChange}
-                  disabled={isLoadingText || isErrorState}
+                  disabled={isLoadingText || isErrorState || testFinished}
                   className="w-full font-mono text-lg"
                   placeholder={!testStarted ? 'Start typing here...' : ''}
                   autoComplete="off"
