@@ -14,9 +14,9 @@
   :root {
     --background: 220 40% 92%; /* Dimmer Soft Blue */
     --foreground: 210 10% 23%; /* Dark Gray for text */
-    --card: 220 30% 95%; /* Softer Off-White */
+    --card: 220 30% 98%; /* Very Light Off-White to make card pop */
     --card-foreground: 210 10% 23%; /* Dark Gray */
-    --popover: 220 30% 95%; /* Softer Off-White */
+    --popover: 220 30% 98%; /* Match card color */
     --popover-foreground: 210 10% 23%; /* Dark Gray */
     --primary: 207 88% 68%; /* #64B5F6 Calm Blue */
     --primary-foreground: 210 20% 98%; /* Almost White */
@@ -29,7 +29,7 @@
     --destructive: 0 72% 51%; /* Red */
     --destructive-foreground: 0 0% 98%; /* Almost White */
     --border: 220 25% 88%; /* Darker border */
-    --input: 220 30% 95%; /* Input background - Softer Off-White */
+    --input: 220 40% 94%; /* A color between the background and card to create depth */
     --ring: 207 88% 68%; /* #64B5F6 Calm Blue for focus rings */
     
     --chart-1: 12 76% 61%;
