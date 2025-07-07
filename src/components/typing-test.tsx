@@ -179,7 +179,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const focusCorrectElement = () => {
       setTimeout(() => {
         if (diff === 'practice') {
-          wordDisplayRef.current?.focus();
+          if (wordDisplayRef.current) {
+            wordDisplayRef.current.scrollTo({ top: 0, behavior: 'auto' });
+            wordDisplayRef.current.focus();
+          }
         } else {
           inputRef.current?.focus();
         }
@@ -455,24 +458,29 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           startTime = now;
       }
       
-      if (value.split(' ').length > words.length + 1) return;
-      
-      setFullInput(value);
-      
       // Live WPM calculation
       if (startTime) {
           const now = Date.now();
           const currentElapsedTimeSeconds = (now - startTime) / 1000;
           if (currentElapsedTimeSeconds > 0) {
-              const correctChars = value.trim().split('').reduce((acc, char, i) => {
-                  return acc + (words.map(w=>w.word).join(' ')[i] === char ? 1 : 0);
-              }, 0);
+              const typedWordsArray = value.trim().split(' ');
+              let correctChars = 0;
+              typedWordsArray.forEach((typedWord, index) => {
+                  const targetWord = words[index]?.word;
+                  if (typedWord === targetWord) {
+                      correctChars += targetWord.length + 1; // +1 for space
+                  }
+              });
 
               const wpmValue = Math.round((correctChars / 5) / (currentElapsedTimeSeconds / 60));
               setWpm(wpmValue > 0 ? wpmValue : 0);
           }
       }
-
+      
+      if (value.split(' ').length > words.length + 1) return;
+      
+      setFullInput(value);
+      
       const endsWithSpace = value.endsWith(' ');
       const typedWordCount = value.trim().split(' ').length;
       if (endsWithSpace && typedWordCount === words.length) {
@@ -526,7 +534,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     if (currentWordElement) {
          currentWordElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-  }, [standardCurrentWordIndex, isPracticeMode]);
+  }, [standardCurrentWordIndex, isPracticeMode, fullInput]);
 
   return (
     <>
@@ -588,52 +596,53 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               </p>
             </div>
           </div>
-          
-          {isPracticeMode && !testFinished && !isErrorState && (
-            <div className="flex justify-end">
-              <Button
-                onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)}
-                variant="outline"
-                size="sm"
-                disabled={isLoadingText}
-                className="text-primary border-primary hover:bg-primary/10"
-              >
-                {isLoadingText ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />}
-                New Words
-              </Button>
-            </div>
-          )}
 
           {!testFinished ? (
             isPracticeMode ? (
-              <div
-                ref={wordDisplayRef}
-                tabIndex={0}
-                onKeyDown={handlePracticeKeyDown}
-                className={cn(
-                  "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                   "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
-                  "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
-                  (isLoadingText || isErrorState) && "text-muted-foreground"
+              <>
+                <div
+                  ref={wordDisplayRef}
+                  tabIndex={0}
+                  onKeyDown={handlePracticeKeyDown}
+                  className={cn(
+                    "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
+                    "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
+                    "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
+                    (isLoadingText || isErrorState) && "text-muted-foreground"
+                  )}
+                >
+                  {isLoadingText ? (
+                    <span className="animate-pulse">Loading...</span>
+                  ) : isErrorState ? (
+                      <span className="text-destructive">{words.map(w => w.word).join(' ')}</span>
+                  ) : (
+                    words.map((wordWithKey, index) => (
+                      <Word
+                        key={wordWithKey.key}
+                        word={wordWithKey.word}
+                        wordIndex={index}
+                        isCurrent={index === currentWordIndex}
+                        userInputForWord={userInput}
+                        status={wordStatusMap.current.get(wordWithKey.key)}
+                      />
+                    ))
+                  )}
+                </div>
+                {!isErrorState && (
+                  <div className="flex justify-end mt-2">
+                    <Button
+                      onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)}
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoadingText}
+                      className="text-primary border-primary hover:bg-primary/10"
+                    >
+                      {isLoadingText ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCcw className="mr-2 h-4 w-4" />}
+                      New Words
+                    </Button>
+                  </div>
                 )}
-              >
-                {isLoadingText ? (
-                  <span className="animate-pulse">Loading...</span>
-                ) : isErrorState ? (
-                    <span className="text-destructive">{words.map(w => w.word).join(' ')}</span>
-                ) : (
-                  words.map((wordWithKey, index) => (
-                    <Word
-                      key={wordWithKey.key}
-                      word={wordWithKey.word}
-                      wordIndex={index}
-                      isCurrent={index === currentWordIndex}
-                      userInputForWord={userInput}
-                      status={wordStatusMap.current.get(wordWithKey.key)}
-                    />
-                  ))
-                )}
-              </div>
+              </>
             ) : (
               // UI for Standard Modes
               <>
