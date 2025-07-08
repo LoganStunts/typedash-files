@@ -221,9 +221,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           const data = await cachedResponse.json();
           if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
           
-          setChallengeText(data.text);
-          originalChallengeText.current = data.text;
-          const newWords = data.text.split(/\s+/).filter(Boolean);
+          const trimmedText = data.text.trim();
+          setChallengeText(trimmedText);
+          originalChallengeText.current = trimmedText;
+          const newWords = trimmedText.split(/\s+/).filter(Boolean);
           const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
           
           setWords(wordsWithKeys);
@@ -247,9 +248,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         
-        setChallengeText(result.text);
-        originalChallengeText.current = result.text;
-        const newWords = result.text.split(/\s+/).filter(Boolean);
+        const trimmedText = result.text.trim();
+        setChallengeText(trimmedText);
+        originalChallengeText.current = trimmedText;
+        const newWords = trimmedText.split(/\s+/).filter(Boolean);
         const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
     } catch (error) {
