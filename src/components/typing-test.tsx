@@ -221,13 +221,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           const data = await cachedResponse.json();
           if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
           
-          const trimmedText = data.text.trim();
-          setChallengeText(trimmedText);
-          originalChallengeText.current = trimmedText;
-          const newWords = trimmedText.split(/\s+/).filter(Boolean);
+          const newWords = data.text.split(/\s+/).filter(Boolean);
           const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
-          
           setWords(wordsWithKeys);
+          
+          const correctText = newWords.join(' ');
+          originalChallengeText.current = correctText;
+          setChallengeText(correctText);
+          
           setSelectedDifficulty(data.difficulty); 
           setIsLoadingText(false);
           focusCorrectElement();
@@ -248,12 +249,17 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         
-        const trimmedText = result.text.trim();
-        setChallengeText(trimmedText);
-        originalChallengeText.current = trimmedText;
-        const newWords = trimmedText.split(/\s+/).filter(Boolean);
+        // 1. Create a clean array of words, filtering out any empty strings from multiple spaces.
+        const newWords = result.text.split(/\s+/).filter(Boolean);
         const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
+        
+        // 2. Reconstruct the definitive "correct" string from the clean words array.
+        const correctText = newWords.join(' ');
+        originalChallengeText.current = correctText;
+
+        // 3. Set the text for display (this is less critical but good for consistency)
+        setChallengeText(correctText);
     } catch (error) {
       console.error("Failed to load new text:", error);
       const errorMessage = [{ word: "Error:", key: 'err1' }, { word: "Could", key: 'err2' }, { word: "not", key: 'err3' }, { word: "load", key: 'err4' }, { word: "text.", key: 'err5' }, { word: "Click", key: 'err6' }, { word: "Reset.", key: 'err7' }];
