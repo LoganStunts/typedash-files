@@ -14,8 +14,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
-  TableHeader,
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -57,22 +55,25 @@ const capitalize = (s: string | undefined) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDetails: (score: ScoreEntry) => void }) => {
+const ScoreboardHeader = () => (
+  <div className="flex-shrink-0 border-b">
+    <div className="flex h-12 items-center px-4 font-medium text-muted-foreground">
+      <div className="w-[50px] text-left text-xs sm:text-sm">Rank</div>
+      <div className="flex-1 text-left text-xs sm:text-sm">User</div>
+      <div className="w-[80px] text-right text-xs sm:text-sm">Score</div>
+      <div className="w-[80px] text-right text-xs sm:text-sm">WPM</div>
+      <div className="w-[90px] text-right text-xs sm:text-sm hidden sm:block">Accuracy</div>
+      <div className="w-[110px] text-center text-xs sm:text-sm hidden md:block">Difficulty</div>
+      <div className="w-[90px] text-right text-xs sm:text-sm hidden md:block">Date</div>
+      <div className="w-[80px] text-center text-xs sm:text-sm">Details</div>
+    </div>
+  </div>
+);
+
+const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDetails: (score: ScoreEntry) => void }) => {
   return (
     <div className="flex-grow overflow-y-auto">
-      <Table className="table-fixed relative">
-        <TableHeader className="sticky top-0 z-10 bg-background border-b">
-          <TableRow className="hover:bg-background">
-            <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
-            <TableHead className="text-xs sm:text-sm">User</TableHead>
-            <TableHead className="w-[80px] text-right text-xs sm:text-sm">Score</TableHead>
-            <TableHead className="w-[80px] text-right text-xs sm:text-sm">WPM</TableHead>
-            <TableHead className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">Accuracy</TableHead>
-            <TableHead className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">Difficulty</TableHead>
-            <TableHead className="w-[90px] text-right text-xs sm:text-sm hidden md:table-cell">Date</TableHead>
-            <TableHead className="w-[80px] text-center text-xs sm:text-sm">Details</TableHead>
-          </TableRow>
-        </TableHeader>
+      <Table>
         <TableBody>
           {scores.map((score, index) => {
             const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
@@ -278,7 +279,10 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </p>
                 </div>
               ) : (
-                <ScoresList scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
+                <>
+                  <ScoreboardHeader />
+                  <ScoreboardBody scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
+                </>
               )}
             </TabsContent>
             <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-0 sm:p-2 rounded-md">
@@ -310,7 +314,10 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </p>
                 </div>
               ) : (
-                 <ScoresList scores={displayedOnlineScores} onOpenDetails={handleOpenDetails} />
+                 <>
+                   <ScoreboardHeader />
+                   <ScoreboardBody scores={displayedOnlineScores} onOpenDetails={handleOpenDetails} />
+                 </>
               )}
             </TabsContent>
           </Tabs>
@@ -366,3 +373,5 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
+    
