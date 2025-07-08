@@ -114,7 +114,6 @@ Word.displayName = 'Word';
 
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
-  const [challengeText, setChallengeText] = useState<string>("");
   const originalChallengeText = useRef<string>("");
   
   // State for practice mode (single word input)
@@ -157,7 +156,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setUserInput("");
     setFullInput("");
     if (isNewTest) {
-      setChallengeText("");
       originalChallengeText.current = "";
     }
     setWpm(0);
@@ -221,13 +219,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           const data = await cachedResponse.json();
           if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
           
-          const newWords = data.text.split(/\s+/).filter(Boolean);
+          const newWords = data.text.trim().split(/\s+/).filter(Boolean);
           const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
           setWords(wordsWithKeys);
           
           const correctText = newWords.join(' ');
           originalChallengeText.current = correctText;
-          setChallengeText(correctText);
           
           setSelectedDifficulty(data.difficulty); 
           setIsLoadingText(false);
@@ -249,17 +246,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         
-        // 1. Create a clean array of words, filtering out any empty strings from multiple spaces.
-        const newWords = result.text.split(/\s+/).filter(Boolean);
+        const newWords = result.text.trim().split(/\s+/).filter(Boolean);
         const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
         
-        // 2. Reconstruct the definitive "correct" string from the clean words array.
         const correctText = newWords.join(' ');
         originalChallengeText.current = correctText;
-
-        // 3. Set the text for display (this is less critical but good for consistency)
-        setChallengeText(correctText);
     } catch (error) {
       console.error("Failed to load new text:", error);
       const errorMessage = [{ word: "Error:", key: 'err1' }, { word: "Could", key: 'err2' }, { word: "not", key: 'err3' }, { word: "load", key: 'err4' }, { word: "text.", key: 'err5' }, { word: "Click", key: 'err6' }, { word: "Reset.", key: 'err7' }];
@@ -283,10 +275,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       }
 
       if (practiceChallenge) {
-        const practiceWords = practiceChallenge.split(/\s+/).filter(Boolean);
+        const practiceWords = practiceChallenge.trim().split(/\s+/).filter(Boolean);
         const wordsWithKeys = practiceWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
         setSelectedDifficulty('practice');
+        originalChallengeText.current = practiceWords.join(' ');
         setIsLoadingText(false);
         resetTest();
       } else {
@@ -335,14 +328,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     if (!testFinished || !testStartTime) return;
 
     let elapsedTimeSeconds;
-    let typedWords;
     let correctChars = 0;
     let correctWords = 0;
     let incorrectWords = 0;
     
     if (isPracticeMode) {
         elapsedTimeSeconds = TEST_DURATION_SECONDS;
-        typedWords = words.slice(0, currentWordIndex);
+        const typedWords = words.slice(0, currentWordIndex);
 
         typedWords.forEach((wordWithKey) => {
             const status = wordStatusMap.current.get(wordWithKey.key);
@@ -356,24 +348,27 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
 
     } else { // Standard modes
         elapsedTimeSeconds = elapsedTime;
-        typedWords = fullInput.trim().split(' ').map((word, index) => ({ word, key: words[index]?.key || `${index}` }));
+        const finalTypedWords = fullInput.trim().split(/\s+/).filter(Boolean);
         
-        typedWords.forEach((typedWordData, index) => {
-          const targetWord = words[index]?.word;
-          if (targetWord) {
-            if (typedWordData.word === targetWord) {
-              correctWords++;
-              correctChars += targetWord.length + 1;
+        words.forEach((targetWordData, index) => {
+            const typedWord = finalTypedWords[index];
+            if (typedWord !== undefined && typedWord === targetWordData.word) {
+                correctWords++;
+                correctChars += targetWordData.word.length + 1;
             } else {
-              incorrectWords++;
+                incorrectWords++;
             }
-          }
         });
     }
     
+    const totalWordsForAccuracy = words.length > 0 ? words.length : correctWords + incorrectWords;
     const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60);
+    
     const finalWpm = Math.floor((correctChars / 5) / elapsedTimeMinutes);
-    const finalAccuracy = (correctWords + incorrectWords > 0) ? Math.floor((correctWords / (correctWords + incorrectWords)) * 100) : 100;
+    const finalAccuracy = (totalWordsForAccuracy > 0) 
+        ? Math.round((correctWords / totalWordsForAccuracy) * 100)
+        : 100;
+    
     const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
 
     setWpm(Math.max(0, finalWpm));
@@ -394,13 +389,22 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       difficulty: selectedDifficulty,
       userPhotoUrl: currentUserPhotoUrl,
     };
-
-    addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
-    if (currentUser && isFirebaseConfigured && !isPracticeMode) {
-        addOnlineScore(scoreData, currentUser);
+    
+    const wasPracticeRun = selectedDifficulty === 'practice';
+    
+    if (!wasPracticeRun) {
+        addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
+        if (currentUser && isFirebaseConfigured) {
+            addOnlineScore(scoreData, currentUser);
+        }
+    } else {
+        // If this was a challenge from the scoreboard, signal completion
+        if (practiceChallenge) {
+          onPracticeTestCompleted();
+        }
     }
 
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, fullInput, challengeText]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onPracticeTestCompleted, practiceChallenge]);
 
   useEffect(() => {
     if (testFinished) {
@@ -502,7 +506,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       
       setFullInput(value);
       
-      // End test when input matches the full text exactly
       if (value === originalChallengeText.current) {
           setTestFinished(true);
           return;
@@ -805,10 +808,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         onOpenChange={setIsScoreboardOpen} 
         onStartPractice={(text) => {
           onPracticeTestCompleted();
-          const practiceWords = text.split(/\s+/).filter(Boolean);
+          const practiceWords = text.trim().split(/\s+/).filter(Boolean);
           const wordsWithKeys = practiceWords.map((word, index) => ({ word, key: `${index}-${word}` }));
           setWords(wordsWithKeys);
           setSelectedDifficulty('practice');
+          originalChallengeText.current = practiceWords.join(' ');
           setIsLoadingText(false);
           resetTest();
           setIsScoreboardOpen(false);
