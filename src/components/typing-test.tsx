@@ -606,7 +606,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   onKeyDown={handlePracticeKeyDown}
                   className={cn(
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    "text-lg h-[280px] sm:text-xl sm:h-[320px] md:text-2xl md:h-[360px]",
+                    "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                     (isLoadingText || isErrorState) && "text-muted-foreground"
                   )}
@@ -658,7 +658,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   onClick={() => inputRef.current?.focus()}
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    "text-base h-[240px] sm:text-lg sm:h-[280px]",
+                    {
+                      "h-[120px] sm:h-[140px] text-base": selectedDifficulty === 'beginner',
+                      "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'intermediate' || selectedDifficulty === 'expert',
+                    },
                     "overflow-y-auto outline-none",
                     (isLoadingText || isErrorState) && "text-muted-foreground"
                   )}
