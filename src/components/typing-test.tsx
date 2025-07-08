@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -115,6 +115,7 @@ Word.displayName = 'Word';
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
   const [challengeText, setChallengeText] = useState<string>("");
+  const originalChallengeText = useRef<string>("");
   
   // State for practice mode (single word input)
   const [userInput, setUserInput] = useState<string>("");
@@ -155,7 +156,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setCurrentWordIndex(0);
     setUserInput("");
     setFullInput("");
-    setChallengeText("");
+    if (isNewTest) {
+      setChallengeText("");
+      originalChallengeText.current = "";
+    }
     setWpm(0);
     setAccuracy(100);
     setScore(0);
@@ -218,6 +222,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
           
           setChallengeText(data.text);
+          originalChallengeText.current = data.text;
           const newWords = data.text.split(/\s+/).filter(Boolean);
           const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
           
@@ -243,6 +248,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         
         setChallengeText(result.text);
+        originalChallengeText.current = result.text;
         const newWords = result.text.split(/\s+/).filter(Boolean);
         const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
@@ -376,7 +382,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       correctedErrors: 0,
       timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
       challengeWordCount: words.length,
-      challengeText: challengeText,
+      challengeText: originalChallengeText.current,
       difficulty: selectedDifficulty,
       userPhotoUrl: currentUserPhotoUrl,
     };
@@ -482,14 +488,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           }
       }
       
-      if (challengeText && value.length > challengeText.length + 5) { // Prevent excessive typing
+      if (originalChallengeText.current && value.length > originalChallengeText.current.length + 5) { // Prevent excessive typing
         return;
       }
       
       setFullInput(value);
       
       // End test when input matches the full text exactly
-      if (value === challengeText) {
+      if (value === originalChallengeText.current) {
           setTestFinished(true);
           return;
       }
@@ -704,8 +710,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   onChange={handleStandardInputChange}
                   disabled={isLoadingText || isErrorState || testFinished}
                   className={cn("w-full font-mono", {
-                    "text-lg": selectedDifficulty === 'beginner',
-                    "text-base": selectedDifficulty !== 'beginner'
+                    "text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
+                    "text-base sm:text-lg": selectedDifficulty !== 'beginner'
                   })}
                   placeholder={!testStarted ? 'Start typing here...' : ''}
                   autoComplete="off"
@@ -713,6 +719,26 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   autoCapitalize="off"
                   spellCheck="false"
                 />
+                 <div className="flex justify-center items-center gap-4 mt-4">
+                    <Button
+                      onClick={handleTryAgain}
+                      variant="outline"
+                      size="sm"
+                      className="text-primary border-primary hover:bg-primary/10"
+                    >
+                      <RefreshCcw className="mr-2 h-4 w-4" />
+                      Retry
+                    </Button>
+                    <Button
+                      onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)}
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoadingText}
+                    >
+                      {isLoadingText ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <SkipForward className="mr-2 h-4 w-4" />}
+                      Skip
+                    </Button>
+                </div>
               </>
             )
           ) : (
@@ -783,5 +809,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
-
-    
