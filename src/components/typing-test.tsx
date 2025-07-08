@@ -660,7 +660,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[120px] sm:h-[140px] text-base": selectedDifficulty === 'beginner',
+                      "h-[120px] sm:h-[140px] text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
                       "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'intermediate' || selectedDifficulty === 'expert',
                     },
                     "overflow-y-auto outline-none",
