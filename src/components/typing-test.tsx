@@ -114,6 +114,7 @@ Word.displayName = 'Word';
 
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
+  const [challengeText, setChallengeText] = useState<string>("");
   
   // State for practice mode (single word input)
   const [userInput, setUserInput] = useState<string>("");
@@ -154,6 +155,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setCurrentWordIndex(0);
     setUserInput("");
     setFullInput("");
+    setChallengeText("");
     setWpm(0);
     setAccuracy(100);
     setScore(0);
@@ -215,6 +217,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           const data = await cachedResponse.json();
           if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
           
+          setChallengeText(data.text);
           const newWords = data.text.split(/\s+/).filter(Boolean);
           const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
           
@@ -238,6 +241,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     try {
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
+        
+        setChallengeText(result.text);
         const newWords = result.text.split(/\s+/).filter(Boolean);
         const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
@@ -371,7 +376,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       correctedErrors: 0,
       timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
       challengeWordCount: words.length,
-      challengeText: words.map(w => w.word).join(' '),
+      challengeText: challengeText,
       difficulty: selectedDifficulty,
       userPhotoUrl: currentUserPhotoUrl,
     };
@@ -381,7 +386,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         addOnlineScore(scoreData, currentUser);
     }
 
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, fullInput]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, selectedDifficulty, isPracticeMode, fullInput, challengeText]);
 
   useEffect(() => {
     if (testFinished) {
@@ -477,15 +482,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           }
       }
       
-      const fullChallengeText = words.map(w => w.word).join(' ');
-      if (value.length > fullChallengeText.length + 5) { // Prevent excessive typing
+      if (challengeText && value.length > challengeText.length + 5) { // Prevent excessive typing
         return;
       }
       
       setFullInput(value);
       
-      // New completion check: end test when input matches the full text exactly
-      if (value === fullChallengeText) {
+      // End test when input matches the full text exactly
+      if (value === challengeText) {
           setTestFinished(true);
           return;
       }
@@ -660,7 +664,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[120px] sm:h-[140px] text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
+                      "h-[140px] sm:h-[160px] text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
                       "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'intermediate' || selectedDifficulty === 'expert',
                     },
                     "overflow-y-auto outline-none",
@@ -699,7 +703,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   value={fullInput}
                   onChange={handleStandardInputChange}
                   disabled={isLoadingText || isErrorState || testFinished}
-                  className="w-full font-mono text-lg"
+                  className={cn("w-full font-mono", {
+                    "text-lg": selectedDifficulty === 'beginner',
+                    "text-base": selectedDifficulty !== 'beginner'
+                  })}
                   placeholder={!testStarted ? 'Start typing here...' : ''}
                   autoComplete="off"
                   autoCorrect="off"
@@ -776,3 +783,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
+
+    
