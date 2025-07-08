@@ -327,84 +327,94 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   useEffect(() => {
     if (!testFinished || !testStartTime) return;
 
-    let elapsedTimeSeconds;
-    let correctChars = 0;
+    // Use a stable reference to the original words.
+    const originalWords = (isPracticeMode ? words.map(w => w.word) : originalChallengeText.current.split(/\s+/).filter(Boolean));
+    if (originalWords.length === 0) {
+        console.warn("Test finished with no words in the challenge. Cannot calculate score.");
+        return; // Don't calculate if there was no challenge text.
+    }
+
+    let elapsedTimeSeconds = 0;
     let correctWords = 0;
     let incorrectWords = 0;
+    let correctCharsForWPM = 0;
     
     if (isPracticeMode) {
         elapsedTimeSeconds = TEST_DURATION_SECONDS;
         const typedWords = words.slice(0, currentWordIndex);
-
         typedWords.forEach((wordWithKey) => {
-            const status = wordStatusMap.current.get(wordWithKey.key);
-            if (status === 'correct') {
+            if (wordStatusMap.current.get(wordWithKey.key) === 'correct') {
                 correctWords++;
-                correctChars += wordWithKey.word.length + 1; // +1 for space
-            } else if (status === 'incorrect') {
-                incorrectWords++;
-            }
-        });
-
-    } else { // Standard modes
-        elapsedTimeSeconds = elapsedTime;
-        const finalTypedWords = fullInput.trim().split(/\s+/).filter(Boolean);
-        
-        words.forEach((targetWordData, index) => {
-            const typedWord = finalTypedWords[index];
-            if (typedWord !== undefined && typedWord === targetWordData.word) {
-                correctWords++;
-                correctChars += targetWordData.word.length + 1;
+                correctCharsForWPM += wordWithKey.word.length + 1;
             } else {
                 incorrectWords++;
             }
         });
+
+    } else { // Standard modes final calculation
+        elapsedTimeSeconds = elapsedTime;
+        const finalTypedWords = fullInput.trim().split(/\s+/).filter(Boolean);
+        
+        originalWords.forEach((targetWord, index) => {
+            const typedWord = finalTypedWords[index];
+            if (typedWord !== undefined) {
+                if (typedWord === targetWord) {
+                    correctWords++;
+                    correctCharsForWPM += targetWord.length + 1;
+                } else {
+                    incorrectWords++;
+                }
+            } else {
+                incorrectWords++; // Word was not typed at all
+            }
+        });
+        
+        // Add any extra typed words to incorrect count
+        if (finalTypedWords.length > originalWords.length) {
+            incorrectWords += finalTypedWords.length - originalWords.length;
+        }
     }
     
-    const totalWordsForAccuracy = words.length > 0 ? words.length : correctWords + incorrectWords;
-    const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60);
+    const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60); // Avoid division by zero
     
-    const finalWpm = Math.floor((correctChars / 5) / elapsedTimeMinutes);
-    const finalAccuracy = (totalWordsForAccuracy > 0) 
-        ? Math.round((correctWords / totalWordsForAccuracy) * 100)
-        : 100;
-    
+    const finalWpm = Math.floor(Math.max(0, (correctCharsForWPM / 5) / elapsedTimeMinutes));
+    const finalAccuracy = originalWords.length > 0 ? Math.round((correctWords / originalWords.length) * 100) : 0;
     const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
 
-    setWpm(Math.max(0, finalWpm));
+    // Update state with final, authoritative values
+    setWpm(finalWpm);
     setAccuracy(finalAccuracy);
     setScore(finalScore);
-    setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars, incorrectChars: 0 });
+    setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0 });
 
     const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
     const scoreData: NewScoreData = {
-      wpm: Math.max(0, finalWpm),
+      wpm: finalWpm,
       accuracy: finalAccuracy,
       score: finalScore,
       uncorrectedErrors: incorrectWords, 
-      correctedErrors: 0,
+      correctedErrors: 0, // This is not tracked in the current implementation
       timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
-      challengeWordCount: words.length,
+      challengeWordCount: originalWords.length,
       challengeText: originalChallengeText.current,
       difficulty: selectedDifficulty,
       userPhotoUrl: currentUserPhotoUrl,
     };
     
-    const wasPracticeRun = selectedDifficulty === 'practice';
-    
-    if (!wasPracticeRun) {
+    // Only save scores for non-practice tests
+    if (!isPracticeMode) {
         addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
         if (currentUser && isFirebaseConfigured) {
             addOnlineScore(scoreData, currentUser);
         }
-    } else {
-        // If this was a challenge from the scoreboard, signal completion
-        if (practiceChallenge) {
-          onPracticeTestCompleted();
-        }
     }
-
+    
+    // If this was a challenge from the scoreboard, signal completion
+    if (practiceChallenge) {
+      onPracticeTestCompleted();
+    }
   }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onPracticeTestCompleted, practiceChallenge]);
+
 
   useEffect(() => {
     if (testFinished) {
@@ -470,46 +480,57 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   };
 
   const handleStandardInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (testFinished || isLoadingText || isErrorState) return;
-      const value = e.target.value;
+    if (testFinished || isLoadingText || isErrorState) return;
+    const value = e.target.value;
 
-      let startTime = testStartTime;
-      if (!testStarted) {
-          setTestStarted(true);
-          const now = Date.now();
-          setTestStartTime(now);
-          startTime = now;
-      }
-      
-      // Live WPM calculation
-      if (startTime) {
-          const now = Date.now();
-          const currentElapsedTimeSeconds = (now - startTime) / 1000;
-          if (currentElapsedTimeSeconds > 0) {
-              const typedWordsArray = value.trim().split(' ');
-              let correctChars = 0;
-              typedWordsArray.forEach((typedWord, index) => {
-                  const targetWord = words[index]?.word;
-                  if (typedWord === targetWord) {
-                      correctChars += targetWord.length + 1; // +1 for space
-                  }
-              });
+    let startTime = testStartTime;
+    if (!testStarted && value.length > 0) {
+      setTestStarted(true);
+      const now = Date.now();
+      setTestStartTime(now);
+      startTime = now;
+    }
 
-              const wpmValue = Math.round((correctChars / 5) / (currentElapsedTimeSeconds / 60));
-              setWpm(wpmValue > 0 ? wpmValue : 0);
-          }
+    // --- Live Stats Calculation ---
+    if (startTime) {
+      const typedWordsArray = value.trim().split(/\s+/).filter(Boolean);
+      const originalWords = originalChallengeText.current.split(/\s+/).filter(Boolean);
+
+      let correctWordCount = 0;
+      let correctCharCountForWPM = 0;
+
+      typedWordsArray.forEach((typedWord, index) => {
+        if (index < originalWords.length && typedWord === originalWords[index]) {
+          correctWordCount++;
+          // For WPM, we only count chars from correct words.
+          correctCharCountForWPM += originalWords[index].length + 1; // +1 for space
+        }
+      });
+      
+      const currentElapsedTimeSeconds = (Date.now() - startTime) / 1000;
+      if (currentElapsedTimeSeconds > 0) {
+        const netWpm = (correctCharCountForWPM / 5) / (currentElapsedTimeSeconds / 60);
+        setWpm(Math.round(netWpm > 0 ? netWpm : 0));
       }
       
-      if (originalChallengeText.current && value.length > originalChallengeText.current.length + 5) { // Prevent excessive typing
-        return;
+      // Live accuracy based on currently typed words
+      const totalTypedWords = typedWordsArray.length;
+      if (totalTypedWords > 0) {
+        const liveAccuracy = Math.round((correctWordCount / totalTypedWords) * 100);
+        setAccuracy(liveAccuracy);
+      } else {
+        setAccuracy(100);
       }
+    }
+    // --- End Live Stats ---
       
-      setFullInput(value);
+    setFullInput(value);
       
-      if (value === originalChallengeText.current) {
-          setTestFinished(true);
-          return;
-      }
+    // Test completion check
+    if (value === originalChallengeText.current) {
+      setTestFinished(true);
+      return;
+    }
   };
 
 
@@ -681,7 +702,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[140px] sm:h-[160px] text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
+                      "h-[140px] text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
                       "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'intermediate' || selectedDifficulty === 'expert',
                     },
                     "overflow-y-auto outline-none",
@@ -721,7 +742,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   onChange={handleStandardInputChange}
                   disabled={isLoadingText || isErrorState || testFinished}
                   className={cn("w-full font-mono", {
-                    "text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
+                    "text-lg sm:text-xl": selectedDifficulty === 'beginner',
                     "text-base sm:text-lg": selectedDifficulty !== 'beginner'
                   })}
                   placeholder={!testStarted ? 'Start typing here...' : ''}
