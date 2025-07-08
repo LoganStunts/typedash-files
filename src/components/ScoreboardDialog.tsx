@@ -68,9 +68,9 @@ const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDet
             <TableHead className="text-xs sm:text-sm">User</TableHead>
             <TableHead className="w-[80px] text-right text-xs sm:text-sm">Score</TableHead>
             <TableHead className="w-[80px] text-right text-xs sm:text-sm">WPM</TableHead>
-            <TableHead className="w-[90px] text-right text-xs sm:text-sm">Accuracy</TableHead>
-            <TableHead className="w-[110px] text-center text-xs sm:text-sm">Difficulty</TableHead>
-            <TableHead className="w-[90px] text-right text-xs sm:text-sm">Date</TableHead>
+            <TableHead className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">Accuracy</TableHead>
+            <TableHead className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">Difficulty</TableHead>
+            <TableHead className="w-[90px] text-right text-xs sm:text-sm hidden md:table-cell">Date</TableHead>
             <TableHead className="w-[80px] text-center text-xs sm:text-sm">Details</TableHead>
           </TableRow>
         </TableHeader>
@@ -111,9 +111,9 @@ const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDet
                   </TableCell>
                   <TableCell className="w-[80px] text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
                   <TableCell className="w-[80px] text-right text-xs sm:text-sm">{score.wpm}</TableCell>
-                  <TableCell className="w-[90px] text-right text-xs sm:text-sm">{score.accuracy}%</TableCell>
-                  <TableCell className="w-[110px] text-center text-xs sm:text-sm">{capitalize(score.difficulty)}</TableCell>
-                  <TableCell className="w-[90px] text-right text-xs">
+                  <TableCell className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">{score.accuracy}%</TableCell>
+                  <TableCell className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">{capitalize(score.difficulty)}</TableCell>
+                  <TableCell className="w-[90px] text-right text-xs hidden md:table-cell">
                     {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
                   </TableCell>
                   <TableCell className="w-[80px] text-center">
@@ -228,7 +228,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 sm:mb-4">
+          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-2">
             <DialogHeader>
               <DialogTitle className="text-xl sm:text-2xl flex items-center">
                 <Trophy className="mr-2 h-5 w-5 sm:h-6 sm:w-6 text-yellow-500" />
@@ -238,7 +238,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 Check out local high scores and online rankings.
               </DialogDescription>
             </DialogHeader>
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 w-full sm:w-auto">
               <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
                   <SelectTrigger className="w-full sm:w-[180px]">
                       <SelectValue placeholder="Filter by difficulty" />
@@ -262,7 +262,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-2 sm:p-4 rounded-md">
+            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-0 sm:p-2 rounded-md">
                {isLoadingLocal ? (
                 <div className="flex justify-center items-center h-60">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -274,7 +274,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
                 </div>
               ) : displayedLocalScores.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
+                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground text-center p-4">
                   <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
                   <p className="text-lg">No scores to display.</p>
                   <p className="text-sm">
@@ -288,12 +288,12 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <ScoresList scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
               )}
             </TabsContent>
-            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-2 sm:p-4 rounded-md">
+            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-0 sm:p-2 rounded-md">
               {!isFirebaseConfigured ? (
-                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
+                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground text-center p-4">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
                   <p className="font-semibold">Online Rankings Unavailable</p>
-                  <p className="text-sm text-center mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
+                  <p className="text-sm mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
                 </div>
               ) : isLoadingOnline ? (
                 <div className="flex justify-center items-center h-60">
@@ -306,7 +306,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   <Button onClick={fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
                 </div>
               ) : displayedOnlineScores.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
+                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground text-center p-4">
                   <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
                    <p className="text-lg">No scores to display.</p>
                   <p className="text-sm">
@@ -323,13 +323,13 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
           </Tabs>
 
           <div className="mt-auto pt-4 border-t">
-            <div className="flex justify-between items-center">
-              <div>
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
+              <div className="w-full sm:w-auto">
                 {activeTab === 'local' && (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="border-destructive text-destructive hover:bg-destructive/10"
+                    className="w-full sm:w-auto border-destructive text-destructive hover:bg-destructive/10"
                     onClick={() => setIsResetScoresDialogOpen(true)}
                     disabled={isResetting || localScores.length === 0}
                   >
@@ -338,7 +338,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </Button>
                 )}
               </div>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">Close</Button>
             </div>
           </div>
         </DialogContent>
@@ -373,3 +373,5 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
+    
