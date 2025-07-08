@@ -477,14 +477,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           }
       }
       
-      if (value.split(' ').length > words.length + 1) return;
+      const fullChallengeText = words.map(w => w.word).join(' ');
+      if (value.length > fullChallengeText.length + 5) { // Prevent excessive typing
+        return;
+      }
       
       setFullInput(value);
       
-      const endsWithSpace = value.endsWith(' ');
-      const typedWordCount = value.trim().split(' ').length;
-      if (endsWithSpace && typedWordCount === words.length) {
-          setFullInput(value.trim());
+      // New completion check: end test when input matches the full text exactly
+      if (value === fullChallengeText) {
           setTestFinished(true);
           return;
       }
