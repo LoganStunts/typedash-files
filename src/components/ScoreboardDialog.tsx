@@ -59,11 +59,10 @@ const capitalize = (s: string | undefined) => {
 
 const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDetails: (score: ScoreEntry) => void }) => {
   return (
-    <div className="flex-grow flex flex-col min-h-0">
-      {/* Non-scrolling Header */}
-      <Table className="table-fixed">
-        <TableHeader>
-          <TableRow className="border-b-0 hover:bg-transparent">
+    <div className="flex-grow overflow-y-auto">
+      <Table className="table-fixed relative">
+        <TableHeader className="sticky top-0 z-10 bg-background border-b">
+          <TableRow className="hover:bg-background">
             <TableHead className="w-[50px] text-xs sm:text-sm">Rank</TableHead>
             <TableHead className="text-xs sm:text-sm">User</TableHead>
             <TableHead className="w-[80px] text-right text-xs sm:text-sm">Score</TableHead>
@@ -74,65 +73,59 @@ const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDet
             <TableHead className="w-[80px] text-center text-xs sm:text-sm">Details</TableHead>
           </TableRow>
         </TableHeader>
+        <TableBody>
+          {scores.map((score, index) => {
+            const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
+            const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
+            
+            return (
+              <TableRow
+                key={score.id}
+                className={cn(index % 2 === 0 ? "bg-muted/50" : undefined)}
+              >
+                <TableCell className="w-[50px] text-xs sm:text-sm">{index + 1}</TableCell>
+                <TableCell className="font-medium text-xs sm:text-sm">
+                  <div className="flex items-center gap-2">
+                    <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
+                      {isUrl ? (
+                        <>
+                          <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
+                          <AvatarFallback>{fallback}</AvatarFallback>
+                        </>
+                      ) : (
+                        <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
+                          {score.userPhotoUrl || fallback}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
+                      {score.userEmail || 'Anonymous'}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell className="w-[80px] text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
+                <TableCell className="w-[80px] text-right text-xs sm:text-sm">{score.wpm}</TableCell>
+                <TableCell className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">{score.accuracy}%</TableCell>
+                <TableCell className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">{capitalize(score.difficulty)}</TableCell>
+                <TableCell className="w-[90px] text-right text-xs hidden md:table-cell">
+                  {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
+                </TableCell>
+                <TableCell className="w-[80px] text-center">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => onOpenDetails(score)}
+                    className="p-1 h-auto"
+                    title="View Score Details"
+                  >
+                    <Info className="h-4 w-4 text-primary" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
       </Table>
-      
-      {/* Scrolling Body */}
-      <div className="flex-1 overflow-y-auto border-t">
-        <Table className="table-fixed">
-          <TableBody>
-            {scores.map((score, index) => {
-              const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
-              const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
-              
-              return (
-                <TableRow
-                  key={score.id}
-                  className={cn(index % 2 === 0 ? "bg-muted/50" : undefined)}
-                >
-                  <TableCell className="w-[50px] text-xs sm:text-sm">{index + 1}</TableCell>
-                  <TableCell className="font-medium text-xs sm:text-sm">
-                    <div className="flex items-center gap-2">
-                      <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
-                        {isUrl ? (
-                          <>
-                            <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
-                            <AvatarFallback>{fallback}</AvatarFallback>
-                          </>
-                        ) : (
-                          <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
-                            {score.userPhotoUrl || fallback}
-                          </AvatarFallback>
-                        )}
-                      </Avatar>
-                      <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
-                        {score.userEmail || 'Anonymous'}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="w-[80px] text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
-                  <TableCell className="w-[80px] text-right text-xs sm:text-sm">{score.wpm}</TableCell>
-                  <TableCell className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">{score.accuracy}%</TableCell>
-                  <TableCell className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">{capitalize(score.difficulty)}</TableCell>
-                  <TableCell className="w-[90px] text-right text-xs hidden md:table-cell">
-                    {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
-                  </TableCell>
-                  <TableCell className="w-[80px] text-center">
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => onOpenDetails(score)}
-                      className="p-1 h-auto"
-                      title="View Score Details"
-                    >
-                      <Info className="h-4 w-4 text-primary" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              )
-            })}
-          </TableBody>
-        </Table>
-      </div>
     </div>
   );
 };
@@ -264,17 +257,17 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
             </TabsList>
             <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-0 sm:p-2 rounded-md">
                {isLoadingLocal ? (
-                <div className="flex justify-center items-center h-60">
+                <div className="flex justify-center items-center h-full">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 </div>
               ) : errorLocal ? (
-                <div className="flex flex-col justify-center items-center h-60 text-destructive">
+                <div className="flex flex-col justify-center items-center h-full text-destructive">
                   <AlertTriangle className="h-12 w-12 mb-2" />
                   <p>{errorLocal}</p>
                   <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
                 </div>
               ) : displayedLocalScores.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground text-center p-4">
+                <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
                   <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
                   <p className="text-lg">No scores to display.</p>
                   <p className="text-sm">
@@ -290,23 +283,23 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
             </TabsContent>
             <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-0 sm:p-2 rounded-md">
               {!isFirebaseConfigured ? (
-                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground text-center p-4">
+                <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
                   <p className="font-semibold">Online Rankings Unavailable</p>
                   <p className="text-sm mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
                 </div>
               ) : isLoadingOnline ? (
-                <div className="flex justify-center items-center h-60">
+                <div className="flex justify-center items-center h-full">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
                 </div>
               ) : errorOnline ? (
-                <div className="flex flex-col justify-center items-center h-60 text-destructive">
+                <div className="flex flex-col justify-center items-center h-full text-destructive">
                   <AlertTriangle className="h-12 w-12 mb-2" />
                   <p>{errorOnline}</p>
                   <Button onClick={fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
                 </div>
               ) : displayedOnlineScores.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-60 text-muted-foreground text-center p-4">
+                <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
                   <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
                    <p className="text-lg">No scores to display.</p>
                   <p className="text-sm">
@@ -373,5 +366,3 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
-
-    
