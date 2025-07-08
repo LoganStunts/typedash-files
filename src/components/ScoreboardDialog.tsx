@@ -262,7 +262,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 p-2 sm:p-4 rounded-md">
+            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-2 sm:p-4 rounded-md">
                {isLoadingLocal ? (
                 <div className="flex justify-center items-center h-60">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -288,7 +288,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <ScoresList scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
               )}
             </TabsContent>
-            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 p-2 sm:p-4 rounded-md">
+            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col min-h-0 mt-4 p-2 sm:p-4 rounded-md">
               {!isFirebaseConfigured ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
