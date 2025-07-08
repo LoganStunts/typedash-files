@@ -77,7 +77,7 @@ const ScoresList = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDet
       </Table>
       
       {/* Scrolling Body */}
-      <div className="overflow-y-auto border-t">
+      <div className="flex-1 overflow-y-auto border-t">
         <Table className="table-fixed">
           <TableBody>
             {scores.map((score, index) => {
@@ -227,7 +227,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6 bg-card text-card-foreground">
+        <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-2 sm:mb-4">
             <DialogHeader>
               <DialogTitle className="text-xl sm:text-2xl flex items-center">
@@ -262,7 +262,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 bg-secondary p-2 sm:p-4 rounded-md">
+            <TabsContent value="local" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 p-2 sm:p-4 rounded-md">
                {isLoadingLocal ? (
                 <div className="flex justify-center items-center h-60">
                   <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -288,7 +288,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 <ScoresList scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
               )}
             </TabsContent>
-            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 bg-secondary p-2 sm:p-4 rounded-md">
+            <TabsContent value="online" className="flex-grow data-[state=inactive]:hidden flex flex-col mt-4 p-2 sm:p-4 rounded-md">
               {!isFirebaseConfigured ? (
                 <div className="flex flex-col justify-center items-center h-60 text-muted-foreground">
                   <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
