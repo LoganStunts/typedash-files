@@ -25,6 +25,11 @@ export async function addLocalScore(
   scoreData: NewScoreData,
   userName: string
 ): Promise<void> {
+  // Prevent 'practice' difficulty scores from being saved to the local leaderboard.
+  if (scoreData.difficulty === 'practice') {
+    return; // Don't save practice runs.
+  }
+  
   try {
     const existingScores = await getLocalScores(MAX_LOCAL_SCORES + 5);
 
