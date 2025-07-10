@@ -226,37 +226,39 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
             
             {/* Header Area */}
             <div className="flex-shrink-0">
-              <DialogHeader>
-                <DialogTitle className="text-2xl flex items-center">
-                  <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
-                  Leaderboards
-                </DialogTitle>
-                <DialogDescription>
-                  Check out local high scores and online rankings.
-                </DialogDescription>
-              </DialogHeader>
+              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                <DialogHeader className="flex-grow">
+                    <DialogTitle className="text-2xl flex items-center">
+                    <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
+                    Leaderboards
+                    </DialogTitle>
+                    <DialogDescription>
+                    Check out local high scores and online rankings.
+                    </DialogDescription>
+                </DialogHeader>
 
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4">
-                  <TabsList className="grid w-full grid-cols-2 max-w-sm">
-                    <TabsTrigger value="local">
-                      <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
-                    </TabsTrigger>
-                    <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
-                      <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
-                    </TabsTrigger>
-                  </TabsList>
-                
-                <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
-                    <SelectTrigger className="w-full sm:w-[180px]">
-                        <SelectValue placeholder="Filter by difficulty" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">All Levels</SelectItem>
-                        <SelectItem value="beginner">Beginner</SelectItem>
-                        <SelectItem value="intermediate">Intermediate</SelectItem>
-                        <SelectItem value="expert">Expert</SelectItem>
-                    </SelectContent>
-                </Select>
+                <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 shrink-0">
+                    <TabsList className="grid w-full grid-cols-2 max-w-sm sm:w-auto">
+                        <TabsTrigger value="local">
+                        <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
+                        </TabsTrigger>
+                        <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
+                        <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
+                        </TabsTrigger>
+                    </TabsList>
+                    
+                    <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Filter by difficulty" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Levels</SelectItem>
+                            <SelectItem value="beginner">Beginner</SelectItem>
+                            <SelectItem value="intermediate">Intermediate</SelectItem>
+                            <SelectItem value="expert">Expert</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
               </div>
             </div>
             
@@ -381,5 +383,3 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
-
-    
