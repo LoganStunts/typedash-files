@@ -222,19 +222,18 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 mb-2">
-            <DialogHeader>
-              <DialogTitle className="text-xl sm:text-2xl flex items-center">
-                <Trophy className="mr-2 h-5 w-5 sm:h-6 sm:w-6 text-yellow-500" />
-                Leaderboards
-              </DialogTitle>
-              <DialogDescription className="text-xs sm:text-sm">
-                Check out local high scores and online rankings.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex-shrink-0 w-full sm:w-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl flex items-center">
+              <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
+              Leaderboards
+            </DialogTitle>
+            <DialogDescription>
+              Check out local high scores and online rankings.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-shrink-0">
               <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
-                  <SelectTrigger className="w-full sm:w-[180px]">
+                  <SelectTrigger className="w-[180px]">
                       <SelectValue placeholder="Filter by difficulty" />
                   </SelectTrigger>
                   <SelectContent>
@@ -244,15 +243,14 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       <SelectItem value="expert">Expert</SelectItem>
                   </SelectContent>
               </Select>
-            </div>
           </div>
           
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex-grow flex flex-col min-h-0">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="local" className="text-xs sm:text-sm">
+              <TabsTrigger value="local">
                 <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
               </TabsTrigger>
-              <TabsTrigger value="online" disabled={!isFirebaseConfigured} className="text-xs sm:text-sm">
+              <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
                 <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
               </TabsTrigger>
             </TabsList>
@@ -323,13 +321,13 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
           </Tabs>
 
           <div className="mt-auto pt-4 border-t">
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-              <div className="w-full sm:w-auto">
+            <div className="flex justify-between items-center">
+              <div>
                 {activeTab === 'local' && (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full sm:w-auto border-destructive text-destructive hover:bg-destructive/10"
+                    className="border-destructive text-destructive hover:bg-destructive/10"
                     onClick={() => setIsResetScoresDialogOpen(true)}
                     disabled={isResetting || localScores.length === 0}
                   >
@@ -338,7 +336,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </Button>
                 )}
               </div>
-              <Button variant="outline" onClick={() => onOpenChange(false)} className="w-full sm:w-auto">Close</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
             </div>
           </div>
         </DialogContent>
@@ -373,5 +371,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
+    
 
     
