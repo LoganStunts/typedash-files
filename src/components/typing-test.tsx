@@ -438,17 +438,17 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   useEffect(() => {
     if (!testFinished) return;
 
-    const handleEnterPress = (event: KeyboardEvent) => {
-      if (event.key === 'Enter') {
+    const handleKeyPress = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         loadNewTest(selectedLanguage, selectedDifficulty);
       }
     };
 
-    window.addEventListener('keydown', handleEnterPress);
+    window.addEventListener('keydown', handleKeyPress);
 
     return () => {
-      window.removeEventListener('keydown', handleEnterPress);
+      window.removeEventListener('keydown', handleKeyPress);
     };
   }, [testFinished, loadNewTest, selectedLanguage, selectedDifficulty]);
   
@@ -813,7 +813,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                         </Button>
                     </div>
                      <p className="text-xs text-muted-foreground pt-4">
-                        Press <kbd>Enter</kbd> to start the next test.
+                        Press <kbd>Spacebar</kbd> or <kbd>Enter</kbd> to start the next test.
                     </p>
                     {typingTip && (
                         <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border/50">
