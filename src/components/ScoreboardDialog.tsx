@@ -222,110 +222,109 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
-          <div className="flex-shrink-0 space-y-4">
-            <DialogHeader>
-              <DialogTitle className="text-2xl flex items-center">
-                <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
-                Leaderboards
-              </DialogTitle>
-              <DialogDescription>
-                Check out local high scores and online rankings.
-              </DialogDescription>
-            </DialogHeader>
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col min-h-0">
+            <div className="flex-shrink-0 space-y-4">
+              <DialogHeader>
+                <DialogTitle className="text-2xl flex items-center">
+                  <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
+                  Leaderboards
+                </DialogTitle>
+                <DialogDescription>
+                  Check out local high scores and online rankings.
+                </DialogDescription>
+              </DialogHeader>
 
-            <div className="flex items-center justify-between">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2 max-w-sm">
-                  <TabsTrigger value="local">
-                    <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
-                  </TabsTrigger>
-                  <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
-                    <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
-              
-              <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
-                  <SelectTrigger className="w-full max-w-[180px]">
-                      <SelectValue placeholder="Filter by difficulty" />
-                  </SelectTrigger>
-                  <SelectContent>
-                      <SelectItem value="all">All Levels</SelectItem>
-                      <SelectItem value="beginner">Beginner</SelectItem>
-                      <SelectItem value="intermediate">Intermediate</SelectItem>
-                      <SelectItem value="expert">Expert</SelectItem>
-                  </SelectContent>
-              </Select>
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <TabsList className="grid w-full grid-cols-2 max-w-sm">
+                    <TabsTrigger value="local">
+                      <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
+                    </TabsTrigger>
+                    <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
+                      <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
+                    </TabsTrigger>
+                  </TabsList>
+                
+                <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Filter by difficulty" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Levels</SelectItem>
+                        <SelectItem value="beginner">Beginner</SelectItem>
+                        <SelectItem value="intermediate">Intermediate</SelectItem>
+                        <SelectItem value="expert">Expert</SelectItem>
+                    </SelectContent>
+                </Select>
+              </div>
             </div>
-          </div>
-          
-          <div className="flex-grow flex flex-col min-h-0 mt-2">
-            <TabsContent value="local" className="flex-grow flex flex-col min-h-0 data-[state=inactive]:hidden rounded-md border">
-               {isLoadingLocal ? (
-                <div className="flex justify-center items-center h-full">
-                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                </div>
-              ) : errorLocal ? (
-                <div className="flex flex-col justify-center items-center h-full text-destructive">
-                  <AlertTriangle className="h-12 w-12 mb-2" />
-                  <p>{errorLocal}</p>
-                  <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
-                </div>
-              ) : displayedLocalScores.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
-                  <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
-                  <p className="text-lg">No scores to display.</p>
-                  <p className="text-sm">
-                    {difficultyFilter === 'all'
-                      ? "Complete a typing test to see your scores here!"
-                      : `No scores recorded for the '${difficultyFilter}' level yet.`
-                    }
-                  </p>
-                </div>
-              ) : (
-                <>
-                  <ScoreboardHeader />
-                  <ScoreboardBody scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
-                </>
-              )}
-            </TabsContent>
-            <TabsContent value="online" className="flex-grow flex flex-col min-h-0 data-[state=inactive]:hidden rounded-md border">
-              {!isFirebaseConfigured ? (
-                <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
-                  <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
-                  <p className="font-semibold">Online Rankings Unavailable</p>
-                  <p className="text-sm mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
-                </div>
-              ) : isLoadingOnline ? (
-                <div className="flex justify-center items-center h-full">
-                  <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                </div>
-              ) : errorOnline ? (
-                <div className="flex flex-col justify-center items-center h-full text-destructive">
-                  <AlertTriangle className="h-12 w-12 mb-2" />
-                  <p>{errorOnline}</p>
-                  <Button onClick={fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
-                </div>
-              ) : displayedOnlineScores.length === 0 ? (
-                <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
-                  <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
-                   <p className="text-lg">No scores to display.</p>
-                  <p className="text-sm">
-                    {difficultyFilter === 'all'
-                      ? "Sign in and complete 'Expert' tests to appear here!"
-                      : `No online scores recorded for the '${difficultyFilter}' level yet.`
-                    }
-                  </p>
-                </div>
-              ) : (
-                 <>
-                   <ScoreboardHeader />
-                   <ScoreboardBody scores={displayedOnlineScores} onOpenDetails={handleOpenDetails} />
-                 </>
-              )}
-            </TabsContent>
-          </div>
-
+            
+            <div className="flex-grow flex flex-col min-h-0 mt-2">
+              <TabsContent value="local" className="flex-grow flex flex-col min-h-0 data-[state=inactive]:hidden rounded-md border mt-0">
+                {isLoadingLocal ? (
+                  <div className="flex justify-center items-center h-full">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                  </div>
+                ) : errorLocal ? (
+                  <div className="flex flex-col justify-center items-center h-full text-destructive">
+                    <AlertTriangle className="h-12 w-12 mb-2" />
+                    <p>{errorLocal}</p>
+                    <Button onClick={fetchLocalScores} variant="outline" className="mt-4">Retry</Button>
+                  </div>
+                ) : displayedLocalScores.length === 0 ? (
+                  <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                    <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                    <p className="text-lg">No scores to display.</p>
+                    <p className="text-sm">
+                      {difficultyFilter === 'all'
+                        ? "Complete a typing test to see your scores here!"
+                        : `No scores recorded for the '${difficultyFilter}' level yet.`
+                      }
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <ScoreboardHeader />
+                    <ScoreboardBody scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
+                  </>
+                )}
+              </TabsContent>
+              <TabsContent value="online" className="flex-grow flex flex-col min-h-0 data-[state=inactive]:hidden rounded-md border mt-0">
+                {!isFirebaseConfigured ? (
+                  <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                    <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
+                    <p className="font-semibold">Online Rankings Unavailable</p>
+                    <p className="text-sm mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
+                  </div>
+                ) : isLoadingOnline ? (
+                  <div className="flex justify-center items-center h-full">
+                    <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                  </div>
+                ) : errorOnline ? (
+                  <div className="flex flex-col justify-center items-center h-full text-destructive">
+                    <AlertTriangle className="h-12 w-12 mb-2" />
+                    <p>{errorOnline}</p>
+                    <Button onClick={fetchOnlineScores} variant="outline" className="mt-4">Retry</Button>
+                  </div>
+                ) : displayedOnlineScores.length === 0 ? (
+                  <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                    <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                    <p className="text-lg">No scores to display.</p>
+                    <p className="text-sm">
+                      {difficultyFilter === 'all'
+                        ? "Sign in and complete tests to appear here!"
+                        : `No online scores recorded for the '${difficultyFilter}' level yet.`
+                      }
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <ScoreboardHeader />
+                    <ScoreboardBody scores={displayedOnlineScores} onOpenDetails={handleOpenDetails} />
+                  </>
+                )}
+              </TabsContent>
+            </div>
+          </Tabs>
           <div className="flex-shrink-0 mt-4 pt-4 border-t">
             <div className="flex justify-between items-center">
               <div>
