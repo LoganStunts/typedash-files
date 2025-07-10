@@ -222,8 +222,10 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-4xl max-h-[85vh] flex flex-col p-4 sm:p-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col min-h-0">
-            <div className="flex-shrink-0 space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
+            
+            {/* Header Area */}
+            <div className="flex-shrink-0">
               <DialogHeader>
                 <DialogTitle className="text-2xl flex items-center">
                   <Trophy className="mr-2 h-6 w-6 text-yellow-500" />
@@ -234,7 +236,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4">
                   <TabsList className="grid w-full grid-cols-2 max-w-sm">
                     <TabsTrigger value="local">
                       <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
@@ -258,8 +260,9 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
               </div>
             </div>
             
-            <div className="flex-grow flex flex-col min-h-0 mt-2">
-              <TabsContent value="local" className="flex-grow flex flex-col min-h-0 data-[state=inactive]:hidden rounded-md border mt-0">
+            {/* Scrollable Content Area */}
+            <div className="flex-1 mt-4 min-h-0">
+              <TabsContent value="local" className="h-full flex flex-col data-[state=inactive]:hidden rounded-md border mt-0">
                 {isLoadingLocal ? (
                   <div className="flex justify-center items-center h-full">
                     <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -288,7 +291,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                   </>
                 )}
               </TabsContent>
-              <TabsContent value="online" className="flex-grow flex flex-col min-h-0 data-[state=inactive]:hidden rounded-md border mt-0">
+              <TabsContent value="online" className="h-full flex flex-col data-[state=inactive]:hidden rounded-md border mt-0">
                 {!isFirebaseConfigured ? (
                   <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
                     <AlertTriangle className="h-12 w-12 mb-2 text-destructive" />
@@ -325,6 +328,8 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
               </TabsContent>
             </div>
           </Tabs>
+
+          {/* Footer Area */}
           <div className="flex-shrink-0 mt-4 pt-4 border-t">
             <div className="flex justify-between items-center">
               <div>
@@ -376,3 +381,5 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
+    
