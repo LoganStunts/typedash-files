@@ -246,12 +246,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         
-        const newWords = result.text.trim().split(/\s+/).filter(Boolean);
-        const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
+        // This is the definitive cleaning step.
+        const cleanedWords = result.text.trim().split(/\s+/).filter(Boolean);
+        const wordsWithKeys = cleanedWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
         
-        const correctText = newWords.join(' ');
-        originalChallengeText.current = correctText;
+        // This creates the authoritative "correct" string.
+        originalChallengeText.current = cleanedWords.join(' ');
+
     } catch (error) {
       console.error("Failed to load new text:", error);
       const errorMessage = [{ word: "Error:", key: 'err1' }, { word: "Could", key: 'err2' }, { word: "not", key: 'err3' }, { word: "load", key: 'err4' }, { word: "text.", key: 'err5' }, { word: "Click", key: 'err6' }, { word: "Reset.", key: 'err7' }];
@@ -328,7 +330,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     if (!testFinished || !testStartTime) return;
 
     // Use a stable reference to the original words.
-    const originalWords = (isPracticeMode ? words.map(w => w.word) : originalChallengeText.current.split(/\s+/).filter(Boolean));
+    const originalWords = originalChallengeText.current.split(/\s+/).filter(Boolean);
     if (originalWords.length === 0) {
         console.warn("Test finished with no words in the challenge. Cannot calculate score.");
         return; // Don't calculate if there was no challenge text.
@@ -810,6 +812,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                             New Test
                         </Button>
                     </div>
+                     <p className="text-xs text-muted-foreground pt-4">
+                        Press <kbd>Enter</kbd> to start the next test.
+                    </p>
                     {typingTip && (
                         <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border/50">
                             <div className="flex items-center gap-2">
