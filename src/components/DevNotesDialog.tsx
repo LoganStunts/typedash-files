@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Code, Smartphone, ExternalLink } from "lucide-react";
+import { Code, Smartphone, ExternalLink, Laptop } from "lucide-react";
 
 interface DevNotesDialogProps {
   isOpen: boolean;
@@ -27,12 +27,25 @@ export default function DevNotesDialog({ isOpen, onOpenChange }: DevNotesDialogP
             <Code /> Developer Notes
           </DialogTitle>
           <DialogDescription>
-            How to wrap this PWA into a native Android app using a WebView.
+            A guide on how to package this web app into a native Android app.
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="flex-grow pr-6 -mr-6 text-sm">
           <div className="space-y-6 py-4">
+            
+            <div className="p-3 rounded-md bg-accent/10 border border-accent/20">
+                <div className="flex items-start gap-3">
+                    <Laptop className="h-6 w-6 text-accent flex-shrink-0 mt-1" />
+                    <div>
+                        <h4 className="font-semibold text-foreground">A Desktop/Laptop is Required</h4>
+                        <p className="text-muted-foreground text-xs mt-1">
+                            Creating an Android app file (<kbd>.apk</kbd>) is a development task that requires specific software like Android Studio, which only runs on a computer (Windows, macOS, or Linux). This guide provides the instructions for that process.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
             <div>
               <h3 className="font-semibold text-lg mb-2">Concept: The Hybrid App</h3>
               <p className="text-muted-foreground">
@@ -44,7 +57,7 @@ export default function DevNotesDialog({ isOpen, onOpenChange }: DevNotesDialogP
               <h3 className="font-semibold text-lg mb-2">Method 1: Manual Android Studio Setup (Full Control)</h3>
               <ol className="list-decimal list-inside space-y-3 text-muted-foreground">
                 <li>
-                  <strong className="text-foreground">Install Android Studio:</strong> Download and set up the official Android IDE.
+                  <strong className="text-foreground">Install Android Studio:</strong> Download and set up the official Android IDE on your computer.
                 </li>
                 <li>
                   <strong className="text-foreground">Create a New Project:</strong> Start a new, empty project in Android Studio, selecting Kotlin as the language.
@@ -73,15 +86,15 @@ webView.loadUrl("https://YOUR_DEPLOYED_URL_HERE")`}
                   </pre>
                 </li>
                  <li>
-                  <strong className="text-foreground">Build and Run:</strong> Build your <kbd>.apk</kbd> file. You now have a native app that is a shell for your web experience!
+                  <strong className="text-foreground">Build and Run:</strong> Build your <kbd>.apk</kbd> file from Android Studio. You can then transfer this file to your phone and install it.
                 </li>
               </ol>
             </div>
 
             <div>
-              <h3 className="font-semibold text-lg mb-2">Method 2: Using a Tool like Capacitor (Faster)</h3>
+              <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">Method 2: Using Capacitor <ExternalLink className="h-4 w-4" /> (Faster)</h3>
               <p className="text-muted-foreground mb-2">
-                Tools like <a href="https://capacitorjs.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline">Capacitor</a> automate the process of creating the native shell. It's a great alternative if you don't want to manage the Android project manually.
+                Tools like <a href="https://capacitorjs.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline">Capacitor</a> automate the process of creating the native shell. It's a great alternative if you don't want to manage the Android project manually. This still requires a computer with command-line tools.
               </p>
               <ol className="list-decimal list-inside space-y-2 text-muted-foreground">
                   <li>Install Capacitor into this project: <kbd>npm install @capacitor/core @capacitor/cli @capacitor/android</kbd></li>
