@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Code } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -34,6 +34,7 @@ import LoadingScreen from "@/components/LoadingScreen";
 import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
 import { useToast } from "@/hooks/use-toast";
 import { PERIODIC_SYNC_TAG } from "@/lib/pwa-constants";
+import DevNotesDialog from "@/components/DevNotesDialog";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -62,6 +63,7 @@ export default function Home() {
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
   const [clientSideReady, setClientSideReady] = useState(false);
+  const [isDevNotesDialogOpen, setIsDevNotesDialogOpen] = useState(false);
 
   const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
 
@@ -316,6 +318,10 @@ export default function Home() {
             signInAsGuest(guestNameInput || "Guest");
         }}
     />
+    <DevNotesDialog 
+        isOpen={isDevNotesDialogOpen} 
+        onOpenChange={setIsDevNotesDialogOpen} 
+    />
 
     <main className="relative flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0 z-10">
@@ -354,6 +360,11 @@ export default function Home() {
                 {notificationPermission === 'granted' && 'Notifications Enabled'}
                 {notificationPermission === 'denied' && 'Notifications Blocked'}
                 {notificationPermission !== 'granted' && notificationPermission !== 'denied' && 'Enable Notifications'}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>For Developers</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => setIsDevNotesDialogOpen(true)}>
+                <Code className="mr-2 h-4 w-4" /> View Native App Notes
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
