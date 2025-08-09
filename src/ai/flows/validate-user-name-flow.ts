@@ -12,7 +12,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { isDisplayNameUnique } from '@/services/userService';
-import { moderateText, ModerateTextInputSchema, ModerateTextOutputSchema } from './moderate-text-flow';
+import { moderateText } from './moderate-text-flow';
 
 const ValidateUserNameInputSchema = z.object({
   name: z.string().describe('The display name to validate.'),
