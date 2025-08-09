@@ -36,7 +36,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PERIODIC_SYNC_TAG } from "@/lib/pwa-constants";
 import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
-import { moderateText } from "@/ai/flows/moderate-text-flow";
+import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -161,10 +161,10 @@ export default function Home() {
       setGuestNameError(null);
       try {
         const nameToCheck = guestNameInput || "Guest";
-        const moderationResult = await moderateText({ text: nameToCheck });
+        const validationResult = await validateUserName({ name: nameToCheck });
 
-        if (!moderationResult.isAppropriate) {
-          setGuestNameError(moderationResult.reason || "This name is not appropriate. Please choose another.");
+        if (!validationResult.isValid) {
+          setGuestNameError(validationResult.reason || "This name is not available. Please choose another.");
           setIsGuestLoading(false);
           return;
         }
@@ -172,7 +172,7 @@ export default function Home() {
         signInAsGuest(nameToCheck); 
         setShowWelcomeDialog(false);
       } catch (error) {
-        console.error("Error moderating guest name:", error);
+        console.error("Error validating guest name:", error);
         setGuestNameError("Could not verify name. Please try again.");
       } finally {
         setIsGuestLoading(false);

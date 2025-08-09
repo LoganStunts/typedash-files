@@ -3,7 +3,7 @@
 
 import type { User, UserCredential } from "firebase/auth";
 import { createContext, useContext, useEffect, useState, ReactNode, useCallback } from "react";
-import { auth as firebaseAuthInstance } from "@/lib/firebase"; 
+import { auth as firebaseAuthInstance, db } from "@/lib/firebase"; 
 import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
@@ -14,6 +14,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 
 // Default avatar for guests if none is set.
@@ -130,6 +131,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
   };
 
+  const updateUserDocument = async (user: User) => {
+    if (!db) return;
+    const userDocRef = doc(db, "users", user.uid);
+    const userData = {
+      displayName: user.displayName,
+      normalizedDisplayName: user.displayName?.toLowerCase(),
+      email: user.email,
+      photoURL: user.photoURL,
+      lastLogin: new Date(),
+    };
+    await setDoc(userDocRef, userData, { merge: true });
+  };
+
   const signup = async (email: string, pass: string, displayName: string) => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Signup disabled."));
@@ -137,8 +151,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await commonAuthActionCleanup();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     await updateProfile(userCredential.user, { displayName });
-    // Refresh the currentUser state
-    setCurrentUser({ ...userCredential.user, displayName });
+    
+    const updatedUser = { ...userCredential.user, displayName };
+    await updateUserDocument(updatedUser);
+    
+    setCurrentUser(updatedUser);
     return userCredential;
   };
 
@@ -147,7 +164,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return Promise.reject(new Error("Firebase not configured. Login disabled."));
     }
     await commonAuthActionCleanup();
-    return signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    await updateUserDocument(userCredential.user);
+    return userCredential;
   };
 
   const logout = async () => {
@@ -162,42 +181,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return signOut(firebaseAuthInstance);
   };
 
-  const signInWithGoogle = async () => {
+  const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
     if (!firebaseAuthInstance) {
-      return Promise.reject(new Error("Firebase not configured. Google Sign-In disabled."));
+      throw new Error("Firebase not configured.");
     }
     await commonAuthActionCleanup();
-    const provider = new GoogleAuthProvider();
-    return signInWithPopup(firebaseAuthInstance, provider);
+    const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
+    await updateUserDocument(userCredential.user);
+    return userCredential;
   };
 
-  const signInWithFacebook = async () => {
-    if (!firebaseAuthInstance) {
-      return Promise.reject(new Error("Firebase not configured. Facebook Sign-In disabled."));
-    }
-    await commonAuthActionCleanup();
-    const provider = new FacebookAuthProvider();
-    return signInWithPopup(firebaseAuthInstance, provider);
-  };
+  const signInWithGoogle = () => handleSocialSignIn(new GoogleAuthProvider());
+  const signInWithFacebook = () => handleSocialSignIn(new FacebookAuthProvider());
 
   const updateUserProfileFunc = async (data: UpdateProfileData) => {
     if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
-    const profileUpdateData: { displayName?: string | null; photoURL?: string | null } = {};
-    if (data.displayName !== undefined) profileUpdateData.displayName = data.displayName;
-    if (data.photoURL !== undefined) profileUpdateData.photoURL = data.photoURL;
+    const { currentUser } = firebaseAuthInstance;
 
-    await updateProfile(firebaseAuthInstance.currentUser, profileUpdateData);
-    if (firebaseAuthInstance.currentUser) {
-        // Manually create a new user object to force a state update
-        const updatedUser = Object.assign({}, firebaseAuthInstance.currentUser, {
-            displayName: profileUpdateData.displayName ?? firebaseAuthInstance.currentUser.displayName,
-            photoURL: profileUpdateData.photoURL ?? firebaseAuthInstance.currentUser.photoURL
-        });
-        setCurrentUser(updatedUser);
-    }
+    await updateProfile(currentUser, data);
+
+    const updatedUser = { ...currentUser, ...data };
+    await updateUserDocument(updatedUser);
+
+    setCurrentUser(updatedUser);
   };
+
 
   const deleteCurrentUserFunc = async () => {
     if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {

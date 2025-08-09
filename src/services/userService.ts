@@ -1,0 +1,56 @@
+
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  limit,
+} from "firebase/firestore";
+
+const USERS_COLLECTION = "users";
+
+/**
+ * Checks if a display name is unique among all registered users.
+ * @param displayName The display name to check.
+ * @param userIdToExclude Optional. A user ID to exclude from the check (used when a user is updating their own name).
+ * @returns {Promise<boolean>} True if the name is unique, false otherwise.
+ */
+export async function isDisplayNameUnique(displayName: string, userIdToExclude?: string): Promise<boolean> {
+  if (!db) {
+    console.warn("Firestore (db) is not initialized. Cannot check for name uniqueness.");
+    // Fail open: If DB isn't configured, we can't check, so we allow the name.
+    // The main app logic already gates features based on Firebase config, so this is a safe fallback.
+    return true;
+  }
+  try {
+    // Normalize the name for case-insensitive comparison
+    const normalizedName = displayName.toLowerCase();
+
+    const q = query(
+      collection(db, USERS_COLLECTION),
+      where("normalizedDisplayName", "==", normalizedName),
+      limit(1)
+    );
+
+    const querySnapshot = await getDocs(q);
+    
+    if (querySnapshot.empty) {
+      return true; // No user found with this name.
+    }
+    
+    // If a user was found, check if it's the user we're trying to exclude.
+    if (userIdToExclude) {
+      const foundUserId = querySnapshot.docs[0].id;
+      return foundUserId === userIdToExclude; // It's unique if it only matches the current user.
+    }
+
+    // A user was found, and we weren't excluding anyone, so the name is not unique.
+    return false;
+
+  } catch (error) {
+    console.error("Error checking for display name uniqueness: ", error);
+    // In case of an error, it's safer to prevent the name change.
+    return false;
+  }
+}

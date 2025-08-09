@@ -19,7 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { moderateText } from "@/ai/flows/moderate-text-flow";
+import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 
 const signupSchema = z.object({
   displayName: z.string().min(3, { message: "Display name must be at least 3 characters" }).max(20, { message: "Display name must be 20 characters or less" }),
@@ -85,11 +85,11 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     setIsLoading(true);
 
     try {
-      const moderationResult = await moderateText({ text: data.displayName });
-      if (!moderationResult.isAppropriate) {
+      const validationResult = await validateUserName({ name: data.displayName });
+      if (!validationResult.isValid) {
         setError("displayName", {
           type: "manual",
-          message: moderationResult.reason || "This name is not appropriate.",
+          message: validationResult.reason || "This name is not available.",
         });
         setIsLoading(false);
         return;

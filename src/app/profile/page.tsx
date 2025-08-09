@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
-import { moderateText } from "@/ai/flows/moderate-text-flow";
+import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { useToast } from "@/hooks/use-toast";
 
 const emojiAvatars = [
@@ -160,9 +160,9 @@ export default function ProfilePage() {
     const nameToUpdate = isGuest ? editableGuestName : displayName;
 
     try {
-      const moderationResult = await moderateText({ text: nameToUpdate });
-      if (!moderationResult.isAppropriate) {
-        setNameError(moderationResult.reason || "This name is not appropriate.");
+      const validationResult = await validateUserName({ name: nameToUpdate, userIdToExclude: currentUser?.uid });
+      if (!validationResult.isValid) {
+        setNameError(validationResult.reason || "This name is not available.");
         setIsLoading(false);
         return;
       }
@@ -170,8 +170,6 @@ export default function ProfilePage() {
       if (isGuest) { 
         updateGuestName(editableGuestName);
         toast({ title: "Success!", description: "Guest name updated." });
-        // Optionally redirect or give other feedback
-        // router.push("/"); 
       } else if (isFirebaseConfigured && currentUser && updateUserProfile) {
         await updateUserProfile({ displayName, photoURL });
         toast({ title: "Success!", description: "Your profile has been updated." });
