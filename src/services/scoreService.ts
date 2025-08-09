@@ -12,6 +12,7 @@ import {
   Timestamp,
   where,
   deleteDoc,
+  writeBatch,
 } from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
 
@@ -110,6 +111,44 @@ export async function deleteUserScores(userId: string): Promise<void> {
     console.error(`Error deleting scores for user ${userId}: `, error);
   }
 }
+
+/**
+ * Updates the displayName and userPhotoUrl for all scores belonging to a specific user.
+ * This is used when a user updates their profile.
+ * @param userId The UID of the user whose scores need updating.
+ * @param newDisplayName The new display name to set.
+ * @param newPhotoUrl The new photo URL to set.
+ */
+export async function updateUserScoresDisplayName(userId: string, newDisplayName: string, newPhotoUrl: string | null): Promise<void> {
+  if (!db) {
+    console.warn("Firestore (db) is not initialized. Cannot update user scores.");
+    return;
+  }
+  
+  const userScoresQuery = query(collection(db, LEADERBOARD_COLLECTION), where("userId", "==", userId));
+  
+  try {
+    const querySnapshot = await getDocs(userScoresQuery);
+    if (querySnapshot.empty) {
+      // No scores to update, which is fine.
+      return;
+    }
+    
+    const batch = writeBatch(db);
+    querySnapshot.forEach(doc => {
+      batch.update(doc.ref, { 
+        displayName: newDisplayName,
+        userPhotoUrl: newPhotoUrl 
+      });
+    });
+    
+    await batch.commit();
+    console.log(`Successfully updated ${querySnapshot.size} scores for user ${userId}.`);
+  } catch (error) {
+    console.error(`Error updating display names for user ${userId}:`, error);
+  }
+}
+
 
 export async function addOnlineScore(
   scoreData: NewScoreData,

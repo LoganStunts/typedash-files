@@ -25,6 +25,7 @@ import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { useToast } from "@/hooks/use-toast";
+import { updateUserScoresDisplayName } from "@/services/scoreService";
 
 const emojiAvatars = [
   // Faces & Expressions (15)
@@ -172,6 +173,8 @@ export default function ProfilePage() {
         toast({ title: "Success!", description: "Guest name updated." });
       } else if (isFirebaseConfigured && currentUser && updateUserProfile) {
         await updateUserProfile({ displayName, photoURL });
+        // After profile is updated, trigger the backfill for old scores
+        await updateUserScoresDisplayName(currentUser.uid, displayName, photoURL);
         toast({ title: "Success!", description: "Your profile has been updated." });
         router.push('/');
       } else {
