@@ -36,16 +36,18 @@ export async function isDisplayNameUnique(displayName: string, userIdToExclude?:
     const querySnapshot = await getDocs(q);
     
     if (querySnapshot.empty) {
-      return true; // No user found with this name.
+      return true; // No user found with this name. It's unique.
     }
     
     // If a user was found, check if it's the user we're trying to exclude.
     if (userIdToExclude) {
       const foundUserId = querySnapshot.docs[0].id;
-      return foundUserId === userIdToExclude; // It's unique if it only matches the current user.
+      // The name is considered "unique" for this user's purpose if the only person
+      // who has it is the user themselves.
+      return foundUserId === userIdToExclude;
     }
 
-    // A user was found, and we weren't excluding anyone, so the name is not unique.
+    // A user was found, and we weren't excluding anyone (e.g., during new sign-up), so the name is not unique.
     return false;
 
   } catch (error) {
