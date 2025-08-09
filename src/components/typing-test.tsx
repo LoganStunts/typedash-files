@@ -18,7 +18,6 @@ import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
-import { PREFETCHED_CHALLENGE_CACHE, PREFETCHED_CHALLENGE_URL } from '@/lib/pwa-constants';
 import { Input } from './ui/input';
 
 const COMMON_WORDS_FOR_PRACTICE = [
@@ -204,42 +203,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       setIsLoadingText(false);
       focusCorrectElement();
       return;
-    }
-
-    const isOnline = typeof navigator !== 'undefined' && navigator.onLine;
-
-    if (!isOnline) {
-      console.log("Offline mode detected. Attempting to load pre-fetched challenge.");
-      try {
-        const cache = await caches.open(PREFETCHED_CHALLENGE_CACHE);
-        const cachedResponse = await cache.match(PREFETCHED_CHALLENGE_URL);
-
-        if (cachedResponse) {
-          console.log("Found pre-fetched challenge in cache.");
-          const data = await cachedResponse.json();
-          if (!data.text || !data.difficulty) throw new Error("Cached offline data is invalid.");
-          
-          const newWords = data.text.trim().split(/\s+/).filter(Boolean);
-          const wordsWithKeys = newWords.map((word, index) => ({ word, key: `${index}-${word}` }));
-          setWords(wordsWithKeys);
-          
-          const correctText = newWords.join(' ');
-          originalChallengeText.current = correctText;
-          
-          setSelectedDifficulty(data.difficulty); 
-          setIsLoadingText(false);
-          focusCorrectElement();
-          return;
-        } else {
-          throw new Error("You are offline and no pre-fetched challenge is available.");
-        }
-      } catch (error) {
-        console.error("Failed to load offline text:", error);
-        const errorMessage = [{ word: "Error:", key: 'err1' }, { word: "You", key: 'err2' }, { word: "are", key: 'err3' }, { word: "offline", key: 'err4' }, { word: "and", key: 'err5' }, { word: "no", key: 'err6' }, { word: "challenge", key: 'err7' }, { word: "is", key: 'err8' }, { word: "saved.", key: 'err9' }];
-        setWords(errorMessage);
-        setIsLoadingText(false);
-        return; 
-      }
     }
 
     try {
@@ -704,7 +667,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[140px] text-lg sm:text-xl md:text-2xl": selectedDifficulty === 'beginner',
+                      "h-[140px] text-lg sm:text-xl": selectedDifficulty === 'beginner',
                       "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'intermediate' || selectedDifficulty === 'expert',
                     },
                     "overflow-y-auto outline-none",
@@ -847,3 +810,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
+
+    
