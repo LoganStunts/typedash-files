@@ -93,9 +93,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // If not a guest, proceed with Firebase auth check.
     if (isFirebaseConfigured && firebaseAuthInstance) {
       const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
-        setCurrentUser(user);
-        if (user) { 
-          clearGuestState(); 
+        // When auth state changes, if there's a user, they can't be a guest.
+        if (user) {
+          if (isGuest) { // If we thought they were a guest, clear that state.
+            clearGuestState();
+          }
+          setCurrentUser(user);
+        } else {
+          // If no user, it doesn't mean they are a guest. That's handled separately.
+          setCurrentUser(null);
         }
         setLoading(false); // Auth state determined, we're ready.
       });
@@ -105,7 +111,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setCurrentUser(null);
       setLoading(false);
     }
-  }, [isFirebaseConfigured]);
+  }, [isFirebaseConfigured, isGuest]);
 
   const clearGuestState = () => {
     setIsGuest(false);
@@ -141,12 +147,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = async () => {
-    if (!firebaseAuthInstance || (isGuest && !currentUser)) { 
-      signOutGuest(); 
+    if (isGuest) {
+      signOutGuest();
       return Promise.resolve();
     }
-    await commonAuthActionCleanup(); 
-    return signOut(firebaseAuthInstance); 
+    if (!firebaseAuthInstance) {
+      return Promise.reject(new Error("Firebase not configured."));
+    }
+    await commonAuthActionCleanup();
+    return signOut(firebaseAuthInstance);
   };
 
   const signInWithGoogle = async () => {

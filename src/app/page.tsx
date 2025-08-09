@@ -98,16 +98,21 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!clientSideReady || loading) return;
-
-    if (currentUser || isGuest) { 
-      setShowWelcomeDialog(false);
-      return;
+    if (!clientSideReady || loading) {
+        // If we are still loading the auth state, don't make a decision yet.
+        return;
     }
-    
+  
+    // If a user is logged in (either as a real user or a guest), ensure the dialog is hidden.
+    if (currentUser || isGuest) {
+        setShowWelcomeDialog(false);
+        return;
+    }
+  
+    // If we are done loading and have no user, check if we should show the welcome dialog.
     const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
     if (hideWelcomePreference !== 'true') {
-      setShowWelcomeDialog(true);
+        setShowWelcomeDialog(true);
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
 
@@ -164,7 +169,7 @@ export default function Home() {
   };
   
   const handleDialogCloseReopenWelcome = (open: boolean) => {
-    if (!open && !currentUser && !isGuest) { 
+    if (!open && !currentUser && !isGuest && !loading) { 
         const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
         if (hideWelcomePreference !== 'true') {
             setShowWelcomeDialog(true); 
@@ -494,5 +499,3 @@ export default function Home() {
     </>
   );
 }
-
-    
