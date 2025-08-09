@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import { Loader2, AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -17,7 +18,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog";
 
 const loginSchema = z.object({
@@ -26,6 +26,12 @@ const loginSchema = z.object({
 });
 
 type LoginFormInputs = z.infer<typeof loginSchema>;
+
+const resetPasswordSchema = z.object({
+  email: z.string().email({ message: "Please enter a valid email address." }),
+});
+
+type ResetPasswordFormInputs = z.infer<typeof resetPasswordSchema>;
 
 interface LoginDialogProps {
   isOpen: boolean;
@@ -38,7 +44,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook, isFirebaseConfigured } = useAuth();
+  const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
+  const { toast } = useToast();
+
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
 
   const {
     register,
@@ -49,14 +58,25 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     resolver: zodResolver(loginSchema),
   });
 
+  const {
+    register: registerReset,
+    handleSubmit: handleSubmitReset,
+    formState: { errors: errorsReset },
+    reset: resetResetForm,
+  } = useForm<ResetPasswordFormInputs>({
+    resolver: zodResolver(resetPasswordSchema),
+  });
+  
   useEffect(() => {
     if (!isOpen) {
       reset();
+      resetResetForm();
       setIsLoading(false);
       setIsGoogleLoading(false);
       setIsFacebookLoading(false);
+      setIsForgotPassword(false); // Reset view on close
     }
-  }, [isOpen, reset]);
+  }, [isOpen, reset, resetResetForm]);
   
   useEffect(() => {
     if (isSubmitSuccessful) {
@@ -69,6 +89,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     try {
       await login(data.email, data.password);
+      toast({ title: "Login Successful", description: "Welcome back!" });
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       let errorMessage = "Failed to log in. Please check your credentials.";
@@ -77,11 +98,36 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === "auth/invalid-api-key"){
         errorMessage = "Firebase API Key is invalid. Please contact support.";
       }
+      toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
       console.error("Login error:", error.code, errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const onResetPasswordSubmit: SubmitHandler<ResetPasswordFormInputs> = async (data) => {
+    if (!isFirebaseConfigured) return;
+    setIsLoading(true);
+    try {
+      await sendPasswordReset(data.email);
+      toast({
+        title: "Password Reset Email Sent",
+        description: `If an account exists for ${data.email}, you will receive an email with instructions.`,
+      });
+      setIsForgotPassword(false); // Go back to login view
+      resetResetForm();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: "Could not send password reset email. Please try again later.",
+        variant: "destructive",
+      });
+      console.error("Password reset error:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
 
   const handleSocialLogin = async (provider: "google" | "facebook") => {
     if (!isFirebaseConfigured) return;
@@ -89,8 +135,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     if (provider === "facebook") setIsFacebookLoading(true);
 
     try {
-      if (provider === "google") await signInWithGoogle();
-      if (provider === "facebook") await signInWithFacebook();
+      await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
+      toast({ title: "Login Successful", description: `Welcome!` });
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
        let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
@@ -105,6 +151,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook login failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
+      toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
       console.error(`${provider} login error:`, error.code, errorMessage);
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
@@ -116,8 +163,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-center">
-          <DialogTitle className="text-3xl font-headline text-primary">Login</DialogTitle>
-          <DialogDescription>Access your TypeDash account.</DialogDescription>
+          <DialogTitle className="text-3xl font-headline text-primary">
+            {isForgotPassword ? "Reset Password" : "Login"}
+          </DialogTitle>
+          <DialogDescription>
+            {isForgotPassword ? "Enter your email to receive a reset link." : "Access your TypeDash account."}
+          </DialogDescription>
         </DialogHeader>
         <div className="px-6 py-4">
           {!isFirebaseConfigured && (
@@ -129,70 +180,97 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
               </div>
             </div>
           )}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="email-login">Email</Label>
-              <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password-login">Password</Label>
-              <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured} />
-              {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-            </div>
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
-            </Button>
-          </form>
 
-          <div className="my-3 sm:my-4 relative">
-            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-2 text-muted-foreground">
-                OR CONTINUE WITH
-              </span>
-            </div>
-          </div>
+          {isForgotPassword ? (
+            <form onSubmit={handleSubmitReset(onResetPasswordSubmit)} className="space-y-4 sm:space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="email-reset">Email</Label>
+                <Input id="email-reset" type="email" {...registerReset("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} />
+                {errorsReset.email && <p className="text-sm text-destructive">{errorsReset.email.message}</p>}
+              </div>
+              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || !isFirebaseConfigured}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Send Reset Link"}
+              </Button>
+            </form>
+          ) : (
+            <>
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="email-login">Email</Label>
+                  <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} />
+                  {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="password-login">Password</Label>
+                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} />
+                  {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+                </div>
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
+                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+                </Button>
+              </form>
 
-          <div className="space-y-3">
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              onClick={() => handleSocialLogin("google")}
-              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
-            >
-              {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path></svg>}
-              Sign in with Google
-            </Button>
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              onClick={() => handleSocialLogin("facebook")}
-              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
-            >
-              {isFacebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="facebook" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"></path></svg>}
-              Sign in with Facebook
-            </Button>
-          </div>
+              <div className="my-3 sm:my-4 relative">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                  <div className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                  <span className="bg-background px-2 text-muted-foreground">
+                    OR CONTINUE WITH
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => handleSocialLogin("google")}
+                  disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
+                >
+                  {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path></svg>}
+                  Sign in with Google
+                </Button>
+                <Button
+                  variant="outline"
+                  className="w-full"
+                  onClick={() => handleSocialLogin("facebook")}
+                  disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
+                >
+                  {isFacebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="facebook" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"></path></svg>}
+                  Sign in with Facebook
+                </Button>
+              </div>
+            </>
+          )}
         </div>
         <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
-            <p className="text-center text-sm text-muted-foreground">
+          {isForgotPassword ? (
+            <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => setIsForgotPassword(false)}>
+              Back to Login
+            </Button>
+          ) : (
+            <>
+              <p className="text-center text-sm text-muted-foreground">
                 Don&apos;t have an account?{" "}
                 <Button variant="link" className="p-0 h-auto text-primary" onClick={onSwitchToSignup}>
-                Sign up
+                  Sign up
                 </Button>
-            </p>
-            <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={onGuestContinue}>
+              </p>
+              <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => setIsForgotPassword(true)}>
+                Forgot Password?
+              </Button>
+              <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={onGuestContinue}>
                 Or continue as Guest
-            </Button>
-             <p className="mt-2 text-center text-xs text-muted-foreground">
-              By logging in, you agree to our{" "}
-              <a href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
-                Terms of Service
-              </a>.
-            </p>
+              </Button>
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                By logging in, you agree to our{" "}
+                <a href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                  Terms of Service
+                </a>.
+              </p>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -13,6 +13,8 @@ import {
   FacebookAuthProvider,
   signInWithPopup,
   updateProfile,
+  sendEmailVerification,
+  sendPasswordResetEmail,
 } from "firebase/auth";
 import { doc, setDoc, getDoc } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -37,6 +39,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   signInWithFacebook: () => Promise<UserCredential>;
+  sendPasswordReset: (email: string) => Promise<void>;
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
   deleteCurrentUser: () => Promise<void>; // Keep this signature
   signInAsGuest: (name?: string) => void;
@@ -167,6 +170,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Explicitly set the chosen display name in the auth profile
     await updateProfile(userCredential.user, { displayName });
     
+    // Send verification email
+    await sendEmailVerification(userCredential.user);
+
     const updatedUser = { ...userCredential.user, displayName };
     await updateUserDocument(updatedUser, true); // Pass true for isNewUser
     
@@ -194,6 +200,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     return signOut(firebaseAuthInstance);
+  };
+  
+  const sendPasswordReset = async (email: string) => {
+    if (!firebaseAuthInstance) {
+      throw new Error("Firebase not configured.");
+    }
+    await sendPasswordResetEmail(firebaseAuthInstance, email);
   };
 
   const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
@@ -319,6 +332,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     logout,
     signInWithGoogle,
     signInWithFacebook,
+    sendPasswordReset,
     updateUserProfile: updateUserProfileFunc,
     deleteCurrentUser: deleteCurrentUserFunc,
     signInAsGuest,
