@@ -14,7 +14,7 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 
 // Default avatar for guests if none is set.
@@ -131,17 +131,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
   };
 
-  const updateUserDocument = async (user: User) => {
+  const updateUserDocument = async (user: User, isNewUser: boolean = false) => {
     if (!db) return;
     const userDocRef = doc(db, "users", user.uid);
+  
+    // For new users, especially social sign-ups, we don't want to default to their social media name.
+    // Instead, we use their email (which is unique) as a placeholder, prompting them to change it.
+    // For existing users, we use their current displayName.
+    const displayNameForDb = isNewUser ? (user.email || `User-${user.uid.substring(0,5)}`) : user.displayName;
+  
     const userData = {
-      displayName: user.displayName,
-      normalizedDisplayName: user.displayName?.toLowerCase(),
+      displayName: displayNameForDb,
+      normalizedDisplayName: displayNameForDb?.toLowerCase(),
       email: user.email,
       photoURL: user.photoURL,
       lastLogin: new Date(),
     };
+  
     await setDoc(userDocRef, userData, { merge: true });
+  
+    // If it was a new user, also update their auth profile to match this placeholder name.
+    // This keeps the auth profile and Firestore document in sync from the start.
+    if (isNewUser && user.displayName !== displayNameForDb) {
+      await updateProfile(user, { displayName: displayNameForDb });
+    }
   };
 
   const signup = async (email: string, pass: string, displayName: string) => {
@@ -150,10 +163,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    
+    // Explicitly set the chosen display name in the auth profile
     await updateProfile(userCredential.user, { displayName });
     
     const updatedUser = { ...userCredential.user, displayName };
-    await updateUserDocument(updatedUser);
+    await updateUserDocument(updatedUser, true); // Pass true for isNewUser
     
     setCurrentUser(updatedUser);
     return userCredential;
@@ -165,7 +180,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
-    await updateUserDocument(userCredential.user);
+    await updateUserDocument(userCredential.user, false); // Pass false for existing user
     return userCredential;
   };
 
@@ -187,7 +202,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
-    await updateUserDocument(userCredential.user);
+
+    // Check if the user is new to our Firestore db
+    const userDocRef = doc(db, "users", userCredential.user.uid);
+    const docSnap = await getDoc(userDocRef);
+    const isNewUser = !docSnap.exists();
+    
+    await updateUserDocument(userCredential.user, isNewUser);
+    
+    // We need to refetch the user to get the potentially updated displayName
+    if (isNewUser) {
+        await firebaseAuthInstance.currentUser?.reload();
+        if (firebaseAuthInstance.currentUser) {
+            setCurrentUser(firebaseAuthInstance.currentUser);
+        }
+    }
+    
     return userCredential;
   };
 
