@@ -6,6 +6,7 @@ import { Providers } from './providers';
 export const metadata: Metadata = {
   title: 'TypeDash',
   description: 'Test your typing speed and accuracy.',
+  manifest: '/manifest.json',
 };
 
 export const viewport: Viewport = {
