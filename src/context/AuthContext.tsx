@@ -16,8 +16,10 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
 } from "firebase/auth";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, deleteDoc } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
+import { deleteUserScores } from "@/services/scoreService";
+
 
 // Default avatar for guests if none is set.
 const DEFAULT_GUEST_AVATAR = '😀';
@@ -41,7 +43,7 @@ interface AuthContextType {
   signInWithFacebook: () => Promise<UserCredential>;
   sendPasswordReset: (email: string) => Promise<void>;
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
-  deleteCurrentUser: () => Promise<void>; // Keep this signature
+  deleteCurrentUser: () => Promise<void>;
   signInAsGuest: (name?: string) => void;
   signOutGuest: () => void;
   updateGuestName: (newName: string) => void;
@@ -251,15 +253,25 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setCurrentUser(updatedUser);
   };
 
-
   const deleteCurrentUserFunc = async () => {
     if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
-    await firebaseAuthInstance.currentUser.delete();
+    const userToDelete = firebaseAuthInstance.currentUser;
+    const userId = userToDelete.uid;
+
+    // Step 1: Delete associated Firestore data (scores, user document)
+    await deleteUserScores(userId);
+    if (db) {
+      await deleteDoc(doc(db, "users", userId));
+    }
+
+    // Step 2: Delete the user from Firebase Authentication
+    await userToDelete.delete();
+    
+    // Step 3: Clear local state
     setCurrentUser(null);
   };
-
 
   const signInAsGuest = useCallback((name?: string) => {
     const finalGuestName = name && name.trim() !== "" ? name.trim() : "Guest";

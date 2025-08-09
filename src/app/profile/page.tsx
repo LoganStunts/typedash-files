@@ -9,9 +9,19 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, LogOut } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, LogOut, Trash2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +36,7 @@ import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { useToast } from "@/hooks/use-toast";
 import { updateUserScoresDisplayName } from "@/services/scoreService";
+import { buttonVariants } from "@/components/ui/button";
 
 const emojiAvatars = [
   // Faces & Expressions (15)
@@ -111,7 +122,8 @@ export default function ProfilePage() {
     guestAvatarUrl,
     updateGuestName,
     updateGuestAvatarUrl,
-    signOutGuest
+    signOutGuest,
+    deleteCurrentUser
   } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
@@ -122,11 +134,12 @@ export default function ProfilePage() {
   
   const [editableGuestName, setEditableGuestName] = useState(currentGuestName || "Guest");
   const [isLoading, setIsLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
   const [hasSocialProfilePicture, setHasSocialProfilePicture] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
-
+  const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
 
   useEffect(() => {
     if (isGuest) {
@@ -185,6 +198,26 @@ export default function ProfilePage() {
       toast({ title: "Error", description: "Failed to update profile. Please try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (isGuest || !isFirebaseConfigured || !currentUser) return;
+    setIsDeleting(true);
+    try {
+      await deleteCurrentUser();
+      toast({ title: "Account Deleted", description: "Your account and all associated data have been removed." });
+      setIsDeleteAccountDialogOpen(false);
+      router.push('/');
+    } catch (error: any) {
+      let errorMessage = "Failed to delete account. Please try logging out and back in again.";
+      if (error.code === 'auth/requires-recent-login') {
+        errorMessage = "For security, you must have logged in recently to delete your account. Please sign out and sign back in, then try again.";
+      }
+      toast({ title: "Deletion Failed", description: errorMessage, variant: "destructive" });
+      console.error("Account deletion error:", error);
+    } finally {
+      setIsDeleting(false);
     }
   };
   
@@ -386,6 +419,26 @@ export default function ProfilePage() {
               </div>
             </div>
           )}
+          {!isGuest && isFirebaseConfigured && currentUser && (
+              <div className="mt-8 pt-6 border-t border-destructive/20">
+                <div className="flex flex-col items-center text-center">
+                  <h3 className="text-lg font-semibold text-destructive">Danger Zone</h3>
+                  <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+                    Deleting your account is a permanent action and cannot be undone. All your scores and profile data will be lost.
+                  </p>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="mt-4"
+                    onClick={() => setIsDeleteAccountDialogOpen(true)}
+                    disabled={isDeleting}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete Account
+                  </Button>
+                </div>
+              </div>
+            )}
         </CardContent>
         <CardFooter className="flex-col items-center pt-6">
             <Button asChild variant="outline" size="sm">
@@ -439,6 +492,27 @@ export default function ProfilePage() {
           </DialogContent>
         </Dialog>
       )}
+
+      <AlertDialog open={isDeleteAccountDialogOpen} onOpenChange={setIsDeleteAccountDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete your account and remove all of your data, including leaderboard scores, from our servers.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting}
+              onClick={handleDeleteAccount}
+              className={buttonVariants({ variant: "destructive" })}
+            >
+              {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Yes, delete my account"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
