@@ -36,6 +36,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PERIODIC_SYNC_TAG } from "@/lib/pwa-constants";
 import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
+import { moderateText } from "@/ai/flows/moderate-text-flow";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -60,6 +61,8 @@ export default function Home() {
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [dontShowWelcomeAgain, setDontShowWelcomeAgain] = useState(false);
   const [guestNameInput, setGuestNameInput] = useState("");
+  const [guestNameError, setGuestNameError] = useState<string | null>(null);
+  const [isGuestLoading, setIsGuestLoading] = useState(false);
 
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
@@ -148,15 +151,34 @@ export default function Home() {
     }
   }, [clientSideReady]);
 
-  const handleWelcomeDialogAction = (action: "guest" | "login") => {
+  const handleWelcomeDialogAction = async (action: "guest" | "login") => {
     if (dontShowWelcomeAgain) {
       sessionStorage.setItem(HIDE_WELCOME_KEY, 'true');
     }
-    setShowWelcomeDialog(false);
-
+    
     if (action === "guest") {
-      signInAsGuest(guestNameInput || "Guest"); 
+      setIsGuestLoading(true);
+      setGuestNameError(null);
+      try {
+        const nameToCheck = guestNameInput || "Guest";
+        const moderationResult = await moderateText({ text: nameToCheck });
+
+        if (!moderationResult.isAppropriate) {
+          setGuestNameError(moderationResult.reason || "This name is not appropriate. Please choose another.");
+          setIsGuestLoading(false);
+          return;
+        }
+
+        signInAsGuest(nameToCheck); 
+        setShowWelcomeDialog(false);
+      } catch (error) {
+        console.error("Error moderating guest name:", error);
+        setGuestNameError("Could not verify name. Please try again.");
+      } finally {
+        setIsGuestLoading(false);
+      }
     } else if (action === "login") {
+      setShowWelcomeDialog(false);
       setIsLoginDialogOpen(true);
     }
   };
@@ -265,13 +287,18 @@ export default function Home() {
                     id="guestName"
                     placeholder="Enter a name (optional)"
                     value={guestNameInput}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setGuestNameInput(e.target.value)}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                      setGuestNameInput(e.target.value);
+                      setGuestNameError(null);
+                    }}
                     onKeyDown={handleGuestNameInputKeyDown}
                     className="mt-1"
                   />
+                  {guestNameError && <p className="text-sm text-destructive mt-1">{guestNameError}</p>}
               </div>
-              <Button onClick={() => handleWelcomeDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90">
-                  <User className="mr-2 h-4 w-4" /> Continue as {guestNameInput || "Guest"}
+              <Button onClick={() => handleWelcomeDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90" disabled={isGuestLoading}>
+                  {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
+                   Continue as {guestNameInput || "Guest"}
               </Button>
               <div className="my-2 relative">
                   <div className="absolute inset-0 flex items-center" aria-hidden="true">
@@ -281,7 +308,7 @@ export default function Home() {
                       <span className="bg-background px-2 text-muted-foreground">OR</span>
                   </div>
               </div>
-              <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full">
+              <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading}>
                   Sign In / Sign Up
               </Button>
           </div>

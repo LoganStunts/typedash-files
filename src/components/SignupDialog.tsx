@@ -19,6 +19,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { moderateText } from "@/ai/flows/moderate-text-flow";
 
 const signupSchema = z.object({
   displayName: z.string().min(3, { message: "Display name must be at least 3 characters" }).max(20, { message: "Display name must be 20 characters or less" }),
@@ -53,6 +54,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     handleSubmit,
     formState: { errors, isSubmitSuccessful },
     setValue,
+    setError,
     reset,
   } = useForm<SignupFormInputs>({
     resolver: zodResolver(signupSchema),
@@ -81,7 +83,18 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   const onSubmit: SubmitHandler<SignupFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
+
     try {
+      const moderationResult = await moderateText({ text: data.displayName });
+      if (!moderationResult.isAppropriate) {
+        setError("displayName", {
+          type: "manual",
+          message: moderationResult.reason || "This name is not appropriate.",
+        });
+        setIsLoading(false);
+        return;
+      }
+      
       await signup(data.email, data.password, data.displayName);
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {

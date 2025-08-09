@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
+import { moderateText } from "@/ai/flows/moderate-text-flow";
+import { useToast } from "@/hooks/use-toast";
 
 const emojiAvatars = [
   // Faces & Expressions (15)
@@ -111,9 +113,11 @@ export default function ProfilePage() {
     signOutGuest
   } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
 
   const [displayName, setDisplayName] = useState("");
   const [photoURL, setPhotoURL] = useState(""); 
+  const [nameError, setNameError] = useState<string | null>(null);
   
   const [editableGuestName, setEditableGuestName] = useState(currentGuestName || "Guest");
   const [isLoading, setIsLoading] = useState(false);
@@ -151,29 +155,33 @@ export default function ProfilePage() {
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    if (isGuest) { 
-      try {
-        updateGuestName(editableGuestName);
-        router.push("/");
-      } catch (error: any) {
-        console.error("Guest profile update error:", error);
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
+    setNameError(null);
 
-    if (!isFirebaseConfigured || !currentUser || !updateUserProfile) {
-       console.error("Profile cannot be updated. Ensure you are logged in and Firebase is configured.");
-       setIsLoading(false);
-       return;
-    }
-    
+    const nameToUpdate = isGuest ? editableGuestName : displayName;
+
     try {
-      await updateUserProfile({ displayName, photoURL });
-      router.push('/');
+      const moderationResult = await moderateText({ text: nameToUpdate });
+      if (!moderationResult.isAppropriate) {
+        setNameError(moderationResult.reason || "This name is not appropriate.");
+        setIsLoading(false);
+        return;
+      }
+
+      if (isGuest) { 
+        updateGuestName(editableGuestName);
+        toast({ title: "Success!", description: "Guest name updated." });
+        // Optionally redirect or give other feedback
+        // router.push("/"); 
+      } else if (isFirebaseConfigured && currentUser && updateUserProfile) {
+        await updateUserProfile({ displayName, photoURL });
+        toast({ title: "Success!", description: "Your profile has been updated." });
+        router.push('/');
+      } else {
+        console.error("Profile cannot be updated. User not logged in or Firebase not configured.");
+      }
     } catch (error: any) {
       console.error("Profile update error:", error);
+      toast({ title: "Error", description: "Failed to update profile. Please try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -278,10 +286,14 @@ export default function ProfilePage() {
                 id="displayName"
                 type="text"
                 value={isGuest ? editableGuestName : displayName}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => isGuest ? setEditableGuestName(e.target.value) : setDisplayName(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                  setNameError(null);
+                  isGuest ? setEditableGuestName(e.target.value) : setDisplayName(e.target.value)
+                }}
                 placeholder={isGuest ? "Guest" : "Your Name"}
                 disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser)}
               />
+              {nameError && <p className="text-sm text-destructive mt-1">{nameError}</p>}
             </div>
             
             {!isGuest && (
