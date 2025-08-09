@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 
 const signupSchema = z.object({
+  displayName: z.string().min(3, { message: "Display name must be at least 3 characters" }).max(20, { message: "Display name must be 20 characters or less" }),
   email: z.string().email({ message: "Invalid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   confirmPassword: z.string(),
@@ -56,6 +57,8 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   } = useForm<SignupFormInputs>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
+      displayName: "",
+      email: "",
       agreeToTOS: false,
     }
   });
@@ -79,7 +82,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
     try {
-      await signup(data.email, data.password);
+      await signup(data.email, data.password, data.displayName);
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       let errorMessage = "Failed to sign up. Please try again.";
@@ -141,6 +144,11 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
             </div>
           )}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="displayName-signup">Display Name</Label>
+              <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured} />
+              {errors.displayName && <p className="text-sm text-destructive">{errors.displayName.message}</p>}
+            </div>
             <div className="space-y-2">
               <Label htmlFor="email-signup">Email</Label>
               <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured} />

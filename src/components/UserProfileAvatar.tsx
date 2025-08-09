@@ -58,9 +58,9 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
 
   return (
     <Link href="/profile" className="flex items-center gap-3 text-muted-foreground hover:text-primary">
-      <UserAvatar avatar={currentUser.photoURL} name={currentUser.displayName || currentUser.email} />
+      <UserAvatar avatar={currentUser.photoURL} name={currentUser.displayName} />
       <span className="text-lg">
-        {currentUser.displayName || currentUser.email}
+        {currentUser.displayName || "New User"}
       </span>
     </Link>
   );

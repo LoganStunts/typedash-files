@@ -23,7 +23,7 @@ const generateLocalId = () => `${Date.now()}-${Math.random().toString(36).substr
 
 export async function addLocalScore(
   scoreData: NewScoreData,
-  userName: string
+  displayName: string
 ): Promise<void> {
   // Prevent 'practice' difficulty scores from being saved to the local leaderboard.
   if (scoreData.difficulty === 'practice') {
@@ -36,8 +36,8 @@ export async function addLocalScore(
     const newScore: ScoreEntry = {
       ...scoreData,
       id: generateLocalId(),
-      userId: userName,
-      userEmail: userName,
+      userId: displayName, // For local scores, userId can just be the name
+      displayName: displayName,
       timestamp: new Date(),
     };
 
@@ -123,7 +123,7 @@ export async function addOnlineScore(
     await addDoc(collection(db, LEADERBOARD_COLLECTION), {
       ...scoreData,
       userId: user.uid,
-      userEmail: user.displayName || user.email || "Anonymous Online", // For display
+      displayName: user.displayName || "Anonymous Online", // For display
       userPhotoUrl: user.photoURL || null,
       timestamp: serverTimestamp(),
     });
@@ -154,7 +154,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
         scores.push({
           id: doc.id,
           userId: data.userId,
-          userEmail: data.userEmail, // This holds the displayName
+          displayName: data.displayName,
           userPhotoUrl: data.userPhotoUrl || null,
           wpm: data.wpm,
           accuracy: data.accuracy,

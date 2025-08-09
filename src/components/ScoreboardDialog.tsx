@@ -77,7 +77,8 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
         <TableBody>
           {scores.map((score, index) => {
             const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
-            const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
+            const displayName = score.displayName || 'Anonymous';
+            const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
             
             return (
               <TableRow
@@ -90,7 +91,7 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
                     <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
                       {isUrl ? (
                         <>
-                          <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
+                          <AvatarImage src={score.userPhotoUrl || undefined} alt={displayName} />
                           <AvatarFallback>{fallback}</AvatarFallback>
                         </>
                       ) : (
@@ -99,8 +100,8 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
                         </AvatarFallback>
                       )}
                     </Avatar>
-                    <span className="truncate max-w-[100px] sm:max-w-xs" title={score.userEmail || 'Anonymous'}>
-                      {score.userEmail || 'Anonymous'}
+                    <span className="truncate max-w-[100px] sm:max-w-xs" title={displayName}>
+                      {displayName}
                     </span>
                   </div>
                 </TableCell>

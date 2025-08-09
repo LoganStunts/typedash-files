@@ -53,7 +53,8 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
   };
 
   const isUrl = score.userPhotoUrl && score.userPhotoUrl.startsWith('http');
-  const fallback = score.userEmail ? score.userEmail.substring(0, 2).toUpperCase() : <UserCircle className="h-10 w-10" />;
+  const fallback = score.displayName ? score.displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-10 w-10" />;
+  const displayName = score.displayName || "Anonymous";
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -63,7 +64,7 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
             <Avatar className="h-16 w-16 hidden sm:flex">
                {isUrl ? (
                 <>
-                  <AvatarImage src={score.userPhotoUrl || undefined} alt={score.userEmail || 'User'} />
+                  <AvatarImage src={score.userPhotoUrl || undefined} alt={displayName} />
                   <AvatarFallback>{fallback}</AvatarFallback>
                 </>
               ) : (
@@ -75,7 +76,7 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
             <div className="flex-grow">
               <DialogTitle className="text-2xl">Score Details</DialogTitle>
               <DialogDescription>
-                Detailed performance for {score.userEmail || 'Anonymous'} on {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy 'at' HH:mm") : format(new Date(score.timestamp), "MMM d, yyyy 'at' HH:mm")}.
+                Detailed performance for {displayName} on {score.timestamp instanceof Date ? format(score.timestamp, "MMM d, yyyy 'at' HH:mm") : format(new Date(score.timestamp), "MMM d, yyyy 'at' HH:mm")}.
               </DialogDescription>
             </div>
           </div>

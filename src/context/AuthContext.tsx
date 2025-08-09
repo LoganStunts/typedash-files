@@ -32,7 +32,7 @@ interface AuthContextType {
   guestName: string | null;
   guestAvatarUrl: string | null;
   login: (email: string, pass: string) => Promise<UserCredential>;
-  signup: (email: string, pass: string) => Promise<UserCredential>;
+  signup: (email: string, pass: string, displayName: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential>;
   signInWithFacebook: () => Promise<UserCredential>;
@@ -130,12 +130,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
   };
 
-  const signup = async (email: string, pass: string) => {
+  const signup = async (email: string, pass: string, displayName: string) => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Signup disabled."));
     }
     await commonAuthActionCleanup();
-    return createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    await updateProfile(userCredential.user, { displayName });
+    // Refresh the currentUser state
+    setCurrentUser({ ...userCredential.user, displayName });
+    return userCredential;
   };
 
   const login = async (email: string, pass: string) => {
@@ -186,7 +190,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await updateProfile(firebaseAuthInstance.currentUser, profileUpdateData);
     if (firebaseAuthInstance.currentUser) {
-        setCurrentUser(firebaseAuthInstance.currentUser); 
+        // Manually create a new user object to force a state update
+        const updatedUser = Object.assign({}, firebaseAuthInstance.currentUser, {
+            displayName: profileUpdateData.displayName ?? firebaseAuthInstance.currentUser.displayName,
+            photoURL: profileUpdateData.photoURL ?? firebaseAuthInstance.currentUser.photoURL
+        });
+        setCurrentUser(updatedUser);
     }
   };
 
@@ -278,7 +287,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateGuestAvatarUrl,
   };
   
-  if (loading) {
+  if (loading && !isGuest) { // Don't show loading screen for guest users who are determined synchronously
     return <LoadingScreen />;
   }
   

@@ -171,6 +171,7 @@ export default function ProfilePage() {
     
     try {
       await updateUserProfile({ displayName, photoURL });
+      router.push('/');
     } catch (error: any) {
       console.error("Profile update error:", error);
     } finally {
