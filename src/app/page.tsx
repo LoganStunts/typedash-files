@@ -33,7 +33,6 @@ import { Label } from "@/components/ui/label";
 import LoadingScreen from "@/components/LoadingScreen";
 import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
 import { useToast } from "@/hooks/use-toast";
-import { PERIODIC_SYNC_TAG } from "@/lib/pwa-constants";
 import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
@@ -118,38 +117,6 @@ export default function Home() {
         setShowWelcomeDialog(true);
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
-
-  // Effect to register for periodic background sync
-  useEffect(() => {
-    const registerPeriodicSync = async () => {
-      const navigatorIsDefined = typeof navigator !== 'undefined';
-      // @ts-ignore
-      if (navigatorIsDefined && 'serviceWorker' in navigator && 'PeriodicSyncManager' in window) {
-        const registration = await navigator.serviceWorker.ready;
-        try {
-          // @ts-ignore
-          const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
-          if (status.state === 'granted') {
-            // @ts-ignore
-            await registration.periodicSync.register(PERIODIC_SYNC_TAG, {
-              minInterval: 12 * 60 * 60 * 1000, // 12 hours
-            });
-            console.log('Periodic background sync registered.');
-          } else {
-            console.log('Periodic background sync permission not granted. User may need to install the PWA.');
-          }
-        } catch (error) {
-          console.error('Periodic background sync registration failed:', error);
-        }
-      } else {
-        console.log('Periodic background sync is not supported in this browser.');
-      }
-    };
-    
-    if (clientSideReady) {
-      registerPeriodicSync();
-    }
-  }, [clientSideReady]);
 
   const handleWelcomeDialogAction = async (action: "guest" | "login") => {
     if (dontShowWelcomeAgain) {
