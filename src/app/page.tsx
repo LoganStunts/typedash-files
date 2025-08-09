@@ -35,6 +35,7 @@ import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
 import { useToast } from "@/hooks/use-toast";
 import { PERIODIC_SYNC_TAG } from "@/lib/pwa-constants";
 import DevNotesDialog from "@/components/DevNotesDialog";
+import Link from "next/link";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -479,6 +480,11 @@ export default function Home() {
           </div>
         )}
       </div>
+      <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground">
+        <Link href="/tos" className="hover:text-primary hover:underline">
+          Terms of Service
+        </Link>
+      </footer>
     </main>
     <ScoreboardDialog 
       isOpen={isScoreboardOpen} 
@@ -488,3 +494,5 @@ export default function Home() {
     </>
   );
 }
+
+    
