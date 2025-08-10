@@ -143,19 +143,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
   };
 
-  const updateUserDocument = async (user: User, displayName?: string | null) => {
+  const updateUserDocument = async (user: User, displayName?: string | null, photoURL?: string | null) => {
     if (!db) return;
     const userDocRef = doc(db, "users", user.uid);
     const docSnap = await getDoc(userDocRef);
     const isNewUser = !docSnap.exists();
-    
-    // Determine the display name to save. Prioritize the one passed, then existing, then from user object.
-    const nameToSave = displayName || docSnap.data()?.displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
-    const photoToSave = user.photoURL || docSnap.data()?.photoURL || null;
+
+    const nameToSave = displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
+    const photoToSave = photoURL || user.photoURL || null;
 
     const userData: any = {
       displayName: nameToSave,
-      normalizedDisplayName: nameToSave?.toLowerCase(),
+      normalizedDisplayName: nameToSave.toLowerCase(),
       email: user.email,
       photoURL: photoToSave,
       lastLogin: serverTimestamp(),
@@ -167,7 +166,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
     await setDoc(userDocRef, userData, { merge: true });
     
-    // If the user's auth profile display name is different, update it.
+    // If the user's auth profile is out of sync, update it.
     if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
         await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
     }
@@ -180,11 +179,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await commonAuthActionCleanup();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Immediately update profile in auth.
+    // Update profile in auth first.
     await updateProfile(userCredential.user, { displayName });
     
-    // Now create the user document in Firestore with the correct name.
-    await updateUserDocument(userCredential.user, displayName);
+    // Now create the user document in Firestore with the definitive name.
+    await updateUserDocument(userCredential.user, displayName, null); // Photo is null for email signup
 
     await sendEmailVerification(userCredential.user);
     
@@ -198,7 +197,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
-    await updateUserDocument(userCredential.user); // No name needs to be passed here
+    await updateUserDocument(userCredential.user);
     return userCredential;
   };
 
@@ -223,11 +222,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const handleSocialSignInSuccess = async (userCredential: UserCredential) => {
     await updateUserDocument(userCredential.user);
-    
-    if (firebaseAuthInstance?.currentUser) {
-      await firebaseAuthInstance.currentUser.reload();
-      setCurrentUser(firebaseAuthInstance.currentUser);
-    }
   };
 
   const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
@@ -252,7 +246,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await updateProfile(currentUser, data);
     
-    await updateUserDocument(currentUser, data.displayName);
+    await updateUserDocument(currentUser, data.displayName, data.photoURL);
     await updateUserScoresDisplayName(currentUser.uid, data.displayName || currentUser.displayName || "", data.photoURL || currentUser.photoURL);
 
     // After updating, reload the user to get the freshest state.
@@ -363,5 +357,3 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-    
