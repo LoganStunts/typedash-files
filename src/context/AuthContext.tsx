@@ -16,10 +16,11 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   getRedirectResult,
+  deleteUser,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
-import { deleteUserScores } from "@/services/scoreService";
+import { deleteUserScores, updateUserScoresDisplayName } from "@/services/scoreService";
 
 
 // Default avatar for guests if none is set.
@@ -142,19 +143,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
   };
 
-  const updateUserDocument = async (user: User, isNewUser: boolean = false) => {
+  const updateUserDocument = async (user: User, displayName?: string | null) => {
     if (!db) return;
     const userDocRef = doc(db, "users", user.uid);
-  
-    const displayNameForDb = isNewUser 
-      ? (user.email || `User-${user.uid.substring(0,5)}`) 
-      : (user.displayName || user.email || `User-${user.uid.substring(0,5)}`);
-  
-    const userData = {
-      displayName: displayNameForDb,
-      normalizedDisplayName: displayNameForDb?.toLowerCase(),
+    const docSnap = await getDoc(userDocRef);
+    const isNewUser = !docSnap.exists();
+    
+    // Determine the display name to save. Prioritize the one passed, then existing, then from user object.
+    const nameToSave = displayName || docSnap.data()?.displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
+    const photoToSave = user.photoURL || docSnap.data()?.photoURL || null;
+
+    const userData: any = {
+      displayName: nameToSave,
+      normalizedDisplayName: nameToSave?.toLowerCase(),
       email: user.email,
-      photoURL: user.photoURL,
+      photoURL: photoToSave,
       lastLogin: serverTimestamp(),
     };
 
@@ -163,9 +166,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   
     await setDoc(userDocRef, userData, { merge: true });
-  
-    if (isNewUser && user.displayName !== displayNameForDb) {
-      await updateProfile(user, { displayName: displayNameForDb });
+    
+    // If the user's auth profile display name is different, update it.
+    if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
+        await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
     }
   };
 
@@ -176,11 +180,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await commonAuthActionCleanup();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
+    // Immediately update profile in auth.
     await updateProfile(userCredential.user, { displayName });
     
-    await sendEmailVerification(userCredential.user);
+    // Now create the user document in Firestore with the correct name.
+    await updateUserDocument(userCredential.user, displayName);
 
-    await updateUserDocument(userCredential.user, true);
+    await sendEmailVerification(userCredential.user);
     
     setCurrentUser(userCredential.user);
     return userCredential;
@@ -192,7 +198,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
-    await updateUserDocument(userCredential.user, false);
+    await updateUserDocument(userCredential.user); // No name needs to be passed here
     return userCredential;
   };
 
@@ -216,13 +222,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const handleSocialSignInSuccess = async (userCredential: UserCredential) => {
-    const userDocRef = doc(db, "users", userCredential.user.uid);
-    const docSnap = await getDoc(userDocRef);
-    const isNewUser = !docSnap.exists();
+    await updateUserDocument(userCredential.user);
     
-    await updateUserDocument(userCredential.user, isNewUser);
-
-    if (firebaseAuthInstance.currentUser) {
+    if (firebaseAuthInstance?.currentUser) {
       await firebaseAuthInstance.currentUser.reload();
       setCurrentUser(firebaseAuthInstance.currentUser);
     }
@@ -250,17 +252,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     await updateProfile(currentUser, data);
     
-    // Create a new object for the updated user to ensure state updates correctly
-    const updatedUserForState = { ...currentUser, ...data };
-    
-    await updateUserDocument(updatedUserForState);
+    await updateUserDocument(currentUser, data.displayName);
+    await updateUserScoresDisplayName(currentUser.uid, data.displayName || currentUser.displayName || "", data.photoURL || currentUser.photoURL);
 
-    // After updating the document, set the new user object to state
-    setCurrentUser(updatedUserForState);
+    // After updating, reload the user to get the freshest state.
+    await currentUser.reload();
+    setCurrentUser(firebaseAuthInstance.currentUser);
   };
 
   const deleteCurrentUserFunc = async () => {
-    if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
+    if (isGuest || !isFirebaseConfigured || !firebaseAuthInstance?.currentUser) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
     const userToDelete = firebaseAuthInstance.currentUser;
@@ -271,7 +272,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await deleteDoc(doc(db, "users", userId));
     }
 
-    await userToDelete.delete();
+    await deleteUser(userToDelete);
     
     setCurrentUser(null);
   };
@@ -304,7 +305,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.warn("Could not save guest state to localStorage", e);
     }
     setLoading(false); 
-  }, [firebaseAuthInstance]);
+  }, []);
 
   const signOutGuest = useCallback(() => {
     clearGuestState();
@@ -362,3 +363,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+    
