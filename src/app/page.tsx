@@ -35,7 +35,7 @@ import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
 import { useToast } from "@/hooks/use-toast";
 import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
-import { validateUserName } from "@/ai/flows/validate-user-name-flow";
+import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -128,10 +128,11 @@ export default function Home() {
       setGuestNameError(null);
       try {
         const nameToCheck = guestNameInput || "Guest";
-        const validationResult = await validateUserName({ name: nameToCheck });
+        // Use the new, guest-specific validation flow
+        const validationResult = await validateGuestName({ name: nameToCheck });
 
         if (!validationResult.isValid) {
-          setGuestNameError(validationResult.reason || "This name is not available. Please choose another.");
+          setGuestNameError(validationResult.reason || "This name is not appropriate. Please choose another.");
           setIsGuestLoading(false);
           return;
         }
