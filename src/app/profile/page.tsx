@@ -171,33 +171,47 @@ export default function ProfilePage() {
     setIsLoading(true);
     setNameError(null);
 
-    const nameToUpdate = isGuest ? editableGuestName : displayName;
-
-    try {
-      const validationResult = await validateUserName({ name: nameToUpdate, userIdToExclude: currentUser?.uid });
-      if (!validationResult.isValid) {
-        setNameError(validationResult.reason || "This name is not available.");
-        setIsLoading(false);
-        return;
-      }
-
-      if (isGuest) { 
+    // --- Guest Logic ---
+    if (isGuest) {
+        if (!editableGuestName.trim() || editableGuestName.trim().length < 3) {
+            setNameError("Guest name must be at least 3 characters long.");
+            setIsLoading(false);
+            return;
+        }
         updateGuestName(editableGuestName);
         toast({ title: "Success!", description: "Guest name updated." });
-      } else if (isFirebaseConfigured && currentUser && updateUserProfile) {
-        await updateUserProfile({ displayName, photoURL });
-        // After profile is updated, trigger the backfill for old scores
-        await updateUserScoresDisplayName(currentUser.uid, displayName, photoURL);
-        toast({ title: "Success!", description: "Your profile has been updated." });
+        setIsLoading(false);
         router.push('/');
-      } else {
-        console.error("Profile cannot be updated. User not logged in or Firebase not configured.");
-      }
+        return;
+    }
+
+    // --- Authenticated User Logic ---
+    if (!currentUser) {
+        setIsLoading(false);
+        return;
+    }
+
+    try {
+        const validationResult = await validateUserName({ name: displayName, userIdToExclude: currentUser.uid });
+        if (!validationResult.isValid) {
+            setNameError(validationResult.reason || "This name is not available.");
+            setIsLoading(false);
+            return;
+        }
+
+        if (isFirebaseConfigured && updateUserProfile) {
+            await updateUserProfile({ displayName, photoURL });
+            await updateUserScoresDisplayName(currentUser.uid, displayName, photoURL);
+            toast({ title: "Success!", description: "Your profile has been updated." });
+            router.push('/');
+        } else {
+            console.error("Profile cannot be updated. User not logged in or Firebase not configured.");
+        }
     } catch (error: any) {
-      console.error("Profile update error:", error);
-      toast({ title: "Error", description: "Failed to update profile. Please try again.", variant: "destructive" });
+        console.error("Profile update error:", error);
+        toast({ title: "Error", description: "Failed to update profile. Please try again.", variant: "destructive" });
     } finally {
-      setIsLoading(false);
+        setIsLoading(false);
     }
   };
 
@@ -516,3 +530,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
