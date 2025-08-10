@@ -15,8 +15,9 @@ import {
   updateProfile,
   sendEmailVerification,
   sendPasswordResetEmail,
+  getRedirectResult,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, deleteDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 import { deleteUserScores } from "@/services/scoreService";
 
@@ -78,8 +79,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const isFirebaseConfigured = !!firebaseAuthInstance;
 
   useEffect(() => {
-    // This effect runs on the client to determine auth state from localStorage (for guests) or Firebase.
-    // Check for a guest session first. This is synchronous.
     try {
       if (localStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
         const storedGuestName = localStorage.getItem(GUEST_NAME_STORAGE_KEY);
@@ -89,31 +88,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setGuestName(storedGuestName || "Guest");
         setGuestAvatarUrl(storedGuestAvatarUrl || DEFAULT_GUEST_AVATAR);
         setCurrentUser(null);
-        setLoading(false); // We're ready, no need to check Firebase.
-        return; // Exit effect for guest user.
+        setLoading(false);
+        return;
       }
     } catch (e) {
       console.warn("Could not read guest state from localStorage", e);
     }
     
-    // If not a guest, proceed with Firebase auth check.
     if (isFirebaseConfigured && firebaseAuthInstance) {
       const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
-        // When auth state changes, if there's a user, they can't be a guest.
         if (user) {
-          if (isGuest) { // If we thought they were a guest, clear that state.
+          if (isGuest) {
             clearGuestState();
           }
           setCurrentUser(user);
         } else {
-          // If no user, it doesn't mean they are a guest. That's handled separately.
           setCurrentUser(null);
         }
-        setLoading(false); // Auth state determined, we're ready.
+        setLoading(false);
       });
-      return unsubscribe; // Cleanup listener on unmount
+      
+      getRedirectResult(firebaseAuthInstance)
+        .then((result) => {
+          if (result) {
+            handleSocialSignInSuccess(result);
+          }
+        })
+        .catch((error) => {
+          console.error("Error getting redirect result:", error);
+        });
+
+      return unsubscribe;
     } else {
-      // Firebase is not configured. We're ready.
       setCurrentUser(null);
       setLoading(false);
     }
@@ -140,23 +146,24 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!db) return;
     const userDocRef = doc(db, "users", user.uid);
   
-    // For new users, especially social sign-ups, we don't want to default to their social media name.
-    // Instead, we use their email (which is unique) as a placeholder, prompting them to change it.
-    // For existing users, we use their current displayName.
-    const displayNameForDb = isNewUser ? (user.email || `User-${user.uid.substring(0,5)}`) : user.displayName;
+    const displayNameForDb = isNewUser 
+      ? (user.email || `User-${user.uid.substring(0,5)}`) 
+      : (user.displayName || user.email || `User-${user.uid.substring(0,5)}`);
   
     const userData = {
       displayName: displayNameForDb,
       normalizedDisplayName: displayNameForDb?.toLowerCase(),
       email: user.email,
       photoURL: user.photoURL,
-      lastLogin: new Date(),
+      lastLogin: serverTimestamp(),
     };
+
+    if (isNewUser) {
+      userData.createdAt = serverTimestamp();
+    }
   
     await setDoc(userDocRef, userData, { merge: true });
   
-    // If it was a new user, also update their auth profile to match this placeholder name.
-    // This keeps the auth profile and Firestore document in sync from the start.
     if (isNewUser && user.displayName !== displayNameForDb) {
       await updateProfile(user, { displayName: displayNameForDb });
     }
@@ -169,16 +176,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await commonAuthActionCleanup();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Explicitly set the chosen display name in the auth profile
     await updateProfile(userCredential.user, { displayName });
     
-    // Send verification email
     await sendEmailVerification(userCredential.user);
 
-    const updatedUser = { ...userCredential.user, displayName };
-    await updateUserDocument(updatedUser, true); // Pass true for isNewUser
+    await updateUserDocument(userCredential.user, true);
     
-    setCurrentUser(updatedUser);
+    setCurrentUser(userCredential.user);
     return userCredential;
   };
 
@@ -188,7 +192,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     await commonAuthActionCleanup();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
-    await updateUserDocument(userCredential.user, false); // Pass false for existing user
+    await updateUserDocument(userCredential.user, false);
     return userCredential;
   };
 
@@ -211,28 +215,27 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await sendPasswordResetEmail(firebaseAuthInstance, email);
   };
 
-  const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
-    if (!firebaseAuthInstance) {
-      throw new Error("Firebase not configured.");
-    }
-    await commonAuthActionCleanup();
-    const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
-
-    // Check if the user is new to our Firestore db
+  const handleSocialSignInSuccess = async (userCredential: UserCredential) => {
     const userDocRef = doc(db, "users", userCredential.user.uid);
     const docSnap = await getDoc(userDocRef);
     const isNewUser = !docSnap.exists();
     
     await updateUserDocument(userCredential.user, isNewUser);
-    
-    // We need to refetch the user to get the potentially updated displayName
-    if (isNewUser) {
-        await firebaseAuthInstance.currentUser?.reload();
-        if (firebaseAuthInstance.currentUser) {
-            setCurrentUser(firebaseAuthInstance.currentUser);
-        }
+
+    if (firebaseAuthInstance.currentUser) {
+      await firebaseAuthInstance.currentUser.reload();
+      setCurrentUser(firebaseAuthInstance.currentUser);
     }
+  };
+
+  const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
+    if (!firebaseAuthInstance) {
+      throw new Error("Firebase not configured.");
+    }
+    await commonAuthActionCleanup();
     
+    const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
+    await handleSocialSignInSuccess(userCredential);
     return userCredential;
   };
 
@@ -246,11 +249,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const { currentUser } = firebaseAuthInstance;
 
     await updateProfile(currentUser, data);
+    
+    // Create a new object for the updated user to ensure state updates correctly
+    const updatedUserForState = { ...currentUser, ...data };
+    
+    await updateUserDocument(updatedUserForState);
 
-    const updatedUser = { ...currentUser, ...data };
-    await updateUserDocument(updatedUser);
-
-    setCurrentUser(updatedUser);
+    // After updating the document, set the new user object to state
+    setCurrentUser(updatedUserForState);
   };
 
   const deleteCurrentUserFunc = async () => {
@@ -260,16 +266,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userToDelete = firebaseAuthInstance.currentUser;
     const userId = userToDelete.uid;
 
-    // Step 1: Delete associated Firestore data (scores, user document)
     await deleteUserScores(userId);
     if (db) {
       await deleteDoc(doc(db, "users", userId));
     }
 
-    // Step 2: Delete the user from Firebase Authentication
     await userToDelete.delete();
     
-    // Step 3: Clear local state
     setCurrentUser(null);
   };
 
@@ -353,7 +356,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateGuestAvatarUrl,
   };
   
-  if (loading && !isGuest) { // Don't show loading screen for guest users who are determined synchronously
+  if (loading && !isGuest) {
     return <LoadingScreen />;
   }
   
