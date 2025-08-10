@@ -12,19 +12,18 @@
 import { z } from 'genkit';
 import { moderateText } from './moderate-text-flow';
 
-export const ValidateGuestNameInputSchema = z.object({
-  name: z.string().describe('The display name to validate for appropriateness.'),
-});
-export type ValidateGuestNameInput = z.infer<typeof ValidateGuestNameInputSchema>;
-
-export const ValidateGuestNameOutputSchema = z.object({
-  isValid: z.boolean().describe('A boolean that is true if the name is appropriate.'),
-  reason: z.string().optional().describe('If the name is not appropriate, a brief, user-friendly explanation.'),
-});
-export type ValidateGuestNameOutput = z.infer<typeof ValidateGuestNameOutputSchema>;
+// Input and Output types can be exported as they are TypeScript types, not runtime objects.
+export type ValidateGuestNameInput = { name: string; };
+export type ValidateGuestNameOutput = { isValid: boolean; reason?: string; };
 
 export async function validateGuestName(input: ValidateGuestNameInput): Promise<ValidateGuestNameOutput> {
-  // Step 1: Basic validation (length)
+  
+  // Schemas are defined inside the function to avoid exporting them from a 'use server' file.
+  const ValidateGuestNameInputSchema = z.object({
+    name: z.string().describe('The display name to validate for appropriateness.'),
+  });
+  
+  // Basic validation (length)
   if (!input.name || input.name.trim().length < 3) {
     return { isValid: false, reason: "Name must be at least 3 characters long." };
   }
@@ -32,8 +31,14 @@ export async function validateGuestName(input: ValidateGuestNameInput): Promise<
     return { isValid: false, reason: "Name must be 20 characters or less." };
   }
 
+  // Use the schema to ensure the input for the next step is correct
+  const parsedInput = ValidateGuestNameInputSchema.safeParse(input);
+  if (!parsedInput.success) {
+    return { isValid: false, reason: "Invalid input format." };
+  }
+
   // Step 2: Check for appropriateness (profanity, etc.) using the existing moderation flow.
-  const moderationResult = await moderateText({ text: input.name });
+  const moderationResult = await moderateText({ text: parsedInput.data.name });
   if (!moderationResult.isAppropriate) {
     return { isValid: false, reason: moderationResult.reason };
   }
