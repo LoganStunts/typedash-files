@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Code } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Code, Loader2 } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";

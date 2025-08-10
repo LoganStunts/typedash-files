@@ -8,12 +8,12 @@
     "theme_color": "#64B5F6",
     "icons": [
         {
-            "src": "/icons/icon-192x192.png",
+            "src": "/icons/TypeDash(1)_192x192",
             "sizes": "192x192",
             "type": "image/png"
         },
         {
-            "src": "/icons/icon-512x512.png",
+            "src": "/icons/TypeDash_(1)152x152.png",
             "sizes": "512x512",
             "type": "image/png"
         }
