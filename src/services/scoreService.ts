@@ -13,6 +13,7 @@ import {
   where,
   deleteDoc,
   writeBatch,
+  doc,
 } from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
 
@@ -158,18 +159,69 @@ export async function addOnlineScore(
     console.error("Online Save Failed: Database not available for online scores.");
     return;
   }
+  
+  // Prevent 'practice' scores from being saved online
+  if (scoreData.difficulty === 'practice') {
+    return;
+  }
+
   try {
-    await addDoc(collection(db, LEADERBOARD_COLLECTION), {
+    // There should only be one high score document per user.
+    // The ID of this document will be the user's UID for easy lookup.
+    const userHighScoreRef = doc(db, LEADERBOARD_COLLECTION, user.uid);
+    
+    const scoreToSave = {
       ...scoreData,
       userId: user.uid,
-      displayName: user.displayName || "Anonymous Online", // For display
+      displayName: user.displayName || "Anonymous Online",
       userPhotoUrl: user.photoURL || null,
       timestamp: serverTimestamp(),
-    });
+    };
+    
+    // Atomically set the document. This will create it if it doesn't exist,
+    // or overwrite it if it does. This is perfect for replacing an old high score.
+    await setDoc(userHighScoreRef, scoreToSave);
+    
   } catch (error) {
-    console.error("Error adding online score to Firestore: ", error);
+    console.error("Error adding or updating online score to Firestore: ", error);
   }
 }
+
+export async function getOnlineHighscoreForUser(userId: string): Promise<ScoreEntry | null> {
+    if (!db) {
+      console.warn("Firestore (db) is not initialized. Cannot fetch user high score.");
+      return null;
+    }
+    try {
+      const docRef = doc(db, LEADERBOARD_COLLECTION, userId);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        return {
+          id: docSnap.id,
+          userId: data.userId,
+          score: data.score,
+          wpm: data.wpm,
+          accuracy: data.accuracy,
+          difficulty: data.difficulty,
+          timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0),
+          // Fill in other fields as needed, even with defaults if not critical
+          displayName: data.displayName || null,
+          userPhotoUrl: data.userPhotoUrl || null,
+          uncorrectedErrors: data.uncorrectedErrors || 0,
+          correctedErrors: data.correctedErrors || 0,
+          timeTaken: data.timeTaken || 'N/A',
+          challengeWordCount: data.challengeWordCount || 0,
+          challengeText: data.challengeText || '',
+        };
+      }
+      return null;
+    } catch (error) {
+      console.error(`Error fetching high score for user ${userId}:`, error);
+      return null;
+    }
+}
+
 
 export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]> {
   if (!db) {
@@ -186,9 +238,10 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
     );
     const querySnapshot = await getDocs(scoresQuery);
     const scores: ScoreEntry[] = [];
+    
     querySnapshot.forEach((doc) => {
       const data = doc.data();
-      // Also filter out any 'practice' scores that might exist online
+      // Even though we save one doc per user, this filter is a good safeguard.
       if (data.difficulty !== 'practice') {
         scores.push({
           id: doc.id,
@@ -208,6 +261,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
         });
       }
     });
+
     return scores;
   } catch (error) {
     console.error("Error fetching online scores: ", error);

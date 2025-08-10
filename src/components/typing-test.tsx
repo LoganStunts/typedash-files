@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -12,10 +12,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useAuth } from "@/context/AuthContext";
-import { addLocalScore, addOnlineScore } from "@/services/scoreService";
+import { addLocalScore, addOnlineScore, getOnlineHighscoreForUser } from "@/services/scoreService";
 import type { NewScoreData, Difficulty } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
 import { Input } from './ui/input';
@@ -141,6 +151,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
   const [typingTip, setTypingTip] = useState<string>('');
 
+  const [isPostingScore, setIsPostingScore] = useState(false);
+  const [postScoreDialogOpen, setPostScoreDialogOpen] = useState(false);
+  const latestScoreData = useRef<NewScoreData | null>(null);
+
   const wordDisplayRef = useRef<HTMLDivElement>(null); // For word container
   const inputRef = useRef<HTMLInputElement>(null); // For standard mode focus
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
@@ -165,6 +179,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setElapsedTime(0);
     setTestStartTime(null);
     wordStatusMap.current.clear();
+    setPostScoreDialogOpen(false);
+    latestScoreData.current = null;
+
 
     if (isNewTest && practiceChallenge) {
       onPracticeTestCompleted();
@@ -366,19 +383,37 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       userPhotoUrl: currentUserPhotoUrl,
     };
     
-    // Only save scores for non-practice tests
+    // Always save locally for non-practice tests.
     if (!isPracticeMode) {
         addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
-        if (currentUser && isFirebaseConfigured) {
-            addOnlineScore(scoreData, currentUser);
-        }
     }
+
+    // Check for online high score posting for 'expert' mode.
+    const checkOnlineScore = async () => {
+      if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
+        const oldHighscore = await getOnlineHighscoreForUser(currentUser.uid);
+        if (finalScore > (oldHighscore?.score || 0)) {
+            // New personal best! Prompt the user.
+            latestScoreData.current = scoreData;
+            setPostScoreDialogOpen(true);
+        }
+      }
+    };
+    checkOnlineScore();
     
     // If this was a challenge from the scoreboard, signal completion
     if (practiceChallenge) {
       onPracticeTestCompleted();
     }
   }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onPracticeTestCompleted, practiceChallenge]);
+
+  const handlePostScore = async () => {
+    if (!latestScoreData.current || !currentUser) return;
+    setIsPostingScore(true);
+    await addOnlineScore(latestScoreData.current, currentUser);
+    setIsPostingScore(false);
+    setPostScoreDialogOpen(false);
+  };
 
 
   useEffect(() => {
@@ -807,8 +842,23 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           setIsScoreboardOpen(false);
         }}
       />
+      <AlertDialog open={postScoreDialogOpen} onOpenChange={setPostScoreDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>New Personal Best!</AlertDialogTitle>
+            <AlertDialogDescription>
+              You've set a new high score on Expert difficulty. Would you like to post this score to the online leaderboard? This will replace your previous best score.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isPostingScore} onClick={() => setPostScoreDialogOpen(false)}>No, thanks</AlertDialogCancel>
+            <AlertDialogAction onClick={handlePostScore} disabled={isPostingScore}>
+              {isPostingScore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
+              Post to Leaderboard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
-
-    
