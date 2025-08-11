@@ -79,6 +79,41 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR);
   const isFirebaseConfigured = !!firebaseAuthInstance;
 
+  const updateUserDocument = useCallback(async (user: User, details: { displayName?: string | null, photoURL?: string | null } = {}) => {
+    if (!db || !user) return;
+    const userDocRef = doc(db, "users", user.uid);
+
+    try {
+        const docSnap = await getDoc(userDocRef);
+        const isNewUser = !docSnap.exists();
+
+        const nameToSave = details.displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
+        const photoToSave = details.photoURL !== undefined ? details.photoURL : (user.photoURL || null);
+
+        const userData: any = {
+            displayName: nameToSave,
+            normalizedDisplayName: nameToSave.toLowerCase(),
+            email: user.email,
+            photoURL: photoToSave,
+            lastLogin: serverTimestamp(),
+        };
+
+        if (isNewUser) {
+            userData.createdAt = serverTimestamp();
+        }
+
+        await setDoc(userDocRef, userData, { merge: true });
+
+        // If the user's auth profile is out of sync, update it.
+        if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
+            await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
+        }
+    } catch (error) {
+        console.error("Error updating user document in Firestore:", error);
+    }
+  }, []);
+
+
   useEffect(() => {
     try {
       if (localStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
@@ -97,11 +132,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     
     if (isFirebaseConfigured && firebaseAuthInstance) {
-      const unsubscribe = onAuthStateChanged(firebaseAuthInstance, (user) => {
+      const unsubscribe = onAuthStateChanged(firebaseAuthInstance, async (user) => {
         if (user) {
           if (isGuest) {
             clearGuestState();
           }
+          await updateUserDocument(user); // Update last login time and ensure doc exists
           setCurrentUser(user);
         } else {
           setCurrentUser(null);
@@ -109,10 +145,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setLoading(false);
       });
       
+      // This is primarily for handling social logins that redirect back to the app.
       getRedirectResult(firebaseAuthInstance)
         .then((result) => {
           if (result) {
-            handleSocialSignInSuccess(result);
+            // This will trigger the onAuthStateChanged listener above,
+            // which will then call updateUserDocument.
+            console.log("Handled redirect result.");
           }
         })
         .catch((error) => {
@@ -124,7 +163,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setCurrentUser(null);
       setLoading(false);
     }
-  }, [isFirebaseConfigured, isGuest]);
+  }, [isFirebaseConfigured, isGuest, updateUserDocument]);
 
   const clearGuestState = () => {
     setIsGuest(false);
@@ -139,55 +178,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
   
-  const commonAuthActionCleanup = async () => {
-    clearGuestState();
-  };
-
-  const updateUserDocument = async (user: User, displayName?: string | null, photoURL?: string | null) => {
-    if (!db) return;
-    const userDocRef = doc(db, "users", user.uid);
-    const docSnap = await getDoc(userDocRef);
-    const isNewUser = !docSnap.exists();
-
-    const nameToSave = displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
-    const photoToSave = photoURL || user.photoURL || null;
-
-    const userData: any = {
-      displayName: nameToSave,
-      normalizedDisplayName: nameToSave.toLowerCase(),
-      email: user.email,
-      photoURL: photoToSave,
-      lastLogin: serverTimestamp(),
-    };
-
-    if (isNewUser) {
-      userData.createdAt = serverTimestamp();
-    }
-  
-    await setDoc(userDocRef, userData, { merge: true });
-    
-    // If the user's auth profile is out of sync, update it.
-    if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
-        await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
-    }
-  };
-
   const signup = async (email: string, pass: string, displayName: string) => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Signup disabled."));
     }
-    await commonAuthActionCleanup();
+    clearGuestState();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
     // Update profile in auth first.
     await updateProfile(userCredential.user, { displayName });
     
     // Now create the user document in Firestore with the definitive name.
-    await updateUserDocument(userCredential.user, displayName, null); // Photo is null for email signup
+    await updateUserDocument(userCredential.user, { displayName, photoURL: null });
 
     await sendEmailVerification(userCredential.user);
     
-    setCurrentUser(userCredential.user);
+    // The onAuthStateChanged listener will handle setting the current user.
     return userCredential;
   };
 
@@ -195,9 +201,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Login disabled."));
     }
-    await commonAuthActionCleanup();
+    clearGuestState();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
-    await updateUserDocument(userCredential.user);
+    // onAuthStateChanged will handle the rest.
     return userCredential;
   };
 
@@ -209,7 +215,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured."));
     }
-    await commonAuthActionCleanup();
+    clearGuestState();
     return signOut(firebaseAuthInstance);
   };
   
@@ -220,18 +226,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await sendPasswordResetEmail(firebaseAuthInstance, email);
   };
 
-  const handleSocialSignInSuccess = async (userCredential: UserCredential) => {
-    await updateUserDocument(userCredential.user);
-  };
-
   const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
     if (!firebaseAuthInstance) {
       throw new Error("Firebase not configured.");
     }
-    await commonAuthActionCleanup();
+    clearGuestState();
     
     const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
-    await handleSocialSignInSuccess(userCredential);
+    // onAuthStateChanged will handle creating the user document.
     return userCredential;
   };
 
@@ -244,9 +246,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     const { currentUser } = firebaseAuthInstance;
 
+    // We only update the auth profile here. Firestore is handled by updateUserDocument.
     await updateProfile(currentUser, data);
     
-    await updateUserDocument(currentUser, data.displayName, data.photoURL);
+    // Now call our reliable document updater.
+    await updateUserDocument(currentUser, data);
+
     await updateUserScoresDisplayName(currentUser.uid, data.displayName || currentUser.displayName || "", data.photoURL || currentUser.photoURL);
 
     // After updating, reload the user to get the freshest state.
