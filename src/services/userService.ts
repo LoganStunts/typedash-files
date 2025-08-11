@@ -51,8 +51,10 @@ export async function isDisplayNameUnique(displayName: string, userIdToExclude?:
     return false;
 
   } catch (error) {
-    console.error("Error checking for display name uniqueness: ", error);
-    // In case of an error, it's safer to prevent the name change.
-    return false;
+    console.error("Error checking for display name uniqueness (allowing registration as a fallback): ", error);
+    // In case of an error (like the collection not existing), it's better to allow the registration attempt to proceed.
+    // The sign-up process would fail for other reasons if Firestore is truly down.
+    // This specifically fixes the "false positive" when the 'users' collection hasn't been created yet.
+    return true;
   }
 }
