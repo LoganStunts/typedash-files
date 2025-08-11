@@ -21,7 +21,7 @@ import {
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
-  password: z.string().min(1, { message: "Password is required."}),
+  password: z.string(),
 });
 
 type LoginFormInputs = z.infer<typeof loginSchema>;
@@ -86,6 +86,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
+     if (!data.password) {
+        setError("password", { type: "manual", message: "Password is required." });
+        return;
+    }
     setIsLoading(true);
     clearErrors("root.serverError"); 
     try {
@@ -154,6 +158,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const handleInputChange = () => {
     if (errors.root?.serverError) {
       clearErrors("root.serverError");
+    }
+    if (errors.password) {
+        clearErrors("password");
     }
   };
 
