@@ -84,7 +84,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   const onSubmit: SubmitHandler<SignupFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
-    clearErrors(["displayName", "email"]);
+    clearErrors();
 
     try {
       const validationResult = await validateUserName({ name: data.displayName });
@@ -98,7 +98,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       }
       
       await signup(data.email, data.password, data.displayName);
-      console.log("Account Created! A verification email has been sent.");
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       if (error.code === 'auth/email-already-in-use') {
@@ -110,8 +109,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
         const errorMessage = error.code === "auth/invalid-api-key"
           ? "Firebase API Key is invalid. Please contact support."
           : "Failed to sign up. Please try again.";
-        console.error("Signup error:", error.code, errorMessage);
-        setError("email", { type: "manual", message: errorMessage });
+        setError("root.serverError", { type: "manual", message: errorMessage });
       }
     } finally {
       setIsLoading(false);
@@ -124,7 +122,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     if (provider === "facebook") setIsFacebookLoading(true);
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
-      console.log("Account Created!");
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       let errorMessage = `Failed to sign up with ${provider}. Please try again.`;
@@ -139,8 +136,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook signup failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
-      console.error("Sign up failed:", errorMessage);
-       setError("email", { type: "manual", message: errorMessage });
+       setError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);
@@ -165,6 +161,12 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
             </div>
           )}
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+            {errors.root?.serverError && (
+                <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                    <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                    <p>{errors.root.serverError.message}</p>
+                </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="displayName-signup">Display Name</Label>
               <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured || isLoading} onChange={() => clearErrors("displayName")} />

@@ -92,7 +92,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       await login(data.email, data.password);
       onOpenChange(false);
     } catch (error: any) {
-      if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+      if (error.code === "auth/invalid-credential") {
         setError("root.serverError", {
           type: "manual",
           message: "Invalid email or password.",
