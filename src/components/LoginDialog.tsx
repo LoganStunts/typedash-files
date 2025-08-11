@@ -103,7 +103,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
         console.error("Login error:", error.code, errorMessage);
       } else {
-        toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
+        setAuthError(errorMessage);
         console.error("Login error:", error.code, errorMessage);
       }
     } finally {
@@ -211,7 +211,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                   <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={() => setAuthError(null)} />
                   {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
                 </div>
-                {authError && (
+                {authError && !errors.email && !errors.password && (
                     <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
                         <AlertTriangle className="h-4 w-4 flex-shrink-0" />
                         <p>{authError}</p>
