@@ -44,6 +44,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
   const { toast } = useToast();
 
@@ -75,6 +76,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       setIsGoogleLoading(false);
       setIsFacebookLoading(false);
       setIsForgotPassword(false); // Reset view on close
+      setAuthError(null); // Clear auth error on close
     }
   }, [isOpen, reset, resetResetForm]);
   
@@ -87,6 +89,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
+    setAuthError(null);
     try {
       await login(data.email, data.password);
       toast({ title: "Login Successful", description: "Welcome back!" });
@@ -94,12 +97,15 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     } catch (error: any) {
       let errorMessage = "Failed to log in. Please check your credentials.";
       if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
-        errorMessage = "Invalid email or password.";
+        setAuthError("Invalid email or password.");
       } else if (error.code === "auth/invalid-api-key"){
         errorMessage = "Firebase API Key is invalid. Please contact support.";
+        toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
+        console.error("Login error:", error.code, errorMessage);
+      } else {
+        toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
+        console.error("Login error:", error.code, errorMessage);
       }
-      toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
-      console.error("Login error:", error.code, errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -197,14 +203,20 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
                 <div className="space-y-2">
                   <Label htmlFor="email-login">Email</Label>
-                  <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} />
+                  <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={() => setAuthError(null)} />
                   {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password-login">Password</Label>
-                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} />
+                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={() => setAuthError(null)} />
                   {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
                 </div>
+                {authError && (
+                    <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                        <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                        <p>{authError}</p>
+                    </div>
+                )}
                 <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
                 </Button>
