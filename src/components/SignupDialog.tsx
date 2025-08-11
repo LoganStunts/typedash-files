@@ -86,6 +86,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   const onSubmit: SubmitHandler<SignupFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
+    clearErrors(["displayName", "email"]);
 
     try {
       const validationResult = await validateUserName({ name: data.displayName });
@@ -152,7 +153,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     }
   };
   
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       handleSubmit(onSubmit)();

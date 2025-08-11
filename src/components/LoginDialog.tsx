@@ -95,20 +95,16 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       toast({ title: "Login Successful", description: "Welcome back!" });
       onOpenChange(false);
     } catch (error: any) {
-      let errorMessage = "Failed to log in. Please try again later.";
       if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
         setError("root.serverError", {
           type: "manual",
           message: "Invalid email or password.",
         });
-      } else if (error.code === "auth/invalid-api-key"){
-        errorMessage = "Firebase API Key is invalid. Please contact support.";
-        toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
       } else {
-        setError("root.serverError", {
-          type: "manual",
-          message: errorMessage,
-        });
+        const errorMessage = error.code === "auth/invalid-api-key"
+          ? "Firebase API Key is invalid. Please contact support."
+          : "Failed to log in. Please try again.";
+        toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
       }
     } finally {
       setIsLoading(false);
@@ -173,8 +169,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       clearErrors("root.serverError");
     }
   };
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  
+  const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter') {
       event.preventDefault();
       handleSubmit(onSubmit)();
@@ -304,5 +300,3 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
-
-    

@@ -127,7 +127,7 @@ export default function Home() {
       setIsGuestLoading(true);
       setGuestNameError(null);
       try {
-        const nameToCheck = guestNameInput || "Guest";
+        const nameToCheck = guestNameInput.trim() || "Guest";
         // Use the new, guest-specific validation flow
         const validationResult = await validateGuestName({ name: nameToCheck });
 
@@ -257,7 +257,7 @@ export default function Home() {
                     value={guestNameInput}
                     onChange={(e: ChangeEvent<HTMLInputElement>) => {
                       setGuestNameInput(e.target.value);
-                      setGuestNameError(null);
+                      if (guestNameError) setGuestNameError(null);
                     }}
                     onKeyDown={handleGuestNameInputKeyDown}
                     className="mt-1"
@@ -266,7 +266,7 @@ export default function Home() {
               </div>
               <Button onClick={() => handleWelcomeDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90" disabled={isGuestLoading}>
                   {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
-                   Continue as {guestNameInput || "Guest"}
+                   Continue as {guestNameInput.trim() || "Guest"}
               </Button>
               <div className="my-2 relative">
                   <div className="absolute inset-0 flex items-center" aria-hidden="true">
