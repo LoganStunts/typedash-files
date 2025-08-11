@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
@@ -118,6 +117,11 @@ export default function Home() {
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
 
+  const handleWelcomeDialogSubmit = async (e?: React.FormEvent<HTMLFormElement>) => {
+    e?.preventDefault();
+    await handleWelcomeDialogAction("guest");
+  };
+
   const handleWelcomeDialogAction = async (action: "guest" | "login") => {
     if (dontShowWelcomeAgain) {
       sessionStorage.setItem(HIDE_WELCOME_KEY, 'true');
@@ -148,13 +152,6 @@ export default function Home() {
     } else if (action === "login") {
       setShowWelcomeDialog(false);
       setIsLoginDialogOpen(true);
-    }
-  };
-  
-  const handleGuestNameInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      handleWelcomeDialogAction("guest");
     }
   };
   
@@ -248,7 +245,7 @@ export default function Home() {
                   TypeDash is great for boosting your speed, especially with a <strong>Bluetooth keyboard</strong>.
               </p>
           </div>
-          <div className="space-y-4 pt-4">
+          <form onSubmit={handleWelcomeDialogSubmit} className="space-y-4 pt-4">
               <div>
                   <Label htmlFor="guestName" className="text-sm font-medium">Continue as Guest</Label>
                   <Input
@@ -259,27 +256,26 @@ export default function Home() {
                       setGuestNameInput(e.target.value);
                       if (guestNameError) setGuestNameError(null);
                     }}
-                    onKeyDown={handleGuestNameInputKeyDown}
                     className="mt-1"
                   />
                   {guestNameError && <p className="text-sm text-destructive mt-1">{guestNameError}</p>}
               </div>
-              <Button onClick={() => handleWelcomeDialogAction("guest")} className="w-full bg-primary hover:bg-primary/90" disabled={isGuestLoading}>
+              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isGuestLoading}>
                   {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
                    Continue as {guestNameInput.trim() || "Guest"}
               </Button>
-              <div className="my-2 relative">
-                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                      <div className="w-full border-t border-border" />
-                  </div>
-                  <div className="relative flex justify-center text-xs">
-                      <span className="bg-background px-2 text-muted-foreground">OR</span>
-                  </div>
-              </div>
-              <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading}>
-                  Sign In / Sign Up
-              </Button>
-          </div>
+          </form>
+          <div className="my-2 relative">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                    <span className="bg-background px-2 text-muted-foreground">OR</span>
+                </div>
+            </div>
+            <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading}>
+                Sign In / Sign Up
+            </Button>
           <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
               <div className="flex items-center space-x-2 mt-2 sm:mt-0">
                   <Checkbox

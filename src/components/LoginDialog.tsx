@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -169,13 +168,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       clearErrors("root.serverError");
     }
   };
-  
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      handleSubmit(onSubmit)();
-    }
-  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -220,7 +212,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password-login">Password</Label>
-                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} onKeyDown={handleKeyDown} />
+                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
                   {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
                 </div>
                 {errors.root?.serverError && (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -152,14 +151,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       if (provider === "facebook") setIsFacebookLoading(false);
     }
   };
-  
-  const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      handleSubmit(onSubmit)();
-    }
-  };
-
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -196,7 +187,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword-signup">Confirm Password</Label>
-              <Input id="confirmPassword-signup" type="password" {...register("confirmPassword")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onKeyDown={handleKeyDown} />
+              <Input id="confirmPassword-signup" type="password" {...register("confirmPassword")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} />
               {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
             </div>
 
