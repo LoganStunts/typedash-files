@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle } from "lucide-react";
+import { Loader2, AlertTriangle, CheckCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +46,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
 
   const {
     register,
@@ -75,6 +76,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       setIsGoogleLoading(false);
       setIsFacebookLoading(false);
       setIsForgotPassword(false); 
+      setResetEmailSent(false);
     }
   }, [isOpen, reset, resetResetForm]);
   
@@ -86,23 +88,25 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
+
+    if (!data.password) {
+        setError("password", { type: "manual", message: "Password is required." });
+        return;
+    }
+
     setIsLoading(true);
     clearErrors("root.serverError"); 
     try {
       await login(data.email, data.password);
       onOpenChange(false);
     } catch (error: any) {
-      if (error.code === "auth/invalid-credential") {
-        setError("root.serverError", {
-          type: "manual",
-          message: "Invalid email or password.",
-        });
-      } else {
-        const errorMessage = error.code === "auth/invalid-api-key"
-          ? "Firebase API Key is invalid. Please contact support."
-          : "Failed to log in. Please try again.";
-        setError("root.serverError", { type: "manual", message: errorMessage });
+      let errorMessage = "Failed to log in. Please try again.";
+      if (error.code === 'auth/invalid-credential') {
+        errorMessage = "Invalid email or password.";
+      } else if (error.code === 'auth/invalid-api-key') {
+        errorMessage = "Firebase API Key is invalid. Please contact support.";
       }
+      setError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
       setIsLoading(false);
     }
@@ -113,12 +117,14 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     try {
       await sendPasswordReset(data.email);
-      setIsForgotPassword(false); // Go back to login view
-      resetResetForm();
+      setResetEmailSent(true);
+      // After a brief delay to show the success message, reload the page.
+      setTimeout(() => {
+        window.location.reload();
+      }, 2500);
     } catch (error: any) {
       console.error("Password reset error:", error);
-    } finally {
-      setIsLoading(false);
+      setIsLoading(false); // Only stop loading if there's an error
     }
   };
 
@@ -183,6 +189,14 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
           )}
 
           {isForgotPassword ? (
+            resetEmailSent ? (
+              <div className="flex flex-col items-center justify-center text-center space-y-3 h-32">
+                  <CheckCircle className="h-10 w-10 text-green-500" />
+                  <p className="font-medium">Success! Reset link sent.</p>
+                  <p className="text-sm text-muted-foreground">The page will now refresh...</p>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+              </div>
+            ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
               <div className="space-y-2">
                 <Label htmlFor="email-reset">Email</Label>
@@ -193,9 +207,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Send Reset Link"}
               </Button>
             </form>
+            )
           ) : (
-            <>
-              <form onSubmit={handleSubmit(onSubmit)}>
+            <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="space-y-4 sm:space-y-6">
                     <div className="space-y-2">
                       <Label htmlFor="email-login">Email</Label>
@@ -218,46 +232,15 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                     </Button>
                 </div>
               </form>
-
-              <div className="my-3 sm:my-4 relative">
-                <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                  <div className="w-full border-t border-border" />
-                </div>
-                <div className="relative flex justify-center text-xs">
-                  <span className="bg-background px-2 text-muted-foreground">
-                    OR CONTINUE WITH
-                  </span>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => handleSocialLogin("google")}
-                  disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
-                >
-                  {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path></svg>}
-                  Sign in with Google
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => handleSocialLogin("facebook")}
-                  disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
-                >
-                  {isFacebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="facebook" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"></path></svg>}
-                  Sign in with Facebook
-                </Button>
-              </div>
-            </>
           )}
         </div>
         <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
           {isForgotPassword ? (
-            <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => setIsForgotPassword(false)}>
-              Back to Login
-            </Button>
+            !resetEmailSent && (
+              <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => setIsForgotPassword(false)}>
+                Back to Login
+              </Button>
+            )
           ) : (
             <>
               <p className="text-center text-sm text-muted-foreground">
@@ -285,3 +268,5 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
+
+    
