@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -21,7 +22,7 @@ import {
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }),
+  password: z.string(),
 });
 
 type LoginFormInputs = z.infer<typeof loginSchema>;
@@ -192,38 +193,40 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
           )}
 
           {isForgotPassword ? (
-            <form onSubmit={handleSubmitReset(onResetPasswordSubmit)} className="space-y-4 sm:space-y-6">
+            <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
               <div className="space-y-2">
                 <Label htmlFor="email-reset">Email</Label>
                 <Input id="email-reset" type="email" {...registerReset("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} />
                 {errorsReset.email && <p className="text-sm text-destructive">{errorsReset.email.message}</p>}
               </div>
-              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || !isFirebaseConfigured}>
+              <Button type="submit" className="w-full bg-primary hover:bg-primary/90 mt-6" disabled={isLoading || !isFirebaseConfigured}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Send Reset Link"}
               </Button>
             </form>
           ) : (
             <>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="email-login">Email</Label>
-                  <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
-                  {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password-login">Password</Label>
-                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
-                  {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-                </div>
-                {errors.root?.serverError && (
-                    <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                        <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                        <p>{errors.root.serverError.message}</p>
+              <form onSubmit={handleSubmit(onSubmit)}>
+                <div className="space-y-4 sm:space-y-6">
+                    <div className="space-y-2">
+                      <Label htmlFor="email-login">Email</Label>
+                      <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
+                      {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
                     </div>
-                )}
-                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
-                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
-                </Button>
+                    <div className="space-y-2">
+                      <Label htmlFor="password-login">Password</Label>
+                      <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
+                      {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+                    </div>
+                    {errors.root?.serverError && (
+                        <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                            <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                            <p>{errors.root.serverError.message}</p>
+                        </div>
+                    )}
+                    <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
+                      {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
+                    </Button>
+                </div>
               </form>
 
               <div className="my-3 sm:my-4 relative">
@@ -292,3 +295,5 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
+
+    
