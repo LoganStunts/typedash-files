@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
@@ -31,7 +32,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import LoadingScreen from "@/components/LoadingScreen";
 import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
-import { useToast } from "@/hooks/use-toast";
 import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
 import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
@@ -69,7 +69,6 @@ export default function Home() {
 
   const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
 
-  const { toast } = useToast();
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
   const [dailyTip, setDailyTip] = useState<string>("");
 
@@ -177,14 +176,13 @@ export default function Home() {
 
   const handleSubscribe = async () => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      toast({ title: "Unsupported", description: "Push notifications are not supported in this browser.", variant: "destructive" });
+      console.error("Push notifications are not supported in this browser.");
       return;
     }
 
     const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
     if (!vapidPublicKey || vapidPublicKey.trim() === "") {
       console.error("VAPID public key is not defined. Push notifications cannot be enabled.");
-      toast({ title: "Configuration Error", description: "Push notification setup is incomplete. Ask the developer to configure VAPID keys.", variant: "destructive" });
       return;
     }
 
@@ -207,13 +205,12 @@ export default function Home() {
         //   body: JSON.stringify(subscription),
         // });
 
-        toast({ title: "Subscribed!", description: "You will now receive notifications." });
+        console.log("Subscribed!");
       } else {
-        toast({ title: "Permission Denied", description: "You have blocked notifications. You can change this in your browser settings.", variant: "destructive" });
+        console.error("Permission for notifications was denied.");
       }
     } catch (error) {
       console.error('Failed to subscribe to push notifications:', error);
-      toast({ title: "Subscription Failed", description: "Could not subscribe to notifications. See console for details.", variant: "destructive" });
     }
   };
 
@@ -230,6 +227,7 @@ export default function Home() {
         onPointerDownOutside={(e) => e.preventDefault()}
         className="max-w-md"
       >
+        <form onSubmit={handleWelcomeDialogSubmit}>
           <DialogHeader>
               <DialogTitle className="text-center text-2xl text-primary font-headline">Welcome to TypeDash!</DialogTitle>
               <DialogDescription className="text-center text-sm">
@@ -245,7 +243,7 @@ export default function Home() {
                   TypeDash is great for boosting your speed, especially with a <strong>Bluetooth keyboard</strong>.
               </p>
           </div>
-          <form onSubmit={handleWelcomeDialogSubmit} className="space-y-4 pt-4">
+          <div className="space-y-4 pt-4">
               <div>
                   <Label htmlFor="guestName" className="text-sm font-medium">Continue as Guest</Label>
                   <Input
@@ -264,7 +262,8 @@ export default function Home() {
                   {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
                    Continue as {guestNameInput.trim() || "Guest"}
               </Button>
-          </form>
+          </div>
+        </form>
           <div className="my-2 relative">
                 <div className="absolute inset-0 flex items-center" aria-hidden="true">
                     <div className="w-full border-t border-border" />

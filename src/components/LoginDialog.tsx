@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/hooks/use-toast";
 import { Loader2, AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -45,7 +44,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
   const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
-  const { toast } = useToast();
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
 
@@ -92,7 +90,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     clearErrors("root.serverError"); 
     try {
       await login(data.email, data.password);
-      toast({ title: "Login Successful", description: "Welcome back!" });
+      console.log("Login Successful");
       onOpenChange(false);
     } catch (error: any) {
       if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
@@ -104,7 +102,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         const errorMessage = error.code === "auth/invalid-api-key"
           ? "Firebase API Key is invalid. Please contact support."
           : "Failed to log in. Please try again.";
-        toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
+        console.error("Login Failed:", errorMessage);
+        setError("root.serverError", { type: "manual", message: errorMessage });
       }
     } finally {
       setIsLoading(false);
@@ -116,18 +115,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     try {
       await sendPasswordReset(data.email);
-      toast({
-        title: "Password Reset Email Sent",
-        description: `If an account exists for ${data.email}, you will receive an email with instructions.`,
-      });
+      console.log("Password Reset Email Sent");
       setIsForgotPassword(false); // Go back to login view
       resetResetForm();
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: "Could not send password reset email. Please try again later.",
-        variant: "destructive",
-      });
       console.error("Password reset error:", error);
     } finally {
       setIsLoading(false);
@@ -142,7 +133,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
-      toast({ title: "Login Successful", description: `Welcome!` });
+      console.log("Login Successful");
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
        let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
@@ -157,7 +148,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook login failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
-      toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
+      console.error("Login Failed:", errorMessage);
+      setError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);
@@ -295,5 +287,3 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
-
-    

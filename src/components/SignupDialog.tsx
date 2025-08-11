@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -9,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/hooks/use-toast";
 import { Loader2, AlertTriangle } from "lucide-react";
 import {
   Dialog,
@@ -48,7 +48,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
   const { signup, signInWithGoogle, signInWithFacebook, isFirebaseConfigured } = useAuth();
-  const { toast } = useToast();
 
   const {
     register,
@@ -99,10 +98,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       }
       
       await signup(data.email, data.password, data.displayName);
-      toast({
-        title: "Account Created!",
-        description: "A verification email has been sent to your inbox. Please check it to continue.",
-      });
+      console.log("Account Created! A verification email has been sent.");
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       if (error.code === 'auth/email-already-in-use') {
@@ -114,7 +110,8 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
         const errorMessage = error.code === "auth/invalid-api-key"
           ? "Firebase API Key is invalid. Please contact support."
           : "Failed to sign up. Please try again.";
-        toast({ title: "Sign Up Failed", description: errorMessage, variant: "destructive" });
+        console.error("Signup error:", error.code, errorMessage);
+        setError("email", { type: "manual", message: errorMessage });
       }
     } finally {
       setIsLoading(false);
@@ -127,10 +124,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     if (provider === "facebook") setIsFacebookLoading(true);
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
-      toast({
-        title: "Account Created!",
-        description: `Welcome to TypeDash! Feel free to set a unique display name on your profile page.`,
-      });
+      console.log("Account Created!");
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       let errorMessage = `Failed to sign up with ${provider}. Please try again.`;
@@ -145,7 +139,8 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook signup failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
-      toast({ title: "Sign Up Failed", description: errorMessage, variant: "destructive" });
+      console.error("Sign up failed:", errorMessage);
+       setError("email", { type: "manual", message: errorMessage });
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);

@@ -34,7 +34,6 @@ import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
-import { useToast } from "@/hooks/use-toast";
 import { updateUserScoresDisplayName } from "@/services/scoreService";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -126,7 +125,6 @@ export default function ProfilePage() {
     deleteCurrentUser
   } = useAuth();
   const router = useRouter();
-  const { toast } = useToast();
 
   const [displayName, setDisplayName] = useState("");
   const [photoURL, setPhotoURL] = useState(""); 
@@ -179,7 +177,7 @@ export default function ProfilePage() {
             return;
         }
         updateGuestName(editableGuestName);
-        toast({ title: "Success!", description: "Guest name updated." });
+        console.log("Guest name updated.");
         setIsLoading(false);
         router.push('/');
         return;
@@ -202,14 +200,13 @@ export default function ProfilePage() {
         if (isFirebaseConfigured && updateUserProfile) {
             await updateUserProfile({ displayName, photoURL });
             await updateUserScoresDisplayName(currentUser.uid, displayName, photoURL);
-            toast({ title: "Success!", description: "Your profile has been updated." });
+            console.log("Profile updated successfully.");
             router.push('/');
         } else {
             console.error("Profile cannot be updated. User not logged in or Firebase not configured.");
         }
     } catch (error: any) {
         console.error("Profile update error:", error);
-        toast({ title: "Error", description: "Failed to update profile. Please try again.", variant: "destructive" });
     } finally {
         setIsLoading(false);
     }
@@ -220,7 +217,7 @@ export default function ProfilePage() {
     setIsDeleting(true);
     try {
       await deleteCurrentUser();
-      toast({ title: "Account Deleted", description: "Your account and all associated data have been removed." });
+      console.log("Account deleted successfully.");
       setIsDeleteAccountDialogOpen(false);
       router.push('/');
     } catch (error: any) {
@@ -228,8 +225,7 @@ export default function ProfilePage() {
       if (error.code === 'auth/requires-recent-login') {
         errorMessage = "For security, you must have logged in recently to delete your account. Please sign out and sign back in, then try again.";
       }
-      toast({ title: "Deletion Failed", description: errorMessage, variant: "destructive" });
-      console.error("Account deletion error:", error);
+      console.error("Account deletion error:", error, errorMessage);
     } finally {
       setIsDeleting(false);
     }
@@ -530,5 +526,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
