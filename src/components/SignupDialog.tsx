@@ -57,6 +57,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     formState: { errors, isSubmitSuccessful },
     setValue,
     setError,
+    clearErrors,
     reset,
   } = useForm<SignupFormInputs>({
     resolver: zodResolver(signupSchema),
@@ -104,14 +105,17 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       });
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
-      let errorMessage = "Failed to sign up. Please try again.";
       if (error.code === 'auth/email-already-in-use') {
-        errorMessage = "This email is already registered. Try logging in.";
-      } else if (error.code === "auth/invalid-api-key"){
-        errorMessage = "Firebase API Key is invalid. Please contact support.";
+        setError("email", {
+            type: "manual",
+            message: "This email is already registered. Try logging in.",
+        });
+      } else {
+        const errorMessage = error.code === "auth/invalid-api-key"
+          ? "Firebase API Key is invalid. Please contact support."
+          : "Failed to sign up. Please try again.";
+        toast({ title: "Sign Up Failed", description: errorMessage, variant: "destructive" });
       }
-      toast({ title: "Sign Up Failed", description: errorMessage, variant: "destructive" });
-      console.error("Signup error:", error.code, errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -142,7 +146,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
          errorMessage = 'Facebook signup failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
       toast({ title: "Sign Up Failed", description: errorMessage, variant: "destructive" });
-      console.error(`${provider} signup error:`, error.code, errorMessage);
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);
@@ -170,22 +173,22 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
             <div className="space-y-2">
               <Label htmlFor="displayName-signup">Display Name</Label>
-              <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured} />
+              <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured || isLoading} onChange={() => clearErrors("displayName")} />
               {errors.displayName && <p className="text-sm text-destructive">{errors.displayName.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="email-signup">Email</Label>
-              <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured} />
+              <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={() => clearErrors("email")} />
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="password-signup">Password</Label>
-              <Input id="password-signup" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured}/>
+              <Input id="password-signup" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading}/>
               {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="confirmPassword-signup">Confirm Password</Label>
-              <Input id="confirmPassword-signup" type="password" {...register("confirmPassword")} placeholder="••••••••" disabled={!isFirebaseConfigured}/>
+              <Input id="confirmPassword-signup" type="password" {...register("confirmPassword")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading}/>
               {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
             </div>
 
