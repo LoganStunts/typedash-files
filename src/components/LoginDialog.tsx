@@ -89,7 +89,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
-    clearErrors("root.serverError"); // Clear previous server errors
+    clearErrors("root.serverError"); 
     try {
       await login(data.email, data.password);
       toast({ title: "Login Successful", description: "Welcome back!" });
@@ -104,13 +104,11 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === "auth/invalid-api-key"){
         errorMessage = "Firebase API Key is invalid. Please contact support.";
         toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
-        console.error("Login error:", error.code, errorMessage);
       } else {
         setError("root.serverError", {
           type: "manual",
           message: errorMessage,
         });
-        console.error("Login error:", error.code, errorMessage);
       }
     } finally {
       setIsLoading(false);
@@ -164,7 +162,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
          errorMessage = 'Facebook login failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
       toast({ title: "Login Failed", description: errorMessage, variant: "destructive" });
-      console.error(`${provider} login error:`, error.code, errorMessage);
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);
@@ -174,6 +171,13 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const handleInputChange = () => {
     if (errors.root?.serverError) {
       clearErrors("root.serverError");
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      handleSubmit(onSubmit)();
     }
   };
 
@@ -220,7 +224,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password-login">Password</Label>
-                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
+                  <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} onKeyDown={handleKeyDown} />
                   {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
                 </div>
                 {errors.root?.serverError && (
@@ -300,3 +304,5 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
+
+    
