@@ -21,7 +21,7 @@ import {
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
-  password: z.string(),
+  password: z.string().min(1, { message: "Password is required."}),
 });
 
 type LoginFormInputs = z.infer<typeof loginSchema>;
@@ -90,7 +90,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     clearErrors("root.serverError"); 
     try {
       await login(data.email, data.password);
-      console.log("Login Successful");
       onOpenChange(false);
     } catch (error: any) {
       if (error.code === "auth/user-not-found" || error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
@@ -102,7 +101,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         const errorMessage = error.code === "auth/invalid-api-key"
           ? "Firebase API Key is invalid. Please contact support."
           : "Failed to log in. Please try again.";
-        console.error("Login Failed:", errorMessage);
         setError("root.serverError", { type: "manual", message: errorMessage });
       }
     } finally {
@@ -115,7 +113,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     try {
       await sendPasswordReset(data.email);
-      console.log("Password Reset Email Sent");
       setIsForgotPassword(false); // Go back to login view
       resetResetForm();
     } catch (error: any) {
@@ -133,7 +130,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
-      console.log("Login Successful");
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
        let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
@@ -148,7 +144,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook login failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
-      console.error("Login Failed:", errorMessage);
       setError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
