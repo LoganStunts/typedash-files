@@ -104,12 +104,12 @@ export default function Home() {
     }
   
     // If a user is logged in (not a guest), ensure the dialog is hidden.
-    if (currentUser && !isGuest) {
+    if (currentUser || isGuest) {
         setShowWelcomeDialog(false);
         return;
     }
   
-    // For guests or new users, check if we should show the welcome dialog.
+    // For new, non-guest users, check if we should show the welcome dialog.
     const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
     if (hideWelcomePreference !== 'true') {
         setShowWelcomeDialog(true);
@@ -157,10 +157,8 @@ export default function Home() {
   
   const handleDialogCloseReopenWelcome = (open: boolean) => {
     if (!open && !currentUser && !isGuest && !loading) { 
-        const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
-        if (hideWelcomePreference !== 'true') {
-            setShowWelcomeDialog(true); 
-        }
+        // This logic has been simplified to prevent re-opening the welcome dialog
+        // after the login/signup dialogs are closed.
     }
   };
   
@@ -490,7 +488,3 @@ export default function Home() {
     </>
   );
 }
-
-    
-
-    
