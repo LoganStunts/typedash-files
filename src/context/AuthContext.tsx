@@ -18,7 +18,7 @@ import {
   getRedirectResult,
   deleteUser,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, Unsubscribe } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 import { deleteUserScores } from "@/services/scoreService";
 import { deleteUserDocument } from "@/services/userService";
@@ -133,14 +133,41 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.warn("Could not read guest state from sessionStorage", e);
     }
     
+    let firestoreUnsubscribe: Unsubscribe | null = null;
+    
     if (isFirebaseConfigured && firebaseAuthInstance) {
-      const unsubscribe = onAuthStateChanged(firebaseAuthInstance, async (user) => {
+      const authUnsubscribe = onAuthStateChanged(firebaseAuthInstance, async (user) => {
+        // Clean up previous Firestore listener if it exists
+        if (firestoreUnsubscribe) {
+            firestoreUnsubscribe();
+            firestoreUnsubscribe = null;
+        }
+
         if (user) {
           if (isGuest) {
             clearGuestState();
           }
-          await updateUserDocument(user); // Update last login time and ensure doc exists
-          setCurrentUser(user);
+          await updateUserDocument(user); // Ensure doc exists on login
+
+          // Set up a real-time listener for the user's document
+          const userDocRef = doc(db, "users", user.uid);
+          firestoreUnsubscribe = onSnapshot(userDocRef, (docSnap) => {
+            if (docSnap.exists()) {
+                // If the user object in auth is out of sync, update it.
+                // This keeps the context state fresh.
+                const data = docSnap.data();
+                if (user.displayName !== data.displayName || user.photoURL !== data.photoURL) {
+                    user.displayName = data.displayName;
+                    user.photoURL = data.photoURL;
+                }
+            }
+             // Update state with the potentially modified user object
+            setCurrentUser({ ...user });
+          }, (error) => {
+            console.error("Error listening to user document:", error);
+            setCurrentUser(user); // Fallback to the user object from auth
+          });
+
         } else {
           setCurrentUser(null);
         }
@@ -151,8 +178,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       getRedirectResult(firebaseAuthInstance)
         .then((result) => {
           if (result) {
-            // This will trigger the onAuthStateChanged listener above,
-            // which will then call updateUserDocument.
             console.log("Handled redirect result.");
           }
         })
@@ -160,7 +185,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
           console.error("Error getting redirect result:", error);
         });
 
-      return unsubscribe;
+      return () => {
+        authUnsubscribe();
+        if (firestoreUnsubscribe) {
+            firestoreUnsubscribe();
+        }
+      };
     } else {
       setCurrentUser(null);
       setLoading(false);
@@ -193,9 +223,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Now create the user document in Firestore with the definitive name.
     await updateUserDocument(userCredential.user, { displayName, photoURL: null });
 
-    await sendEmailVerification(userCredential.user);
+    // Reload the user to ensure the onAuthStateChanged listener gets the updated profile
+    await userCredential.user.reload();
+    // The listener will handle setting the current user state correctly
     
-    // The onAuthStateChanged listener will handle setting the current user.
+    try {
+      await sendEmailVerification(userCredential.user);
+    } catch (e) {
+      console.warn("Could not send verification email.", e);
+    }
+    
     return userCredential;
   };
 
@@ -246,17 +283,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isGuest || !firebaseAuthInstance || !firebaseAuthInstance.currentUser) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
-    const { currentUser } = firebaseAuthInstance;
+    const { currentUser: authUser } = firebaseAuthInstance;
 
     // We only update the auth profile here. Firestore is handled by updateUserDocument.
-    await updateProfile(currentUser, data);
+    await updateProfile(authUser, data);
     
     // Now call our reliable document updater.
-    await updateUserDocument(currentUser, data);
+    await updateUserDocument(authUser, data);
 
-    // After updating, reload the user to get the freshest state.
-    await currentUser.reload();
-    setCurrentUser(firebaseAuthInstance.currentUser);
+    // No need to reload, our real-time listener will catch the change.
   };
 
   const deleteCurrentUserFunc = async () => {
@@ -336,7 +371,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       try {
         sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, newUrl);
       } catch (e) {
-        console.warn("Could not update guest avatar URL in sessionStorage", e);
+        console.warn("Could not update guest avatar in sessionStorage", e);
       }
     }
   }, [isGuest]);
@@ -369,5 +404,3 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-    
