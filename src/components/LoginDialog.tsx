@@ -70,9 +70,11 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   });
   
   useEffect(() => {
+    // This effect ensures that whenever the dialog is closed, its state is completely reset.
+    // This prevents "stale" errors or input values from persisting between sessions.
     if (!isOpen) {
-      reset();
-      resetResetForm();
+      reset(); // Reset the main login form
+      resetResetForm(); // Reset the "forgot password" form
       setIsLoading(false);
       setIsGoogleLoading(false);
       setIsFacebookLoading(false);
@@ -83,6 +85,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   }, [isOpen, reset, resetResetForm]);
   
   useEffect(() => {
+    // This effect handles resetting the form after a successful submission,
+    // which is good practice for form management.
     if (isSubmitSuccessful) {
         reset(); 
     }
@@ -116,11 +120,14 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       await sendPasswordReset(data.email);
       setResetEmailSent(true);
       // After a brief delay to show the success message, reload the page.
+      // This is the most reliable way to clear all state and ensure the user
+      // can log in with their new password when they return.
       setTimeout(() => {
         window.location.reload();
       }, 2500);
     } catch (error: any) {
       console.error("Password reset error:", error);
+      setError("root.serverError", { type: "manual", message: "Failed to send reset email. Please try again." });
       setIsLoading(false); // Only stop loading if there's an error
     }
   };
@@ -155,6 +162,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   };
 
   const handleInputChange = () => {
+    // Clear server-side or password-related errors when the user starts typing again.
     if (errors.root?.serverError) {
       clearErrors("root.serverError");
     }
@@ -195,6 +203,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
               </div>
             ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
+              {errors.root?.serverError && (
+                  <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive mb-4">
+                      <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                      <p>{errors.root.serverError.message}</p>
+                  </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="email-reset">Email</Label>
                 <Input id="email-reset" type="email" {...registerReset("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} />
@@ -313,5 +327,3 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
-
-    

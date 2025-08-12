@@ -69,6 +69,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   });
 
   useEffect(() => {
+    // Ensure the form is completely reset whenever the dialog is closed.
     if (!isOpen) {
       reset();
       setIsLoading(false);
@@ -307,5 +308,3 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     </Dialog>
   );
 }
-
-    
