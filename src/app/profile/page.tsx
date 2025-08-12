@@ -133,6 +133,7 @@ export default function ProfilePage() {
   const [editableGuestName, setEditableGuestName] = useState(currentGuestName || "Guest");
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isGuestAvatarDialogOpen, setIsGuestAvatarDialogOpen] = useState(false);
   const [hasSocialProfilePicture, setHasSocialProfilePicture] = useState(false);
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
@@ -215,17 +216,19 @@ export default function ProfilePage() {
   const handleDeleteAccount = async () => {
     if (isGuest || !isFirebaseConfigured || !currentUser) return;
     setIsDeleting(true);
+    setDeleteError(null);
     try {
       await deleteCurrentUser();
       console.log("Account deleted successfully.");
       setIsDeleteAccountDialogOpen(false);
       router.push('/');
     } catch (error: any) {
-      let errorMessage = "Failed to delete account. Please try logging out and back in again.";
+      let errorMessage = "Failed to delete account. Please try again later.";
       if (error.code === 'auth/requires-recent-login') {
         errorMessage = "For security, you must have logged in recently to delete your account. Please sign out and sign back in, then try again.";
       }
-      console.error("Account deletion error:", error, errorMessage);
+      console.error("Account deletion error:", error);
+      setDeleteError(errorMessage);
     } finally {
       setIsDeleting(false);
     }
@@ -440,7 +443,10 @@ export default function ProfilePage() {
                     variant="destructive"
                     size="sm"
                     className="mt-4"
-                    onClick={() => setIsDeleteAccountDialogOpen(true)}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setIsDeleteAccountDialogOpen(true);
+                    }}
                     disabled={isDeleting}
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
@@ -508,13 +514,17 @@ export default function ProfilePage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your account and remove all of your data, including leaderboard scores, from our servers.
+              {deleteError ? (
+                <div className="text-destructive font-medium">{deleteError}</div>
+              ) : (
+                "This action cannot be undone. This will permanently delete your account and remove all of your data, including leaderboard scores, from our servers."
+              )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting} onClick={() => setDeleteError(null)}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              disabled={isDeleting}
+              disabled={isDeleting || !!deleteError}
               onClick={handleDeleteAccount}
               className={buttonVariants({ variant: "destructive" })}
             >
