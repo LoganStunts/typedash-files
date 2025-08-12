@@ -472,8 +472,12 @@ export default function Home() {
         )}
       </div>
       <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground">
-        <Link href="/tos" className="hover:text-primary hover:underline">
+        <Link href="/tos" className="hover:text-primary hover:underline mx-2">
           Terms of Service
+        </Link>
+        &bull;
+        <Link href="/privacy" className="hover:text-primary hover:underline mx-2">
+          Privacy Policy
         </Link>
       </footer>
     </main>
