@@ -105,6 +105,11 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
             type: "manual",
             message: "This email is already registered. Try logging in.",
         });
+      } else if (error.code === 'auth/account-exists-with-different-credential') {
+        setError("email", {
+            type: "manual",
+            message: 'This email is registered with a different sign-in method. Try logging in with Google or Facebook.',
+        });
       } else {
         const errorMessage = error.code === "auth/invalid-api-key"
           ? "Firebase API Key is invalid. Please contact support."

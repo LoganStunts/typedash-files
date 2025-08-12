@@ -206,6 +206,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
           ) : (
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="space-y-4 sm:space-y-6">
+                    {errors.root?.serverError && (
+                        <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                            <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                            <p>{errors.root.serverError.message}</p>
+                        </div>
+                    )}
                     <div className="space-y-2">
                       <Label htmlFor="email-login">Email</Label>
                       <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
@@ -216,12 +222,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                       <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
                       {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
                     </div>
-                    {errors.root?.serverError && (
-                        <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                            <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                            <p>{errors.root.serverError.message}</p>
-                        </div>
-                    )}
                     <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
                       {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Login"}
                     </Button>
