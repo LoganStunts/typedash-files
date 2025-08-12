@@ -265,14 +265,22 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
     const userToDelete = firebaseAuthInstance.currentUser;
     const userId = userToDelete.uid;
-
-    await deleteUserScores(userId);
+    
+    // The userToDelete object becomes invalid after deletion, so we must capture the UID beforehand.
+    // The Firestore deletion must happen *before* the auth user is deleted.
+    
     if (db) {
+      // First, delete Firestore data associated with the user.
+      await deleteUserScores(userId);
       await deleteDoc(doc(db, "users", userId));
+      console.log(`User document for ${userId} deleted from Firestore.`);
     }
 
+    // Finally, delete the user from Firebase Authentication.
     await deleteUser(userToDelete);
+    console.log(`User ${userId} deleted from Firebase Auth.`);
     
+    // Clear local state.
     setCurrentUser(null);
   };
 
