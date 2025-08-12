@@ -14,6 +14,7 @@ import {
   deleteDoc,
   writeBatch,
   doc,
+  getDoc,
 } from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
 
@@ -99,19 +100,26 @@ export async function deleteUserScores(userId: string): Promise<void> {
     return;
   }
   try {
-    const userScoresQuery = query(
-      collection(db, LEADERBOARD_COLLECTION),
-      where("userId", "==", userId)
-    );
-    const querySnapshot = await getDocs(userScoresQuery);
+    // In our current design, a user only has one score document in the leaderboard,
+    // which is their single highest score. The document ID is the user's UID.
+    const userScoreDocRef = doc(db, LEADERBOARD_COLLECTION, userId);
+    
+    // Check if the document exists before trying to delete it.
+    const docSnap = await getDoc(userScoreDocRef);
+    if (docSnap.exists()) {
+        await deleteDoc(userScoreDocRef);
+        console.log(`Successfully deleted score for user ${userId}`);
+    } else {
+        console.log(`No score document found for user ${userId} to delete.`);
+    }
 
-    const deletePromises = querySnapshot.docs.map(doc => deleteDoc(doc.ref));
-    await Promise.all(deletePromises);
-    console.log(`Successfully deleted ${querySnapshot.docs.length} scores for user ${userId}`);
   } catch (error) {
     console.error(`Error deleting scores for user ${userId}: `, error);
+    // Re-throw the error to be handled by the caller if needed
+    throw error;
   }
 }
+
 
 /**
  * Updates the displayName and userPhotoUrl for all scores belonging to a specific user.
@@ -126,27 +134,23 @@ export async function updateUserScoresDisplayName(userId: string, newDisplayName
     return;
   }
   
-  const userScoresQuery = query(collection(db, LEADERBOARD_COLLECTION), where("userId", "==", userId));
+  const userScoreDocRef = doc(db, LEADERBOARD_COLLECTION, userId);
   
   try {
-    const querySnapshot = await getDocs(userScoresQuery);
-    if (querySnapshot.empty) {
-      // No scores to update, which is fine.
+    const docSnap = await getDoc(userScoreDocRef);
+    if (!docSnap.exists()) {
+      // No score to update, which is fine.
       return;
     }
     
-    const batch = writeBatch(db);
-    querySnapshot.forEach(doc => {
-      batch.update(doc.ref, { 
+    await updateDoc(userScoreDocRef, { 
         displayName: newDisplayName,
         userPhotoUrl: newPhotoUrl 
-      });
     });
-    
-    await batch.commit();
-    console.log(`Successfully updated ${querySnapshot.size} scores for user ${userId}.`);
+
+    console.log(`Successfully updated score for user ${userId}.`);
   } catch (error) {
-    console.error(`Error updating display names for user ${userId}:`, error);
+    console.error(`Error updating display name for user ${userId}:`, error);
   }
 }
 

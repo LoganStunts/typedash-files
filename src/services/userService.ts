@@ -6,9 +6,31 @@ import {
   where,
   getDocs,
   limit,
+  deleteDoc,
+  doc,
 } from "firebase/firestore";
 
 const USERS_COLLECTION = "users";
+
+/**
+ * Deletes a user's profile document from the 'users' collection in Firestore.
+ * @param userId The UID of the user whose profile document should be deleted.
+ */
+export async function deleteUserDocument(userId: string): Promise<void> {
+  if (!db) {
+    console.warn("Firestore (db) is not initialized. Cannot delete user document.");
+    return;
+  }
+  try {
+    const userDocRef = doc(db, USERS_COLLECTION, userId);
+    await deleteDoc(userDocRef);
+    console.log(`Successfully deleted user document for ${userId}`);
+  } catch (error) {
+    console.error(`Error deleting user document for ${userId}:`, error);
+    // Re-throw the error to be handled by the caller
+    throw error;
+  }
+}
 
 /**
  * Checks if a display name is unique among all registered users.

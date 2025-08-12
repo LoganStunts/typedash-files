@@ -18,9 +18,10 @@ import {
   getRedirectResult,
   deleteUser,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, deleteDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 import { deleteUserScores, updateUserScoresDisplayName } from "@/services/scoreService";
+import { deleteUserDocument } from "@/services/userService";
 
 
 // Default avatar for guests if none is set.
@@ -100,9 +101,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         if (isNewUser) {
             userData.createdAt = serverTimestamp();
+            await setDoc(userDocRef, userData);
+        } else {
+            await updateDoc(userDocRef, userData);
         }
-
-        await setDoc(userDocRef, userData, { merge: true });
 
         // If the user's auth profile is out of sync, update it.
         if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
@@ -267,15 +269,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userId = userToDelete.uid;
     
     try {
-      if (db) {
-        await deleteUserScores(userId);
-        await deleteDoc(doc(db, "users", userId));
-        console.log(`User document for ${userId} deleted from Firestore.`);
-      }
+      // Step 1: Delete all associated data from Firestore
+      await deleteUserScores(userId);
+      await deleteUserDocument(userId);
       
-      // Finally, delete the user from Firebase Authentication.
+      // Step 2: Finally, delete the user from Firebase Authentication.
       await deleteUser(userToDelete);
-      console.log(`User ${userId} deleted from Firebase Auth.`);
+      console.log(`Successfully and completely deleted user ${userId}.`);
       
       setCurrentUser(null);
     } catch (error: any) {
