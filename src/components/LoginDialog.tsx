@@ -89,11 +89,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
 
-    if (!data.password) {
-        setError("password", { type: "manual", message: "Password is required." });
-        return;
-    }
-
     setIsLoading(true);
     clearErrors("root.serverError"); 
     try {
@@ -268,5 +263,3 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
-
-    
