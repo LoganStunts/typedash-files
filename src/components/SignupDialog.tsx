@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle } from "lucide-react";
+import { Loader2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,8 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { signup, signInWithGoogle, signInWithFacebook, isFirebaseConfigured } = useAuth();
 
   const {
@@ -72,6 +74,8 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       setIsLoading(false);
       setIsGoogleLoading(false);
       setIsFacebookLoading(false);
+      setShowPassword(false);
+      setShowConfirmPassword(false);
     }
   }, [isOpen, reset]);
 
@@ -182,14 +186,48 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
               <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={() => clearErrors("email")} />
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
-            <div className="space-y-2">
+            <div className="relative space-y-2">
               <Label htmlFor="password-signup">Password</Label>
-              <Input id="password-signup" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading}/>
+              <Input
+                id="password-signup"
+                type={showPassword ? 'text' : 'password'}
+                {...register("password")}
+                placeholder="••••••••"
+                disabled={!isFirebaseConfigured || isLoading}
+                className="pr-10"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </Button>
               {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
             </div>
-            <div className="space-y-2">
+            <div className="relative space-y-2">
               <Label htmlFor="confirmPassword-signup">Confirm Password</Label>
-              <Input id="confirmPassword-signup" type="password" {...register("confirmPassword")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} />
+              <Input
+                id="confirmPassword-signup"
+                type={showConfirmPassword ? 'text' : 'password'}
+                {...register("confirmPassword")}
+                placeholder="••••••••"
+                disabled={!isFirebaseConfigured || isLoading}
+                className="pr-10"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+              >
+                {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </Button>
               {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
             </div>
 
@@ -270,4 +308,4 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   );
 }
 
-    
+  

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle, CheckCircle } from "lucide-react";
+import { Loader2, AlertTriangle, CheckCircle, Eye, EyeOff } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -47,6 +47,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -77,6 +78,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       setIsFacebookLoading(false);
       setIsForgotPassword(false); 
       setResetEmailSent(false);
+      setShowPassword(false);
     }
   }, [isOpen, reset, resetResetForm]);
   
@@ -169,7 +171,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
             {isForgotPassword ? "Reset Password" : "Login"}
           </DialogTitle>
           <DialogDescription>
-            {isForgotPassword ? "Enter your email to receive a reset link." : "Access your TypeDash account."}
+            {isForgotPassword ? "If an account exists, a reset link will be sent to your email." : "Access your TypeDash account."}
           </DialogDescription>
         </DialogHeader>
         <div className="px-6 py-4">
@@ -217,9 +219,27 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                       <Input id="email-login" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
                       {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
                     </div>
-                    <div className="space-y-2">
+                    <div className="relative space-y-2">
                       <Label htmlFor="password-login">Password</Label>
-                      <Input id="password-login" type="password" {...register("password")} placeholder="••••••••" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange} />
+                      <Input
+                        id="password-login"
+                        type={showPassword ? 'text' : 'password'}
+                        {...register("password")}
+                        placeholder="••••••••"
+                        disabled={!isFirebaseConfigured || isLoading}
+                        onChange={handleInputChange}
+                        className="pr-10"
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </Button>
                       {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
                     </div>
                     <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
@@ -294,4 +314,4 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   );
 }
 
-    
+  
