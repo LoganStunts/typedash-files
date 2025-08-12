@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2 } from "lucide-react";
 import { getLocalScores, getOnlineScores, clearLocalScores } from "@/services/scoreService";
 import type { ScoreEntry, Difficulty } from "@/types";
-import { format } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -81,6 +81,8 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
             const displayName = score.displayName || 'Anonymous';
             const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
             
+            const scoreDate = score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate();
+
             return (
               <TableRow
                 key={score.id}
@@ -110,8 +112,8 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
                 <TableCell className="w-[80px] text-right text-xs sm:text-sm">{score.wpm}</TableCell>
                 <TableCell className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">{score.accuracy}%</TableCell>
                 <TableCell className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">{capitalize(score.difficulty)}</TableCell>
-                <TableCell className="w-[90px] text-right text-xs hidden md:table-cell">
-                  {format(score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate(), "MMM d, yy")} 
+                <TableCell className="w-[90px] text-right text-xs hidden md:table-cell" title={format(scoreDate, "PPP p")}>
+                  {formatDistanceToNow(scoreDate, { addSuffix: true })}
                 </TableCell>
                 <TableCell className="w-[80px] text-center">
                   <Button 
