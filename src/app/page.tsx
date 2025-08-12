@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, ChangeEvent, KeyboardEvent } from "react";
+import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -66,11 +66,16 @@ export default function Home() {
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
   const [clientSideReady, setClientSideReady] = useState(false);
   const [isDevNotesDialogOpen, setIsDevNotesDialogOpen] = useState(false);
+  const [typingTestRefreshTrigger, setTypingTestRefreshTrigger] = useState(0);
 
   const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
   const [dailyTip, setDailyTip] = useState<string>("");
+
+  const refreshTypingTest = useCallback(() => {
+    setTypingTestRefreshTrigger(prev => prev + 1);
+  }, []);
 
   const handleStartPractice = (text: string) => {
     setPracticeChallenge(text);
@@ -105,6 +110,10 @@ export default function Home() {
   
     // If a user is logged in (not a guest), ensure the dialog is hidden.
     if (currentUser || isGuest) {
+        if(currentUser) {
+          // If a user just logged in, refresh the test
+          refreshTypingTest();
+        }
         setShowWelcomeDialog(false);
         return;
     }
@@ -114,7 +123,7 @@ export default function Home() {
     if (hideWelcomePreference !== 'true') {
         setShowWelcomeDialog(true);
     }
-  }, [currentUser, loading, isGuest, clientSideReady]);
+  }, [currentUser, loading, isGuest, clientSideReady, refreshTypingTest]);
 
 
   const handleWelcomeDialogSubmit = async (e?: React.FormEvent<HTMLFormElement>) => {
@@ -152,13 +161,6 @@ export default function Home() {
     } else if (action === "login") {
       setShowWelcomeDialog(false);
       setIsLoginDialogOpen(true);
-    }
-  };
-  
-  const handleDialogCloseReopenWelcome = (open: boolean) => {
-    if (!open && !currentUser && !isGuest && !loading) { 
-        // This logic has been simplified to prevent re-opening the welcome dialog
-        // after the login/signup dialogs are closed.
     }
   };
   
@@ -291,10 +293,7 @@ export default function Home() {
 
     <LoginDialog
         isOpen={isLoginDialogOpen}
-        onOpenChange={(open) => {
-            setIsLoginDialogOpen(open);
-            handleDialogCloseReopenWelcome(open);
-        }}
+        onOpenChange={setIsLoginDialogOpen}
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
             setIsLoginDialogOpen(false);
@@ -303,10 +302,7 @@ export default function Home() {
     />
     <SignupDialog
         isOpen={isSignupDialogOpen}
-        onOpenChange={(open) => {
-            setIsSignupDialogOpen(open);
-            handleDialogCloseReopenWelcome(open);
-        }}
+        onOpenChange={setIsSignupDialogOpen}
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => {
             setIsSignupDialogOpen(false);
@@ -418,6 +414,7 @@ export default function Home() {
           onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
           practiceChallenge={practiceChallenge}
           onPracticeTestCompleted={() => setPracticeChallenge(null)}
+          triggerRefresh={typingTestRefreshTrigger}
         />
 
         {dailyTip && (
@@ -488,3 +485,5 @@ export default function Home() {
     </>
   );
 }
+
+    

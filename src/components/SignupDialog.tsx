@@ -308,4 +308,4 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   );
 }
 
-  
+    

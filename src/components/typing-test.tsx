@@ -50,6 +50,7 @@ interface TypingTestProps {
   onOpenSignupDialog: () => void;
   practiceChallenge: string | null;
   onPracticeTestCompleted: () => void;
+  triggerRefresh?: number;
 }
 
 const TEST_DURATION_SECONDS = 60;
@@ -121,7 +122,7 @@ const Word = React.memo(function WordDisplay({
 });
 Word.displayName = 'Word';
 
-export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted }: TypingTestProps) {
+export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted, triggerRefresh }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
   const originalChallengeText = useRef<string>("");
   
@@ -245,6 +246,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
   useEffect(() => {
+    // This effect handles the initial load and any externally triggered refreshes.
     const init = async () => {
       let initialDifficulty: Difficulty = 'intermediate';
       try {
@@ -271,7 +273,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     };
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [practiceChallenge]);
+  }, [practiceChallenge, triggerRefresh]);
 
 
   useEffect(() => {
@@ -862,3 +864,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
+
+    
