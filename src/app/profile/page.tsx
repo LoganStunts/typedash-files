@@ -34,7 +34,6 @@ import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
-import { updateUserScoresDisplayName } from "@/services/scoreService";
 import { buttonVariants } from "@/components/ui/button";
 
 const emojiAvatars = [
@@ -200,7 +199,6 @@ export default function ProfilePage() {
 
         if (isFirebaseConfigured && updateUserProfile) {
             await updateUserProfile({ displayName, photoURL });
-            await updateUserScoresDisplayName(currentUser.uid, displayName, photoURL);
             console.log("Profile updated successfully.");
             router.push('/');
         } else {
@@ -536,3 +534,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    

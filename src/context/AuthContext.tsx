@@ -20,7 +20,7 @@ import {
 } from "firebase/auth";
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
-import { deleteUserScores, updateUserScoresDisplayName } from "@/services/scoreService";
+import { deleteUserScores } from "@/services/scoreService";
 import { deleteUserDocument } from "@/services/userService";
 
 
@@ -118,9 +118,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
-        const storedGuestName = localStorage.getItem(GUEST_NAME_STORAGE_KEY);
-        const storedGuestAvatarUrl = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
+      if (sessionStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
+        const storedGuestName = sessionStorage.getItem(GUEST_NAME_STORAGE_KEY);
+        const storedGuestAvatarUrl = sessionStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
         
         setIsGuest(true);
         setGuestName(storedGuestName || "Guest");
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
     } catch (e) {
-      console.warn("Could not read guest state from localStorage", e);
+      console.warn("Could not read guest state from sessionStorage", e);
     }
     
     if (isFirebaseConfigured && firebaseAuthInstance) {
@@ -172,11 +172,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setGuestName(null);
     setGuestAvatarUrl(DEFAULT_GUEST_AVATAR); 
     try {
-      localStorage.removeItem(IS_GUEST_STORAGE_KEY);
-      localStorage.removeItem(GUEST_NAME_STORAGE_KEY);
-      localStorage.removeItem(GUEST_AVATAR_URL_STORAGE_KEY);
+      sessionStorage.removeItem(IS_GUEST_STORAGE_KEY);
+      sessionStorage.removeItem(GUEST_NAME_STORAGE_KEY);
+      sessionStorage.removeItem(GUEST_AVATAR_URL_STORAGE_KEY);
     } catch (e) {
-      console.warn("Could not clear guest state from localStorage", e);
+      console.warn("Could not clear guest state from sessionStorage", e);
     }
   };
   
@@ -254,8 +254,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Now call our reliable document updater.
     await updateUserDocument(currentUser, data);
 
-    await updateUserScoresDisplayName(currentUser.uid, data.displayName || currentUser.displayName || "", data.photoURL || currentUser.photoURL);
-
     // After updating, reload the user to get the freshest state.
     await currentUser.reload();
     setCurrentUser(firebaseAuthInstance.currentUser);
@@ -296,21 +294,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     
     let initialGuestAvatar = DEFAULT_GUEST_AVATAR;
     try {
-        const storedAvatar = localStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
+        const storedAvatar = sessionStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
         if (storedAvatar) {
             initialGuestAvatar = storedAvatar;
         }
     } catch (e) {
-        console.warn("Could not read guest avatar from localStorage, using default.", e);
+        console.warn("Could not read guest avatar from sessionStorage, using default.", e);
     }
     setGuestAvatarUrl(initialGuestAvatar);
 
     try {
-      localStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
-      localStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
-      localStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
+      sessionStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
+      sessionStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
+      sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
     } catch (e) {
-      console.warn("Could not save guest state to localStorage", e);
+      console.warn("Could not save guest state to sessionStorage", e);
     }
     setLoading(false); 
   }, []);
@@ -325,9 +323,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isGuest) {
       setGuestName(finalNewName);
       try {
-        localStorage.setItem(GUEST_NAME_STORAGE_KEY, finalNewName);
+        sessionStorage.setItem(GUEST_NAME_STORAGE_KEY, finalNewName);
       } catch (e) {
-        console.warn("Could not update guest name in localStorage", e);
+        console.warn("Could not update guest name in sessionStorage", e);
       }
     }
   }, [isGuest]);
@@ -336,9 +334,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isGuest) {
       setGuestAvatarUrl(newUrl);
       try {
-        localStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, newUrl);
+        sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, newUrl);
       } catch (e) {
-        console.warn("Could not update guest avatar URL in localStorage", e);
+        console.warn("Could not update guest avatar URL in sessionStorage", e);
       }
     }
   }, [isGuest]);
@@ -371,3 +369,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+    

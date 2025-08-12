@@ -15,6 +15,7 @@ import {
   writeBatch,
   doc,
   getDoc,
+  updateDoc,
 } from "firebase/firestore";
 import type { ScoreEntry, NewScoreData } from "@/types";
 
@@ -62,7 +63,7 @@ export async function addLocalScore(
 
 export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> {
   try {
-    const storedScores = localStorage.getItem(LOCAL_SCORES_KEY);
+    const storedScores = sessionStorage.getItem(LOCAL_SCORES_KEY);
     if (!storedScores) return [];
 
     let scores: ScoreEntry[] = JSON.parse(storedScores).map((score: any) => ({
@@ -81,16 +82,16 @@ export async function getLocalScores(count: number = 20): Promise<ScoreEntry[]> 
 
     return scores.slice(0, count);
   } catch (error) {
-    console.error("Error fetching scores from localStorage: ", error);
+    console.error("Error fetching scores from sessionStorage: ", error);
     return [];
   }
 }
 
 export async function clearLocalScores(): Promise<void> {
   try {
-    localStorage.removeItem(LOCAL_SCORES_KEY);
+    sessionStorage.removeItem(LOCAL_SCORES_KEY);
   } catch (error) {
-    console.error("Error clearing local scores from localStorage: ", error);
+    console.error("Error clearing local scores from sessionStorage: ", error);
   }
 }
 
@@ -272,3 +273,5 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
     return [];
   }
 }
+
+    
