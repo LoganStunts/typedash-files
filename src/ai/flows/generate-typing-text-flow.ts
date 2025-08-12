@@ -100,10 +100,33 @@ const generateTypingTextFlow = ai.defineFlow(
       language: language,
       difficultyInstructions: difficultyInstructions
     };
+
+    let output: GenerateTypingTextOutput | undefined;
+    const maxRetries = 3;
+    let attempt = 0;
+
+    while (attempt < maxRetries) {
+      try {
+        const result = await typingTextPrompt(promptInputForLLM);
+        if (result.output) {
+          output = result.output;
+          break; // Success, exit loop
+        }
+        attempt++; // Increment attempt if output is null/undefined to avoid infinite loop
+      } catch (error) {
+        attempt++;
+        if (attempt >= maxRetries) {
+          // If it's the last attempt, re-throw the error to be handled by the caller
+          console.error("AI text generation failed after multiple retries.", error);
+          throw error;
+        }
+        // Wait for a short period before retrying
+        await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+      }
+    }
     
-    const {output} = await typingTextPrompt(promptInputForLLM);
     if (!output) {
-      throw new Error("Failed to generate typing text. No output from AI.");
+      throw new Error("Failed to generate typing text. No output from AI after retries.");
     }
     
     // Normalize punctuation to avoid issues with smart quotes/dashes that don't match standard keyboard characters.
