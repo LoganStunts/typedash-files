@@ -103,18 +103,19 @@ export default function Home() {
         return;
     }
   
-    // If a user is logged in (either as a real user or a guest), ensure the dialog is hidden.
-    if (currentUser || isGuest) {
+    // If a user is logged in (not a guest), ensure the dialog is hidden.
+    if (currentUser && !isGuest) {
         setShowWelcomeDialog(false);
         return;
     }
   
-    // If we are done loading and have no user, check if we should show the welcome dialog.
+    // For guests or new users, check if we should show the welcome dialog.
     const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
     if (hideWelcomePreference !== 'true') {
         setShowWelcomeDialog(true);
     }
   }, [currentUser, loading, isGuest, clientSideReady]);
+
 
   const handleWelcomeDialogSubmit = async (e?: React.FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
@@ -489,5 +490,7 @@ export default function Home() {
     </>
   );
 }
+
+    
 
     
