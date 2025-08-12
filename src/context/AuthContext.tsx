@@ -311,7 +311,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.warn("Could not save guest state to sessionStorage", e);
     }
     setLoading(false); 
-  }, []);
+  }, [firebaseAuthInstance]);
 
   const signOutGuest = useCallback(() => {
     clearGuestState();
@@ -369,3 +369,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+    
