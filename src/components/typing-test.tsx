@@ -363,7 +363,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     
     const finalWpm = Math.floor(Math.max(0, (correctCharsForWPM / 5) / elapsedTimeMinutes));
     const finalAccuracy = originalWords.length > 0 ? Math.round((correctWords / originalWords.length) * 100) : 0;
-    const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100));
+    const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100) * 100);
 
     // Update state with final, authoritative values
     setWpm(finalWpm);
@@ -786,7 +786,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                         <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
-                      <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score}</span></div>
+                      <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score.toLocaleString()}</span></div>
                       <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
                       <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
                       <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
@@ -864,5 +864,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
-
-    

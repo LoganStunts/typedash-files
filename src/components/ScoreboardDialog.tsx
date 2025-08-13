@@ -108,7 +108,7 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
                     </span>
                   </div>
                 </TableCell>
-                <TableCell className="w-[80px] text-right font-semibold text-primary text-xs sm:text-sm">{score.score}</TableCell>
+                <TableCell className="w-[80px] text-right font-semibold text-primary text-xs sm:text-sm">{score.score.toLocaleString()}</TableCell>
                 <TableCell className="w-[80px] text-right text-xs sm:text-sm">{score.wpm}</TableCell>
                 <TableCell className="w-[90px] text-right text-xs sm:text-sm hidden sm:table-cell">{score.accuracy}%</TableCell>
                 <TableCell className="w-[110px] text-center text-xs sm:text-sm hidden md:table-cell">{capitalize(score.difficulty)}</TableCell>

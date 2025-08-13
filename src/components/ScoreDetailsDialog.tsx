@@ -85,7 +85,7 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
         <ScrollArea className="flex-grow pr-6 -mr-6"> 
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
-              <StatItem icon={Trophy} label="Score" value={score.score} />
+              <StatItem icon={Trophy} label="Score" value={score.score.toLocaleString()} />
               <StatItem icon={BarChart} label="WPM" value={score.wpm} />
               <StatItem icon={Target} label="Accuracy" value={`${score.accuracy}%`} />
               <StatItem icon={Clock} label="Time Taken" value={score.timeTaken} />
