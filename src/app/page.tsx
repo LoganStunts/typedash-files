@@ -64,7 +64,7 @@ export default function Home() {
 
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
-  const [clientSideReady, setClientSideReady] = useState(false);
+  const [isInitialCheckComplete, setIsInitialCheckComplete] = useState(false);
   const [isDevNotesDialogOpen, setIsDevNotesDialogOpen] = useState(false);
   const [typingTestRefreshTrigger, setTypingTestRefreshTrigger] = useState(0);
 
@@ -89,7 +89,6 @@ export default function Home() {
       setNotificationPermission(Notification.permission);
     }
     
-    setClientSideReady(true);
     // Check for shared text when the component mounts
     try {
       const sharedText = sessionStorage.getItem(SHARED_TEXT_SESSION_KEY);
@@ -103,27 +102,28 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!clientSideReady || loading) {
-        // If we are still loading the auth state, don't make a decision yet.
-        return;
+    if (loading) {
+        return; // Wait until auth state is confirmed
     }
   
-    // If a user is logged in (not a guest), ensure the dialog is hidden.
+    // If a user is logged in (not a guest), we're done.
     if (currentUser || isGuest) {
         if(currentUser) {
-          // If a user just logged in, refresh the test
           refreshTypingTest();
         }
         setShowWelcomeDialog(false);
-        return;
+    } else {
+        // For new, non-guest users, check if we should show the welcome dialog.
+        const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
+        if (hideWelcomePreference !== 'true') {
+            setShowWelcomeDialog(true);
+        }
     }
-  
-    // For new, non-guest users, check if we should show the welcome dialog.
-    const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
-    if (hideWelcomePreference !== 'true') {
-        setShowWelcomeDialog(true);
-    }
-  }, [currentUser, loading, isGuest, clientSideReady, refreshTypingTest]);
+
+    // Mark the initial check as complete to hide the loading screen
+    setIsInitialCheckComplete(true);
+
+  }, [currentUser, loading, isGuest, refreshTypingTest]);
 
 
   const handleWelcomeDialogSubmit = async (e?: React.FormEvent<HTMLFormElement>) => {
@@ -215,7 +215,7 @@ export default function Home() {
     }
   };
 
-  if (clientSideReady && loading && !sessionStorage.getItem(HIDE_WELCOME_KEY) && !currentUser && !isGuest) {
+  if (!isInitialCheckComplete) {
     return <LoadingScreen />;
   }
 
@@ -489,5 +489,3 @@ export default function Home() {
     </>
   );
 }
-
-    
