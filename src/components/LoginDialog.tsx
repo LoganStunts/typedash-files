@@ -127,6 +127,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     try {
       await sendPasswordReset(data.email);
       setResetEmailSent(true); 
+      // Add a delay and then reload to clear app state
+      setTimeout(() => {
+        window.location.reload();
+      }, 3000); // 3-second delay
     } catch (error: any) {
       console.error("Password reset error:", error);
       let errorMessage = "An unexpected error occurred. Please try again.";
@@ -183,7 +187,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent 
+        className="sm:max-w-md"
+        showCloseButton={!isForgotPassword}
+        onEscapeKeyDown={isForgotPassword ? (e) => e.preventDefault() : undefined}
+        onPointerDownOutside={isForgotPassword ? (e) => e.preventDefault() : undefined}
+      >
         <DialogHeader className="text-center">
           <DialogTitle className="text-3xl font-headline text-primary">
             {isForgotPassword ? "Reset Password" : "Login"}
@@ -205,10 +214,13 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
           {isForgotPassword ? (
             resetEmailSent ? (
-              <div className="flex flex-col items-center justify-center text-center space-y-3 h-32">
+              <div className="flex flex-col items-center justify-center text-center space-y-3 h-48">
                   <CheckCircle className="h-10 w-10 text-green-500" />
-                  <p className="font-medium">Success!</p>
-                  <p className="text-sm text-muted-foreground">If an account exists for this email, a reset link has been sent.</p>
+                  <p className="font-medium text-lg">Success!</p>
+                  <p className="text-sm text-muted-foreground px-4">
+                    If an account exists for this email, a reset link has been sent. Please check your inbox (and spam folder).
+                  </p>
+                   <p className="text-xs text-muted-foreground pt-4">This dialog will close and reload the page shortly...</p>
               </div>
             ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
