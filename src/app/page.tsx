@@ -4,8 +4,8 @@
 import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "react";
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
-import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Code, Loader2 } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Code, Loader2, Trash2 } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -28,13 +28,23 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import LoadingScreen from "@/components/LoadingScreen";
 import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
 import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
 import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useRouter } from "next/navigation";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -51,13 +61,13 @@ const TYPING_TIPS = [
 ];
 
 export default function Home() {
-  const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName } = useAuth();
+  const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName, deleteCurrentUser } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
+  const router = useRouter();
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
-  const [dontShowWelcomeAgain, setDontShowWelcomeAgain] = useState(false);
   const [guestNameInput, setGuestNameInput] = useState("");
   const [guestNameError, setGuestNameError] = useState<string | null>(null);
   const [isGuestLoading, setIsGuestLoading] = useState(false);
@@ -72,6 +82,10 @@ export default function Home() {
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
   const [dailyTip, setDailyTip] = useState<string>("");
+
+  const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const refreshTypingTest = useCallback(() => {
     setTypingTestRefreshTrigger(prev => prev + 1);
@@ -113,11 +127,8 @@ export default function Home() {
         }
         setShowWelcomeDialog(false);
     } else {
-        // For new, non-guest users, check if we should show the welcome dialog.
-        const hideWelcomePreference = sessionStorage.getItem(HIDE_WELCOME_KEY);
-        if (hideWelcomePreference !== 'true') {
-            setShowWelcomeDialog(true);
-        }
+        // For new, non-guest users, show the welcome dialog.
+        setShowWelcomeDialog(true);
     }
 
     // Mark the initial check as complete to hide the loading screen
@@ -132,10 +143,6 @@ export default function Home() {
   };
 
   const handleWelcomeDialogAction = async (action: "guest" | "login") => {
-    if (dontShowWelcomeAgain) {
-      sessionStorage.setItem(HIDE_WELCOME_KEY, 'true');
-    }
-    
     if (action === "guest") {
       setIsGuestLoading(true);
       setGuestNameError(null);
@@ -173,6 +180,27 @@ export default function Home() {
       outputArray[i] = rawData.charCodeAt(i);
     }
     return outputArray;
+  };
+
+  const handleDeleteAccount = async () => {
+    if (isGuest || !isFirebaseConfigured || !currentUser) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteCurrentUser();
+      console.log("Account deleted successfully.");
+      setIsDeleteAccountDialogOpen(false);
+      router.push('/');
+    } catch (error: any) {
+      let errorMessage = "Failed to delete account. Please try again later.";
+      if (error.code === 'auth/requires-recent-login') {
+        errorMessage = "For security, you must have logged in recently to delete your account. Please sign out and sign back in, then try again.";
+      }
+      console.error("Account deletion error:", error);
+      setDeleteError(errorMessage);
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const handleSubscribe = async () => {
@@ -276,18 +304,6 @@ export default function Home() {
             <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading}>
                 Sign In / Sign Up
             </Button>
-          <DialogFooter className="flex flex-col sm:flex-row sm:justify-between items-center pt-4">
-              <div className="flex items-center space-x-2 mt-2 sm:mt-0">
-                  <Checkbox
-                      id="dont-show-welcome-again"
-                      checked={dontShowWelcomeAgain}
-                      onCheckedChange={(checked) => setDontShowWelcomeAgain(checked as boolean)}
-                  />
-                  <Label htmlFor="dont-show-welcome-again" className="text-sm font-normal text-muted-foreground">
-                      Don't show again (this session)
-                  </Label>
-              </div>
-          </DialogFooter>
       </DialogContent>
     </Dialog>
 
@@ -313,6 +329,30 @@ export default function Home() {
         isOpen={isDevNotesDialogOpen} 
         onOpenChange={setIsDevNotesDialogOpen} 
     />
+    <AlertDialog open={isDeleteAccountDialogOpen} onOpenChange={setIsDeleteAccountDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteError ? (
+                <div className="text-destructive font-medium">{deleteError}</div>
+              ) : (
+                "This action cannot be undone. This will permanently delete your account and remove all of your data, including leaderboard scores, from our servers."
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting} onClick={() => setDeleteError(null)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isDeleting || !!deleteError}
+              onClick={handleDeleteAccount}
+              className={buttonVariants({ variant: "destructive" })}
+            >
+              {isDeleting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Yes, delete my account"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
     <main className="relative flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0 z-10">
@@ -352,6 +392,23 @@ export default function Home() {
                 {notificationPermission === 'denied' && 'Notifications Blocked'}
                 {notificationPermission !== 'granted' && notificationPermission !== 'denied' && 'Enable Notifications'}
               </DropdownMenuItem>
+              
+              {currentUser && isFirebaseConfigured && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setIsDeleteAccountDialogOpen(true);
+                    }}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete Account
+                  </DropdownMenuItem>
+                </>
+              )}
+
               <DropdownMenuSeparator />
               <DropdownMenuLabel>For Developers</DropdownMenuLabel>
               <DropdownMenuItem onClick={() => setIsDevNotesDialogOpen(true)}>
