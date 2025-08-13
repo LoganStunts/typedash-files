@@ -24,6 +24,7 @@ import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
+import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
 import { Skeleton } from "@/components/ui/skeleton";
 import LoadingScreen from "@/components/LoadingScreen";
 
@@ -155,8 +156,10 @@ export default function ProfilePage() {
 
     // --- Guest Logic ---
     if (isGuest) {
-        if (!editableGuestName.trim() || editableGuestName.trim().length < 3) {
-            setNameError("Guest name must be at least 3 characters long.");
+      try {
+        const validationResult = await validateGuestName({ name: editableGuestName });
+        if (!validationResult.isValid) {
+            setNameError(validationResult.reason || "Invalid guest name.");
             setIsLoading(false);
             return;
         }
@@ -164,7 +167,11 @@ export default function ProfilePage() {
         console.log("Guest name updated.");
         setIsLoading(false);
         router.push('/');
-        return;
+      } catch (error) {
+        setNameError("An error occurred while validating the name.");
+        setIsLoading(false);
+      }
+      return;
     }
 
     // --- Authenticated User Logic ---
@@ -190,6 +197,7 @@ export default function ProfilePage() {
         }
     } catch (error: any) {
         console.error("Profile update error:", error);
+        setNameError("An error occurred while updating the profile.");
     } finally {
         setIsLoading(false);
     }

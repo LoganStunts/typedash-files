@@ -45,6 +45,12 @@ const validateUserNameFlow = ai.defineFlow(
       return { isValid: false, reason: "Name must be 20 characters or less." };
     }
 
+    // New validation: Check for allowed characters (no spaces)
+    const nameRegex = /^[a-zA-Z0-9_-]+$/;
+    if (!nameRegex.test(input.name)) {
+      return { isValid: false, reason: "Use only letters, numbers, hyphens, and underscores." };
+    }
+
     // Step 2: Check for appropriateness (profanity, etc.)
     const moderationResult = await moderateText({ text: input.name });
     if (!moderationResult.isAppropriate) {
