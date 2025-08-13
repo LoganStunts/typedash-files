@@ -139,7 +139,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       }, 2500);
     } catch (error: any) {
       console.error("Password reset error:", error);
-      let errorMessage = "Failed to send reset email. Please check the address and try again.";
+      let errorMessage = "An unexpected error occurred. Please try again.";
       if (error.code === 'auth/invalid-email') {
           errorMessage = "The email address is not valid."
       }
