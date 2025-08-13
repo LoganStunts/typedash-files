@@ -72,8 +72,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   });
   
   useEffect(() => {
-    // This effect ensures that whenever the dialog is closed, all form states are
-    // completely and reliably reset, preventing any stale data issues.
     if (!isOpen) {
       setTimeout(() => {
         reset();
@@ -84,7 +82,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         setIsForgotPassword(false); 
         setResetEmailSent(false);
         setShowPassword(false);
-      }, 150); // Delay slightly for closing animation
+      }, 150);
     }
   }, [isOpen, reset, resetResetForm]);
   
@@ -127,15 +125,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     clearResetErrors("root.serverError");
     try {
-      // Force a logout before sending the reset email to clear any stale auth state.
-      // This is a key step to prevent login issues after password reset.
       await logout(); 
       await sendPasswordReset(data.email);
       setResetEmailSent(true); 
-      // Add a delay and then reload to clear app state for a fresh login.
       setTimeout(() => {
         window.location.reload();
-      }, 3000); // 3-second delay
+      }, 3000);
     } catch (error: any) {
       console.error("Password reset error:", error);
       let errorMessage = "An unexpected error occurred. Please try again.";
