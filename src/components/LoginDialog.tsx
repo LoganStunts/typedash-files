@@ -43,7 +43,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
+  const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured, logout } = useAuth();
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
@@ -72,6 +72,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   });
   
   useEffect(() => {
+    // This effect ensures that whenever the dialog is closed, all form states are
+    // completely and reliably reset, preventing any stale data issues.
     if (!isOpen) {
       setTimeout(() => {
         reset();
@@ -82,7 +84,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         setIsForgotPassword(false); 
         setResetEmailSent(false);
         setShowPassword(false);
-      }, 150); 
+      }, 150); // Delay slightly for closing animation
     }
   }, [isOpen, reset, resetResetForm]);
   
@@ -125,9 +127,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     clearResetErrors("root.serverError");
     try {
+      // Force a logout before sending the reset email to clear any stale auth state.
+      // This is a key step to prevent login issues after password reset.
+      await logout(); 
       await sendPasswordReset(data.email);
       setResetEmailSent(true); 
-      // Add a delay and then reload to clear app state
+      // Add a delay and then reload to clear app state for a fresh login.
       setTimeout(() => {
         window.location.reload();
       }, 3000); // 3-second delay
@@ -189,9 +194,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent 
         className="sm:max-w-md"
-        showCloseButton={!isForgotPassword}
-        onEscapeKeyDown={isForgotPassword ? (e) => e.preventDefault() : undefined}
-        onPointerDownOutside={isForgotPassword ? (e) => e.preventDefault() : undefined}
+        showCloseButton={!isForgotPassword || resetEmailSent}
+        onEscapeKeyDown={isForgotPassword && !resetEmailSent ? (e) => e.preventDefault() : undefined}
+        onPointerDownOutside={isForgotPassword && !resetEmailSent ? (e) => e.preventDefault() : undefined}
       >
         <DialogHeader className="text-center">
           <DialogTitle className="text-3xl font-headline text-primary">
