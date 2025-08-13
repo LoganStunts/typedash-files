@@ -71,12 +71,14 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   useEffect(() => {
     // Ensure the form is completely reset whenever the dialog is closed.
     if (!isOpen) {
-      reset();
-      setIsLoading(false);
-      setIsGoogleLoading(false);
-      setIsFacebookLoading(false);
-      setShowPassword(false);
-      setShowConfirmPassword(false);
+      setTimeout(() => {
+        reset();
+        setIsLoading(false);
+        setIsGoogleLoading(false);
+        setIsFacebookLoading(false);
+        setShowPassword(false);
+        setShowConfirmPassword(false);
+      }, 150); // Delay slightly to allow closing animation
     }
   }, [isOpen, reset]);
 
@@ -130,6 +132,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     if (!isFirebaseConfigured) return;
     if (provider === "google") setIsGoogleLoading(true);
     if (provider === "facebook") setIsFacebookLoading(true);
+    clearErrors("root.serverError");
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
       onOpenChange(false); // Close dialog on success
@@ -196,6 +199,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
                 placeholder="••••••••"
                 disabled={!isFirebaseConfigured || isLoading}
                 className="pr-10"
+                onChange={() => clearErrors("password")}
               />
               <Button
                 type="button"
@@ -218,6 +222,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
                 placeholder="••••••••"
                 disabled={!isFirebaseConfigured || isLoading}
                 className="pr-10"
+                 onChange={() => clearErrors("confirmPassword")}
               />
               <Button
                 type="button"

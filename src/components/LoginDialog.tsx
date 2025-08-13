@@ -63,8 +63,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const {
     register: registerReset,
     handleSubmit: handleSubmitReset,
-    formState: { errors: errorsReset },
+    formState: { errors: errorsReset, isSubmitSuccessful: isResetSubmitSuccessful },
     reset: resetResetForm,
+    setError: setResetError,
+    clearErrors: clearResetErrors,
   } = useForm<ResetPasswordFormInputs>({
     resolver: zodResolver(resetPasswordSchema),
   });
@@ -73,14 +75,16 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     // This effect ensures that whenever the dialog is closed, its state is completely reset.
     // This prevents "stale" errors or input values from persisting between sessions.
     if (!isOpen) {
-      reset(); // Reset the main login form
-      resetResetForm(); // Reset the "forgot password" form
-      setIsLoading(false);
-      setIsGoogleLoading(false);
-      setIsFacebookLoading(false);
-      setIsForgotPassword(false); 
-      setResetEmailSent(false);
-      setShowPassword(false);
+      setTimeout(() => {
+        reset(); // Reset the main login form
+        resetResetForm(); // Reset the "forgot password" form
+        setIsLoading(false);
+        setIsGoogleLoading(false);
+        setIsFacebookLoading(false);
+        setIsForgotPassword(false); 
+        setResetEmailSent(false);
+        setShowPassword(false);
+      }, 150); // Delay slightly to allow closing animation
     }
   }, [isOpen, reset, resetResetForm]);
   
@@ -91,6 +95,13 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         reset(); 
     }
   }, [isSubmitSuccessful, reset]);
+
+  useEffect(() => {
+    if (isResetSubmitSuccessful) {
+        resetResetForm();
+    }
+  }, [isResetSubmitSuccessful, resetResetForm]);
+
 
   const onSubmit: SubmitHandler<LoginFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
@@ -116,6 +127,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const onResetPasswordSubmit: SubmitHandler<ResetPasswordFormInputs> = async (data) => {
     if (!isFirebaseConfigured) return;
     setIsLoading(true);
+    clearResetErrors("root.serverError");
     try {
       await sendPasswordReset(data.email);
       setResetEmailSent(true);
@@ -127,7 +139,11 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       }, 2500);
     } catch (error: any) {
       console.error("Password reset error:", error);
-      setError("root.serverError", { type: "manual", message: "Failed to send reset email. Please try again." });
+      let errorMessage = "Failed to send reset email. Please check the address and try again.";
+      if (error.code === 'auth/invalid-email') {
+          errorMessage = "The email address is not valid."
+      }
+      setResetError("root.serverError", { type: "manual", message: errorMessage });
       setIsLoading(false); // Only stop loading if there's an error
     }
   };
@@ -137,6 +153,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     if (!isFirebaseConfigured) return;
     if (provider === "google") setIsGoogleLoading(true);
     if (provider === "facebook") setIsFacebookLoading(true);
+    clearErrors("root.serverError"); 
 
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
@@ -168,6 +185,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     }
     if (errors.password) {
         clearErrors("password");
+    }
+    if (errorsReset.root?.serverError) {
+        clearResetErrors("root.serverError");
     }
   };
 
@@ -203,15 +223,15 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
               </div>
             ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
-              {errors.root?.serverError && (
+              {errorsReset.root?.serverError && (
                   <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive mb-4">
                       <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                      <p>{errors.root.serverError.message}</p>
+                      <p>{errorsReset.root.serverError.message}</p>
                   </div>
               )}
               <div className="space-y-2">
                 <Label htmlFor="email-reset">Email</Label>
-                <Input id="email-reset" type="email" {...registerReset("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} />
+                <Input id="email-reset" type="email" {...registerReset("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={handleInputChange}/>
                 {errorsReset.email && <p className="text-sm text-destructive">{errorsReset.email.message}</p>}
               </div>
               <Button type="submit" className="w-full bg-primary hover:bg-primary/90 mt-6" disabled={isLoading || !isFirebaseConfigured}>
@@ -266,7 +286,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
           {isForgotPassword ? (
             !resetEmailSent && (
-              <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => setIsForgotPassword(false)}>
+              <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => { setIsForgotPassword(false); clearResetErrors(); }}>
                 Back to Login
               </Button>
             )
