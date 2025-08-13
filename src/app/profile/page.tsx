@@ -35,6 +35,7 @@ import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const emojiAvatars = [
   // Faces & Expressions (15)
@@ -140,8 +141,16 @@ export default function ProfilePage() {
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
 
   useEffect(() => {
+    // This effect redirects unauthenticated users once auth state is confirmed.
+    if (!authLoading && !isGuest && !currentUser) {
+      router.replace("/");
+    }
+  }, [authLoading, isGuest, currentUser, router]);
+
+  useEffect(() => {
     if (isGuest) {
       setEditableGuestName(currentGuestName || "Guest");
+      setPhotoURL(guestAvatarUrl || DEFAULT_AVATAR);
     } else if (currentUser) {
       setDisplayName(currentUser.displayName || "");
       setPhotoURL(currentUser.photoURL || DEFAULT_AVATAR);
@@ -154,15 +163,8 @@ export default function ProfilePage() {
       setDisplayName("User (Firebase N/A)");
       setPhotoURL(DEFAULT_AVATAR);
     }
-  }, [currentUser, authLoading, isFirebaseConfigured, isGuest, currentGuestName]);
+  }, [currentUser, authLoading, isFirebaseConfigured, isGuest, currentGuestName, guestAvatarUrl]);
 
-  useEffect(() => {
-    // This effect handles redirecting unauthenticated users.
-    // It runs after the component renders to avoid state updates during render.
-    if (!isGuest && !currentUser && !authLoading && isFirebaseConfigured) {
-      router.push("/");
-    }
-  }, [isGuest, currentUser, authLoading, isFirebaseConfigured, router]);
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -243,24 +245,27 @@ export default function ProfilePage() {
         router.push('/');
     }
   };
-
-  if (authLoading && !isGuest) {
-    return (
-      <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-      </main>
-    );
-  }
-
-  if (!isGuest && !currentUser && !authLoading && isFirebaseConfigured) {
-     // This state now shows a loading/redirecting screen while the useEffect handles the redirect.
-     return (
-        <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
-          <p>Redirecting...</p>
-          <Loader2 className="h-8 w-8 animate-spin text-primary mt-2" />
-        </main>
-     );
-  }
+  
+  const renderLoadingSkeleton = () => (
+    <>
+      <Skeleton className="h-36 w-36 mx-auto mb-4 rounded-full" />
+      <Skeleton className="h-8 w-48 mx-auto" />
+      <Skeleton className="h-4 w-64 mx-auto mt-2" />
+      <div className="space-y-6 mt-6">
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-16" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+        <div className="flex justify-center">
+            <Skeleton className="h-9 w-36" />
+        </div>
+      </div>
+    </>
+  );
 
   const effectiveDisplayName = isGuest ? (editableGuestName || "Guest") : (currentUser?.displayName || displayName || "User");
   const currentAvatar = isGuest ? (guestAvatarUrl || DEFAULT_AVATAR) : (photoURL || DEFAULT_AVATAR);
@@ -275,7 +280,9 @@ export default function ProfilePage() {
     >
       <Card className="w-full max-w-lg shadow-xl">
         <CardHeader className="text-center">
-          {isGuest ? (
+        { authLoading ? (
+            <Skeleton className="h-36 w-36 mx-auto mb-4 rounded-full" />
+        ) : isGuest ? (
             <button
               type="button"
               onClick={() => setIsGuestAvatarDialogOpen(true)}
@@ -305,10 +312,16 @@ export default function ProfilePage() {
               )}
             </Avatar>
           )}
-          <CardTitle className="text-3xl font-headline text-primary">{isGuest ? "Guest Profile" : "Your Profile"}</CardTitle>
-          <CardDescription>{isGuest ? "Manage your guest session. Click your avatar to change it." : "Manage your account details."}</CardDescription>
+          <CardTitle className="text-3xl font-headline text-primary">
+            { authLoading ? <Skeleton className="h-8 w-48 mx-auto" /> : (isGuest ? "Guest Profile" : "Your Profile") }
+          </CardTitle>
+          <CardDescription>
+            { authLoading ? <Skeleton className="h-4 w-64 mx-auto mt-1" /> : (isGuest ? "Manage your guest session. Click your avatar to change it." : "Manage your account details.") }
+          </CardDescription>
         </CardHeader>
         <CardContent>
+          { authLoading ? renderLoadingSkeleton() : (
+          <>
           {!isFirebaseConfigured && !isGuest && (
             <div className="mb-6 p-4 bg-destructive/10 border border-destructive text-destructive text-sm rounded-md flex items-start space-x-2">
               <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-0.5" />
@@ -453,9 +466,11 @@ export default function ProfilePage() {
                 </div>
               </div>
             )}
+          </>
+          )}
         </CardContent>
         <CardFooter className="flex-col items-center pt-6">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" disabled={authLoading}>
                 <Link href="/">Back to TypeDash</Link>
             </Button>
         </CardFooter>
@@ -534,7 +549,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    
-
-    
