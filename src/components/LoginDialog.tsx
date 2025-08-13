@@ -72,25 +72,21 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   });
   
   useEffect(() => {
-    // This effect ensures that whenever the dialog is closed, its state is completely reset.
-    // This prevents "stale" errors or input values from persisting between sessions.
     if (!isOpen) {
       setTimeout(() => {
-        reset(); // Reset the main login form
-        resetResetForm(); // Reset the "forgot password" form
+        reset();
+        resetResetForm();
         setIsLoading(false);
         setIsGoogleLoading(false);
         setIsFacebookLoading(false);
         setIsForgotPassword(false); 
         setResetEmailSent(false);
         setShowPassword(false);
-      }, 150); // Delay slightly to allow closing animation
+      }, 150); 
     }
   }, [isOpen, reset, resetResetForm]);
   
   useEffect(() => {
-    // This effect handles resetting the form after a successful submission,
-    // which is good practice for form management.
     if (isSubmitSuccessful) {
         reset(); 
     }
@@ -130,21 +126,16 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     clearResetErrors("root.serverError");
     try {
       await sendPasswordReset(data.email);
-      setResetEmailSent(true);
-      // After a brief delay to show the success message, reload the page.
-      // This is the most reliable way to clear all state and ensure the user
-      // can log in with their new password when they return.
-      setTimeout(() => {
-        window.location.reload();
-      }, 2500);
+      setResetEmailSent(true); 
     } catch (error: any) {
       console.error("Password reset error:", error);
       let errorMessage = "An unexpected error occurred. Please try again.";
       if (error.code === 'auth/invalid-email') {
-          errorMessage = "The email address is not valid."
+          errorMessage = "The email address is not validly formatted."
       }
       setResetError("root.serverError", { type: "manual", message: errorMessage });
-      setIsLoading(false); // Only stop loading if there's an error
+    } finally {
+        setIsLoading(false);
     }
   };
 
@@ -157,7 +148,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
     try {
       await (provider === "google" ? signInWithGoogle() : signInWithFacebook());
-      onOpenChange(false); // Close dialog on success
+      onOpenChange(false);
     } catch (error: any) {
        let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
        if (error.code === 'auth/account-exists-with-different-credential') {
@@ -179,7 +170,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   };
 
   const handleInputChange = () => {
-    // Clear server-side or password-related errors when the user starts typing again.
     if (errors.root?.serverError) {
       clearErrors("root.serverError");
     }
@@ -199,7 +189,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
             {isForgotPassword ? "Reset Password" : "Login"}
           </DialogTitle>
           <DialogDescription>
-            {isForgotPassword ? "If an account exists, a reset link will be sent to your email." : "Access your TypeDash account."}
+            {isForgotPassword ? "Enter your email to receive a password reset link." : "Access your TypeDash account."}
           </DialogDescription>
         </DialogHeader>
         <div className="px-6 py-4">
@@ -217,9 +207,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
             resetEmailSent ? (
               <div className="flex flex-col items-center justify-center text-center space-y-3 h-32">
                   <CheckCircle className="h-10 w-10 text-green-500" />
-                  <p className="font-medium">Success! Reset link sent.</p>
-                  <p className="text-sm text-muted-foreground">The page will now refresh...</p>
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <p className="font-medium">Success!</p>
+                  <p className="text-sm text-muted-foreground">If an account exists for this email, a reset link has been sent.</p>
               </div>
             ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
