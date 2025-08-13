@@ -36,6 +36,7 @@ import { Separator } from "@/components/ui/separator";
 import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import LoadingScreen from "@/components/LoadingScreen";
 
 const emojiAvatars = [
   // Faces & Expressions (15)
@@ -141,13 +142,9 @@ export default function ProfilePage() {
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
 
   useEffect(() => {
-    // This effect redirects unauthenticated users once auth state is confirmed.
-    if (!authLoading && !isGuest && !currentUser) {
-      router.replace("/");
-    }
-  }, [authLoading, isGuest, currentUser, router]);
+    // This effect handles setting the initial state from the auth context.
+    if (authLoading) return; // Wait until auth state is confirmed
 
-  useEffect(() => {
     if (isGuest) {
       setEditableGuestName(currentGuestName || "Guest");
       setPhotoURL(guestAvatarUrl || DEFAULT_AVATAR);
@@ -159,11 +156,11 @@ export default function ProfilePage() {
       const hasSocialPic = (providerId === 'google.com' || providerId === 'facebook.com') && !!currentUser.photoURL;
       setHasSocialProfilePicture(hasSocialPic);
 
-    } else if (!authLoading && !isFirebaseConfigured) {
+    } else if (!isFirebaseConfigured) { // Handle case where Firebase isn't set up
       setDisplayName("User (Firebase N/A)");
       setPhotoURL(DEFAULT_AVATAR);
     }
-  }, [currentUser, authLoading, isFirebaseConfigured, isGuest, currentGuestName, guestAvatarUrl]);
+  }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured]);
 
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -246,6 +243,19 @@ export default function ProfilePage() {
     }
   };
   
+  // This is the new loading and redirection logic.
+  if (authLoading) {
+    // While the auth state is being determined, show the full loading screen.
+    return <LoadingScreen />;
+  }
+
+  if (!currentUser && !isGuest) {
+    // Once auth state is confirmed, if there's no user and not a guest, redirect.
+    // We return a loading screen here as well to prevent a flicker before the redirect completes.
+    router.replace('/');
+    return <LoadingScreen />;
+  }
+
   const renderLoadingSkeleton = () => (
     <>
       <Skeleton className="h-36 w-36 mx-auto mb-4 rounded-full" />
@@ -280,9 +290,8 @@ export default function ProfilePage() {
     >
       <Card className="w-full max-w-lg shadow-xl">
         <CardHeader className="text-center">
-        { authLoading ? (
-            <Skeleton className="h-36 w-36 mx-auto mb-4 rounded-full" />
-        ) : isGuest ? (
+        { (isGuest || currentUser) ? (
+            isGuest ? (
             <button
               type="button"
               onClick={() => setIsGuestAvatarDialogOpen(true)}
@@ -311,16 +320,18 @@ export default function ProfilePage() {
                   </AvatarFallback>
               )}
             </Avatar>
-          )}
+          )
+          ) : <Skeleton className="h-36 w-36 mx-auto mb-4 rounded-full" />
+        }
           <CardTitle className="text-3xl font-headline text-primary">
-            { authLoading ? <Skeleton className="h-8 w-48 mx-auto" /> : (isGuest ? "Guest Profile" : "Your Profile") }
+            { isGuest ? "Guest Profile" : (currentUser ? "Your Profile" : <Skeleton className="h-8 w-48 mx-auto" />) }
           </CardTitle>
           <CardDescription>
-            { authLoading ? <Skeleton className="h-4 w-64 mx-auto mt-1" /> : (isGuest ? "Manage your guest session. Click your avatar to change it." : "Manage your account details.") }
+            { isGuest ? "Manage your guest session. Click your avatar to change it." : (currentUser ? "Manage your account details." : <Skeleton className="h-4 w-64 mx-auto mt-1" />) }
           </CardDescription>
         </CardHeader>
         <CardContent>
-          { authLoading ? renderLoadingSkeleton() : (
+          { (!currentUser && !isGuest) ? renderLoadingSkeleton() : (
           <>
           {!isFirebaseConfigured && !isGuest && (
             <div className="mb-6 p-4 bg-destructive/10 border border-destructive text-destructive text-sm rounded-md flex items-start space-x-2">
