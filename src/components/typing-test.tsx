@@ -130,6 +130,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [userInput, setUserInput] = useState<string>("");
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const wordStatusMap = useRef(new Map<string, 'correct' | 'incorrect'>());
+  const [correctedErrors, setCorrectedErrors] = useState(0);
+  const previousInput = useRef("");
 
   // State for standard modes (full text input)
   const [fullInput, setFullInput] = useState("");
@@ -182,6 +184,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     wordStatusMap.current.clear();
     setPostScoreDialogOpen(false);
     latestScoreData.current = null;
+    setCorrectedErrors(0);
+    previousInput.current = "";
 
 
     if (isNewTest && practiceChallenge) {
@@ -227,12 +231,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         const result = await generateTypingText({ language: lang, difficulty: diff });
         if (!result.text || result.text.trim() === "") throw new Error("Received empty text from AI.");
         
-        // This is the definitive cleaning step.
         const cleanedWords = result.text.trim().split(/\s+/).filter(Boolean);
         const wordsWithKeys = cleanedWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
         
-        // This creates the authoritative "correct" string.
         originalChallengeText.current = cleanedWords.join(' ');
 
     } catch (error) {
@@ -246,7 +248,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
   useEffect(() => {
-    // This effect handles the initial load and any externally triggered refreshes.
     const init = async () => {
       let initialDifficulty: Difficulty = 'intermediate';
       try {
@@ -289,7 +290,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           if (timeLeft <= 0) {
             setTestFinished(true);
           }
-          // WPM calculation for practice mode
           let correctChars = 0;
           words.slice(0, currentWordIndex).forEach((wordData) => {
             if (wordStatusMap.current.get(wordData.key) === 'correct') {
@@ -311,11 +311,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   useEffect(() => {
     if (!testFinished || !testStartTime) return;
 
-    // Use a stable reference to the original words.
     const originalWords = originalChallengeText.current.split(/\s+/).filter(Boolean);
-    if (originalWords.length === 0) {
+    if (originalWords.length === 0 && !isPracticeMode) {
         console.warn("Test finished with no words in the challenge. Cannot calculate score.");
-        return; // Don't calculate if there was no challenge text.
+        return;
     }
 
     let elapsedTimeSeconds = 0;
@@ -349,23 +348,24 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     incorrectWords++;
                 }
             } else {
-                incorrectWords++; // Word was not typed at all
+                incorrectWords++;
             }
         });
         
-        // Add any extra typed words to incorrect count
         if (finalTypedWords.length > originalWords.length) {
             incorrectWords += finalTypedWords.length - originalWords.length;
         }
     }
     
-    const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60); // Avoid division by zero
+    const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60); 
     
     const finalWpm = Math.floor(Math.max(0, (correctCharsForWPM / 5) / elapsedTimeMinutes));
-    const finalAccuracy = originalWords.length > 0 ? Math.round((correctWords / originalWords.length) * 100) : 0;
+    const finalAccuracy = (isPracticeMode ? correctWords + incorrectWords : originalWords.length) > 0 
+        ? Math.round((correctWords / (isPracticeMode ? correctWords + incorrectWords : originalWords.length)) * 100) 
+        : 0;
+
     const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100) * 100);
 
-    // Update state with final, authoritative values
     setWpm(finalWpm);
     setAccuracy(finalAccuracy);
     setScore(finalScore);
@@ -377,7 +377,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       accuracy: finalAccuracy,
       score: finalScore,
       uncorrectedErrors: incorrectWords, 
-      correctedErrors: 0, // This is not tracked in the current implementation
+      correctedErrors: correctedErrors,
       timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
       challengeWordCount: originalWords.length,
       challengeText: originalChallengeText.current,
@@ -385,29 +385,27 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       userPhotoUrl: currentUserPhotoUrl,
     };
     
-    // Always save locally for non-practice tests.
-    if (!isPracticeMode) {
-        addLocalScore(scoreData, currentUser?.displayName || guestName || "Anonymous");
+    if (currentUser) {
+        addOnlineScore(scoreData, currentUser);
+    } else {
+        addLocalScore(scoreData, guestName || "Anonymous");
     }
 
-    // Check for online high score posting for 'expert' mode.
-    const checkOnlineScore = async () => {
-      if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
+    if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
+      const checkOnlineScore = async () => {
         const oldHighscore = await getOnlineHighscoreForUser(currentUser.uid);
         if (finalScore > (oldHighscore?.score || 0)) {
-            // New personal best! Prompt the user.
             latestScoreData.current = scoreData;
             setPostScoreDialogOpen(true);
         }
-      }
-    };
-    checkOnlineScore();
+      };
+      checkOnlineScore();
+    }
     
-    // If this was a challenge from the scoreboard, signal completion
     if (practiceChallenge) {
       onPracticeTestCompleted();
     }
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onPracticeTestCompleted, practiceChallenge]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onPracticeTestCompleted, practiceChallenge, correctedErrors]);
 
   const handlePostScore = async () => {
     if (!latestScoreData.current || !currentUser) return;
@@ -474,6 +472,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         }
     } else if (event.key === 'Backspace') {
         event.preventDefault();
+        if (userInput.length > 0) {
+            setCorrectedErrors(prev => prev + 1);
+        }
         setUserInput(prev => prev.slice(0, -1));
     } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
@@ -493,7 +494,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       startTime = now;
     }
 
-    // --- Live Stats Calculation ---
+    if (value.length < previousInput.current.length) {
+        setCorrectedErrors(prev => prev + (previousInput.current.length - value.length));
+    }
+    previousInput.current = value;
+
     if (startTime) {
       const typedWordsArray = value.trim().split(/\s+/).filter(Boolean);
       const originalWords = originalChallengeText.current.split(/\s+/).filter(Boolean);
@@ -504,8 +509,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       typedWordsArray.forEach((typedWord, index) => {
         if (index < originalWords.length && typedWord === originalWords[index]) {
           correctWordCount++;
-          // For WPM, we only count chars from correct words.
-          correctCharCountForWPM += originalWords[index].length + 1; // +1 for space
+          correctCharCountForWPM += originalWords[index].length + 1;
         }
       });
       
@@ -515,7 +519,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         setWpm(Math.round(netWpm > 0 ? netWpm : 0));
       }
       
-      // Live accuracy based on currently typed words
       const totalTypedWords = typedWordsArray.length;
       if (totalTypedWords > 0) {
         const liveAccuracy = Math.round((correctWordCount / totalTypedWords) * 100);
@@ -524,11 +527,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         setAccuracy(100);
       }
     }
-    // --- End Live Stats ---
       
     setFullInput(value);
       
-    // Test completion check
     if (value === originalChallengeText.current) {
       setTestFinished(true);
       return;
@@ -567,7 +568,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const minutes = String(Math.floor(timeDisplayValue / 60)).padStart(2, '0');
   const seconds = String(Math.floor(timeDisplayValue % 60)).padStart(2, '0');
 
-  // Logic for standard test display
   const typedWords = fullInput.split(' ');
   const standardCurrentWordIndex = typedWords.length - 1;
 
@@ -849,11 +849,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
           <AlertDialogHeader>
             <AlertDialogTitle>New Personal Best!</AlertDialogTitle>
             <AlertDialogDescription>
-              You've set a new high score on Expert difficulty. Would you like to post this score to the online leaderboard? This will replace your previous best score.
+              You've set a new high score on Expert difficulty. This will be updated on the global leaderboard. All test results are automatically saved to your personal score history.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPostingScore} onClick={() => setPostScoreDialogOpen(false)}>No, thanks</AlertDialogCancel>
+            <AlertDialogCancel disabled={isPostingScore} onClick={() => setPostScoreDialogOpen(false)}>OK</AlertDialogCancel>
             <AlertDialogAction onClick={handlePostScore} disabled={isPostingScore}>
               {isPostingScore ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UploadCloud className="mr-2 h-4 w-4" />}
               Post to Leaderboard

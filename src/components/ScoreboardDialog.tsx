@@ -17,8 +17,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2 } from "lucide-react";
-import { getLocalScores, getOnlineScores, clearLocalScores } from "@/services/scoreService";
+import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2, History } from "lucide-react";
+import { getLocalScores, getOnlineScores, clearLocalScores, getUserScores } from "@/services/scoreService";
 import type { ScoreEntry, Difficulty } from "@/types";
 import { format, formatDistanceToNow } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
@@ -56,11 +56,11 @@ const capitalize = (s: string | undefined) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const ScoreboardHeader = () => (
+const ScoreboardHeader = ({ isPersonal = false }: { isPersonal?: boolean }) => (
   <div className="flex-shrink-0 border-b">
     <div className="flex h-12 items-center px-4 font-medium text-muted-foreground">
-      <div className="w-[50px] text-left text-xs sm:text-sm">Rank</div>
-      <div className="flex-1 text-left text-xs sm:text-sm">User</div>
+      {!isPersonal && <div className="w-[50px] text-left text-xs sm:text-sm">Rank</div>}
+      <div className="flex-1 text-left text-xs sm:text-sm">{isPersonal ? 'Details' : 'User'}</div>
       <div className="w-[80px] text-right text-xs sm:text-sm">Score</div>
       <div className="w-[80px] text-right text-xs sm:text-sm">WPM</div>
       <div className="w-[90px] text-right text-xs sm:text-sm hidden sm:block">Accuracy</div>
@@ -71,7 +71,7 @@ const ScoreboardHeader = () => (
   </div>
 );
 
-const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpenDetails: (score: ScoreEntry) => void }) => {
+const ScoreboardBody = ({ scores, onOpenDetails, isPersonal = false }: { scores: ScoreEntry[], onOpenDetails: (score: ScoreEntry) => void, isPersonal?: boolean }) => {
   return (
     <div className="flex-grow overflow-y-auto">
       <Table>
@@ -88,23 +88,25 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
                 key={score.id}
                 className={cn(index % 2 === 0 ? "bg-muted/50" : undefined)}
               >
-                <TableCell className="w-[50px] text-xs sm:text-sm">{index + 1}</TableCell>
-                <TableCell className="font-medium text-xs sm:text-sm">
+                {!isPersonal && <TableCell className="w-[50px] text-xs sm:text-sm">{index + 1}</TableCell>}
+                <TableCell className="font-medium text-xs sm:text-sm flex-1">
                   <div className="flex items-center gap-2">
-                    <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
-                      {isUrl ? (
-                        <>
-                          <AvatarImage src={score.userPhotoUrl || undefined} alt={displayName} />
-                          <AvatarFallback>{fallback}</AvatarFallback>
-                        </>
-                      ) : (
-                        <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
-                          {score.userPhotoUrl || fallback}
-                        </AvatarFallback>
-                      )}
-                    </Avatar>
+                    {!isPersonal && (
+                       <Avatar className="h-9 w-9 sm:h-11 sm:w-11">
+                        {isUrl ? (
+                          <>
+                            <AvatarImage src={score.userPhotoUrl || undefined} alt={displayName} />
+                            <AvatarFallback>{fallback}</AvatarFallback>
+                          </>
+                        ) : (
+                          <AvatarFallback className="bg-transparent text-xl sm:text-2xl">
+                            {score.userPhotoUrl || fallback}
+                          </AvatarFallback>
+                        )}
+                      </Avatar>
+                    )}
                     <span className="truncate max-w-[100px] sm:max-w-xs" title={displayName}>
-                      {displayName}
+                      {isPersonal ? capitalize(score.difficulty) : displayName}
                     </span>
                   </div>
                 </TableCell>
@@ -138,10 +140,15 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
 export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice }: ScoreboardDialogProps) {
   const [localScores, setLocalScores] = useState<ScoreEntry[]>([]);
   const [onlineScores, setOnlineScores] = useState<ScoreEntry[]>([]);
+  const [personalScores, setPersonalScores] = useState<ScoreEntry[]>([]);
+
   const [isLoadingLocal, setIsLoadingLocal] = useState(false);
   const [isLoadingOnline, setIsLoadingOnline] = useState(false);
+  const [isLoadingPersonal, setIsLoadingPersonal] = useState(false);
+
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const [errorOnline, setErrorOnline] = useState<string | null>(null);
+  const [errorPersonal, setErrorPersonal] = useState<string | null>(null);
   
   const [selectedScoreForDetails, setSelectedScoreForDetails] = useState<ScoreEntry | null>(null);
   const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
@@ -185,15 +192,36 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     }
   }, [isFirebaseConfigured]);
 
+  const fetchPersonalScores = useCallback(async () => {
+    if (!currentUser) {
+        setErrorPersonal("You must be logged in to view your score history.");
+        setPersonalScores([]);
+        return;
+    }
+    setIsLoadingPersonal(true);
+    setErrorPersonal(null);
+    try {
+        const scores = await getUserScores(currentUser.uid, 50);
+        setPersonalScores(scores);
+    } catch (err) {
+        setErrorPersonal("Failed to load your personal scores.");
+        console.error(err);
+    } finally {
+        setIsLoadingPersonal(false);
+    }
+  }, [currentUser]);
+
   useEffect(() => {
     if (isOpen) {
       if (activeTab === "local") {
         fetchLocalScores();
       } else if (activeTab === "online" && isFirebaseConfigured) {
         fetchOnlineScores();
+      } else if (activeTab === "personal" && currentUser) {
+        fetchPersonalScores();
       }
     }
-  }, [isOpen, activeTab, fetchLocalScores, fetchOnlineScores, isFirebaseConfigured]);
+  }, [isOpen, activeTab, fetchLocalScores, fetchOnlineScores, fetchPersonalScores, isFirebaseConfigured, currentUser]);
 
   const handleOpenDetails = (score: ScoreEntry) => {
     setSelectedScoreForDetails(score);
@@ -220,6 +248,10 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     (score) => difficultyFilter === 'all' || score.difficulty === difficultyFilter
   );
 
+  const displayedPersonalScores = personalScores.filter(
+    (score) => difficultyFilter === 'all' || score.difficulty === difficultyFilter
+  );
+
   return (
     <>
       <AlertDialog>
@@ -236,17 +268,20 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       Leaderboards
                       </DialogTitle>
                       <DialogDescription>
-                      Check out local high scores and online rankings.
+                      Check out your scores and online rankings.
                       </DialogDescription>
                   </DialogHeader>
 
                   <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 shrink-0">
-                      <TabsList className="grid w-full grid-cols-2 max-w-sm sm:w-auto">
+                      <TabsList className="grid w-full grid-cols-3 max-w-sm sm:w-auto">
                           <TabsTrigger value="local">
-                          <Smartphone className="mr-1.5 h-4 w-4" /> Local Scores
+                          <Smartphone className="mr-1.5 h-4 w-4" /> Local
                           </TabsTrigger>
                           <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
-                          <Globe className="mr-1.5 h-4 w-4" /> Online Rankings
+                          <Globe className="mr-1.5 h-4 w-4" /> Online
+                          </TabsTrigger>
+                           <TabsTrigger value="personal" disabled={!currentUser}>
+                          <History className="mr-1.5 h-4 w-4" /> My Scores
                           </TabsTrigger>
                       </TabsList>
                       
@@ -328,6 +363,41 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                     <>
                       <ScoreboardHeader />
                       <ScoreboardBody scores={displayedOnlineScores} onOpenDetails={handleOpenDetails} />
+                    </>
+                  )}
+                </TabsContent>
+                <TabsContent value="personal" className="h-full flex flex-col data-[state=inactive]:hidden rounded-md border mt-0">
+                  {!currentUser ? (
+                    <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                      <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                      <p className="font-semibold">Please Log In</p>
+                      <p className="text-sm mt-1">You must be logged in to view your personal score history.</p>
+                    </div>
+                  ) : isLoadingPersonal ? (
+                    <div className="flex justify-center items-center h-full">
+                      <Loader2 className="h-12 w-12 animate-spin text-primary" />
+                    </div>
+                  ) : errorPersonal ? (
+                    <div className="flex flex-col justify-center items-center h-full text-destructive">
+                      <AlertTriangle className="h-12 w-12 mb-2" />
+                      <p>{errorPersonal}</p>
+                      <Button onClick={fetchPersonalScores} variant="outline" className="mt-4">Retry</Button>
+                    </div>
+                  ) : displayedPersonalScores.length === 0 ? (
+                    <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                      <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
+                      <p className="text-lg">No personal scores yet.</p>
+                      <p className="text-sm">
+                        {difficultyFilter === 'all'
+                          ? "Complete a test to start tracking your progress!"
+                          : `No scores recorded for the '${difficultyFilter}' level yet.`
+                        }
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <ScoreboardHeader isPersonal={true} />
+                      <ScoreboardBody scores={displayedPersonalScores} onOpenDetails={handleOpenDetails} isPersonal={true} />
                     </>
                   )}
                 </TabsContent>
