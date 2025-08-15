@@ -173,6 +173,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
                     setCurrentUser(updatedUser);
                 }
             } else {
+                 // This can happen briefly if the document hasn't been created yet.
+                 // We fall back to the auth user and trust the `updateUserDocument` call
+                 // and the next snapshot will resolve this.
                 setCurrentUser(user);
             }
           }, (error) => {
@@ -357,7 +360,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.warn("Could not save guest state to sessionStorage", e);
     }
     setLoading(false); 
-  }, [firebaseAuthInstance]);
+  }, []);
 
   const signOutGuest = useCallback(() => {
     clearGuestState();
