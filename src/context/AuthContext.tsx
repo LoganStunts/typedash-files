@@ -335,18 +335,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
     
     let initialGuestAvatar = DEFAULT_GUEST_AVATAR;
     try {
+        // This is the key change: read the avatar from storage when starting a guest session
         const storedAvatar = sessionStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
         if (storedAvatar) {
             initialGuestAvatar = storedAvatar;
+        } else {
+            // If nothing is stored, set the default avatar in storage for the next load
+            sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
         }
     } catch (e) {
-        console.warn("Could not read guest avatar from sessionStorage, using default.", e);
+        console.warn("Could not read/write guest avatar from sessionStorage, using default.", e);
     }
     setGuestAvatarUrl(initialGuestAvatar);
 
     try {
       sessionStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
       sessionStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
+      // The avatar is now correctly set above, so this just confirms it in storage if it was missing.
       sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
     } catch (e) {
       console.warn("Could not save guest state to sessionStorage", e);
