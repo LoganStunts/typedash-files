@@ -427,13 +427,6 @@ export default function Home() {
             <Trophy className="h-7 w-7" />
             <span className="sr-only">View Leaderboards</span>
           </Button>
-          <Image
-            src="/TDLogo.png"
-            alt="TypeDash Logo"
-            width={40}
-            height={40}
-            className="hidden sm:block"
-          />
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
