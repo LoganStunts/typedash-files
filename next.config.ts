@@ -7,8 +7,13 @@ const isDev = process.env.NODE_ENV === 'development';
 const withPWA = withPWAInit({
   dest: "public",
   disable: isDev,
-  // Fixes a bug in next-pwa that causes it to fail to reload the page when the service worker is updated.
   reloadOnOnline: false,
+  display: 'fullscreen',
+  cacheOnFrontEndNav: true,
+  aggressiveFrontEndNavCaching: true,
+  workboxOptions: {
+    disableDevLogs: true,
+  },
 });
 
 

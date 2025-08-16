@@ -7,6 +7,11 @@ export const metadata: Metadata = {
   title: 'TypeDash',
   description: 'Test your typing speed and accuracy.',
   manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'TypeDash',
+  },
 };
 
 export const viewport: Viewport = {
