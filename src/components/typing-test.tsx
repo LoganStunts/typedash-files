@@ -434,17 +434,23 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   
 
   useEffect(() => {
+    // Only add the listener if the test has finished.
     if (!testFinished) return;
-
+  
     const handleKeyPress = (event: KeyboardEvent) => {
+      // Check if the event target is an input field, if so, do nothing.
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+        return;
+      }
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         loadNewTest(selectedLanguage, selectedDifficulty);
       }
     };
-
+  
     window.addEventListener('keydown', handleKeyPress);
-
+  
+    // This is the cleanup function. It runs when the dependencies change or the component unmounts.
     return () => {
       window.removeEventListener('keydown', handleKeyPress);
     };
