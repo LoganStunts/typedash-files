@@ -148,6 +148,14 @@ export default function ProfilePage() {
   const [scoreHistory, setScoreHistory] = useState<ScoreEntry[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
+
+  useEffect(() => {
+    // This effect handles redirecting unauthenticated users.
+    if (!authLoading && !currentUser && !isGuest) {
+      router.replace('/');
+    }
+  }, [authLoading, currentUser, isGuest, router]);
+
   useEffect(() => {
     // This effect handles setting the initial state from the auth context.
     if (authLoading) return;
@@ -246,12 +254,7 @@ export default function ProfilePage() {
     }
   };
   
-  if (authLoading) {
-    return <LoadingScreen />;
-  }
-
-  if (!currentUser && !isGuest) {
-    router.replace('/');
+  if (authLoading || (!isGuest && !currentUser)) {
     return <LoadingScreen />;
   }
 
