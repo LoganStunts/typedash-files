@@ -350,48 +350,8 @@ export default function ProfilePage() {
               </div>
             </div>
           )}
-
-          {currentUser && (
-            <>
-              <Separator className="my-6" />
-              <div className="space-y-4 text-center">
-                 <h3 className="text-xl font-semibold text-primary flex items-center justify-center gap-2">
-                  <TrendingUp />
-                  Performance Over Time
-                </h3>
-                {isLoadingHistory ? (
-                  <div className="flex items-center justify-center h-48">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                ) : scoreHistory.length > 1 ? (
-                  <div className="h-48 w-full">
-                    <ChartContainer config={chartConfig} className="h-full w-full">
-                      <ResponsiveContainer>
-                        <LineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }}>
-                          <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                          <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Line dataKey="wpm" type="monotone" stroke="var(--color-wpm)" strokeWidth={2} dot={false} />
-                          <Line dataKey="accuracy" type="monotone" stroke="var(--color-accuracy)" strokeWidth={2} dot={false} yAxisId="right" />
-                          <YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide={true} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                     <p className="text-xs text-muted-foreground">Showing last {scoreHistory.length} tests.</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-4 bg-muted/50 rounded-lg">
-                    <BarChart className="h-8 w-8 mb-2" />
-                    <p className="font-semibold">Not enough data to display a chart.</p>
-                    <p className="text-sm">Complete a few more tests to see your progress here!</p>
-                  </div>
-                )}
-              </div>
-              <Separator className="my-6" />
-            </>
-          )}
-
-          <form onSubmit={handleProfileUpdate} className="space-y-6">
+          
+           <form onSubmit={handleProfileUpdate} className="space-y-6">
             {!isGuest && (
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
@@ -483,6 +443,45 @@ export default function ProfilePage() {
               </Button>
             </div>
           </form>
+
+          {currentUser && (
+            <>
+              <Separator className="my-6" />
+              <div className="space-y-4 text-center">
+                 <h3 className="text-xl font-semibold text-primary flex items-center justify-center gap-2">
+                  <TrendingUp />
+                  Performance Over Time
+                </h3>
+                {isLoadingHistory ? (
+                  <div className="flex items-center justify-center h-48">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : scoreHistory.length > 1 ? (
+                  <div className="h-48 w-full">
+                    <ChartContainer config={chartConfig} className="h-full w-full">
+                      <ResponsiveContainer>
+                        <LineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }}>
+                          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                          <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Line dataKey="wpm" type="monotone" stroke="var(--color-wpm)" strokeWidth={2} dot={false} />
+                          <Line dataKey="accuracy" type="monotone" stroke="var(--color-accuracy)" strokeWidth={2} dot={false} yAxisId="right" />
+                          <YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide={true} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                     <p className="text-xs text-muted-foreground">Showing last {scoreHistory.length} tests.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-4 bg-muted/50 rounded-lg">
+                    <BarChart className="h-8 w-8 mb-2" />
+                    <p className="font-semibold">Not enough data to display a chart.</p>
+                    <p className="text-sm">Complete a few more tests to see your progress here!</p>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
 
           {isGuest && (
             <div className="mt-8 text-center space-y-3">
