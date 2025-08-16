@@ -47,9 +47,6 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-
-const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
-
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
   "Maintain a good posture. Sit up straight, keep your feet flat, and don't slouch.",
@@ -301,7 +298,7 @@ export default function Home() {
               </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center text-center space-y-2 pt-2 text-foreground/90">
-              <div className="flex items-center space-x-3 text-accent">
+              <div className="flex items-center space-x-3 text-primary">
                   <Keyboard className="h-7 w-7" />
                   <Bluetooth className="h-7 w-7" />
               </div>
@@ -563,5 +560,3 @@ export default function Home() {
     </>
   );
 }
-
-    
