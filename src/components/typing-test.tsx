@@ -705,7 +705,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
                       "h-[140px] text-lg sm:text-xl": selectedDifficulty === 'beginner',
-                      "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'intermediate' || selectedDifficulty === 'expert',
+                      "h-[200px] sm:h-[220px] text-base sm:text-lg": selectedDifficulty === 'intermediate',
+                      "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'expert',
                     },
                     "overflow-y-auto outline-none",
                     (isLoadingText || isErrorState) && "text-muted-foreground"
