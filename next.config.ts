@@ -8,7 +8,8 @@ const withPWA = withPWAInit({
   dest: "public",
   disable: isDev,
   reloadOnOnline: false,
-  display: 'fullscreen',
+  // display mode is now controlled by manifest.json
+  // display: 'fullscreen', 
   cacheOnFrontEndNav: true,
   aggressiveFrontEndNavCaching: true,
   workboxOptions: {
