@@ -21,6 +21,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
+    unoptimized: true, // This can help in some CI/CD environments
     remotePatterns: [
       {
         protocol: 'https',
@@ -33,5 +34,3 @@ const nextConfig: NextConfig = {
 };
 
 export default withPWA(nextConfig);
-
-    
