@@ -254,7 +254,7 @@ export default function ProfilePage() {
     }
   };
   
-  if (authLoading || (!isGuest && !currentUser)) {
+  if (authLoading) {
     return <LoadingScreen />;
   }
 
@@ -374,11 +374,10 @@ export default function ProfilePage() {
               {nameError && <p className="text-sm text-destructive mt-1">{nameError}</p>}
             </div>
             
-            {!isGuest && (
+            {!isGuest && !hasSocialProfilePicture && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                    <Label>Profile Picture</Label>
-                   {!hasSocialProfilePicture && (
                     <Dialog>
                         <DialogTrigger asChild>
                             <Button variant="outline" size="sm" disabled={isLoading}>
@@ -411,17 +410,10 @@ export default function ProfilePage() {
                             </div>
                         </DialogContent>
                     </Dialog>
-                   )}
                 </div>
-                {hasSocialProfilePicture ? (
-                   <p className="text-xs text-muted-foreground">
-                    Your profile picture is automatically synced from your social media account and cannot be changed here.
-                   </p>
-                ) : (
-                   <p className="text-xs text-muted-foreground">
+                 <p className="text-xs text-muted-foreground">
                     Email/password accounts can choose a preset avatar. Click the button to select one.
-                   </p>
-                )}
+                 </p>
               </div>
             )}
              {isGuest && (
@@ -430,18 +422,19 @@ export default function ProfilePage() {
                 </p>
             )}
 
-
-            <div className="flex justify-center">
-              <Button 
-                type="submit" 
-                size="sm"
-                className="bg-primary hover:bg-primary/90" 
-                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser && !isGuest)}
-              >
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                {isGuest ? "Update Guest Name" : "Save Changes"}
-              </Button>
-            </div>
+            {!hasSocialProfilePicture && (
+              <div className="flex justify-center">
+                <Button 
+                  type="submit" 
+                  size="sm"
+                  className="bg-primary hover:bg-primary/90" 
+                  disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser && !isGuest)}
+                >
+                  {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                  {isGuest ? "Update Guest Name" : "Save Changes"}
+                </Button>
+              </div>
+            )}
           </form>
 
           {currentUser && (
@@ -572,3 +565,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+  
