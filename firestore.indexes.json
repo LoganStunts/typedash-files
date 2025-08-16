@@ -3,7 +3,7 @@
   "indexes": [
     {
       "collectionGroup": "scores",
-      "queryScope": "COLLECTION",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         {
           "fieldPath": "score",
