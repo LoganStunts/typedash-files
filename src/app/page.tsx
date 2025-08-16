@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "re
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Code, Loader2, Trash2 } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2 } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -31,7 +31,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import LoadingScreen from "@/components/LoadingScreen";
 import { SHARED_TEXT_SESSION_KEY } from "@/app/share-target/page";
-import DevNotesDialog from "@/components/DevNotesDialog";
 import Link from "next/link";
 import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
 import {
@@ -76,7 +75,6 @@ export default function Home() {
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
   const [isInitialCheckComplete, setIsInitialCheckComplete] = useState(false);
-  const [isDevNotesDialogOpen, setIsDevNotesDialogOpen] = useState(false);
   const [typingTestRefreshTrigger, setTypingTestRefreshTrigger] = useState(0);
 
   const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
@@ -326,10 +324,6 @@ export default function Home() {
             signInAsGuest(guestNameInput || "Guest");
         }}
     />
-    <DevNotesDialog 
-        isOpen={isDevNotesDialogOpen} 
-        onOpenChange={setIsDevNotesDialogOpen} 
-    />
     <AlertDialog open={isDeleteAccountDialogOpen} onOpenChange={setIsDeleteAccountDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -409,12 +403,6 @@ export default function Home() {
                   </DropdownMenuItem>
                 </>
               )}
-
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel>For Developers</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => setIsDevNotesDialogOpen(true)}>
-                <Code className="mr-2 h-4 w-4" /> View Native App Notes
-              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           <Button
@@ -425,7 +413,6 @@ export default function Home() {
             title="View Leaderboards"
           >
             <Trophy className="h-7 w-7" />
-            <span className="sr-only">View Leaderboards</span>
           </Button>
         </div>
 
