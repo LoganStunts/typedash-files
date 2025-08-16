@@ -1,31 +1,40 @@
+
 # Firebase Studio
 
-This is a NextJS starter in Firebase Studio.
+This is a Next.js starter project for Firebase Studio.
 
-To get started, take a look at src/app/page.tsx.
+To get started, take a look at `src/app/page.tsx`.
 
-## Enabling Push Notifications (Optional)
+---
 
-This project is set up to support web push notifications for reminders. To make this feature work, you need to generate VAPID keys.
+## Enabling Push Notifications (Required for Full Functionality)
 
-1.  **Install `web-push` globally (if you haven't already):**
-    ```bash
-    npm install -g web-push
-    ```
+This project is set up to support web push notifications for reminders. **This feature will not work, and the "Enable Notifications" button will be disabled, until you generate and add VAPID keys to your project.**
 
-2.  **Generate VAPID keys:**
-    Run the following command in your terminal:
-    ```bash
-    npx web-push generate-vapid-keys
-    ```
+### Step 1: Generate VAPID Keys
 
-3.  **Update your environment file:**
-    The command will output a public and a private key. Copy these values into your `.env` file:
+If you don't have `web-push` installed globally, you can run the command using `npx`:
 
-    ```env
-    # .env
-    NEXT_PUBLIC_VAPID_PUBLIC_KEY=PASTE_YOUR_PUBLIC_KEY_HERE
-    VAPID_PRIVATE_KEY=PASTE_YOUR_PRIVATE_KEY_HERE
-    ```
+```bash
+npx web-push generate-vapid-keys
+```
 
-After adding the keys, the "Enable Notifications" button in the app's settings menu will be able to subscribe users.
+This command will output a **Public Key** and a **Private Key**.
+
+### Step 2: Update Your Environment File
+
+Copy the generated keys and paste them into your `.env` file. Create the file if it doesn't exist.
+
+```env
+# .env
+
+# This key is shared with the client-side code and is safe to be public.
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=PASTE_YOUR_PUBLIC_KEY_HERE
+
+# This key MUST be kept secret and should never be shared publicly.
+VAPID_PRIVATE_KEY=PASTE_YOUR_PRIVATE_KEY_HERE
+```
+
+After adding the keys and restarting your development server, the "Enable Notifications" button in the app's settings menu will become active and allow users to subscribe.
+
+    

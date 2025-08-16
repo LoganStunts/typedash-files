@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 
 const HIDE_WELCOME_KEY = 'typedash-hide-welcome-session';
@@ -85,6 +86,8 @@ export default function Home() {
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const vapidKeyExists = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.trim() !== "";
 
   const refreshTypingTest = useCallback(() => {
     setTypingTestRefreshTrigger(prev => prev + 1);
@@ -204,16 +207,16 @@ export default function Home() {
 
   const handleSubscribe = async () => {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      console.error("Push notifications are not supported in this browser.");
+      alert("Push notifications are not supported in this browser.");
       return;
     }
 
-    const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-    if (!vapidPublicKey || vapidPublicKey.trim() === "") {
-      console.error("VAPID public key is not defined. Push notifications cannot be enabled.");
-      return;
+    if (!vapidKeyExists) {
+        // This case should be prevented by the disabled button, but it's good practice to have a safeguard.
+        alert("Push notifications are not configured for this application.");
+        return;
     }
-
+    
     try {
       const permission = await Notification.requestPermission();
       setNotificationPermission(permission);
@@ -222,7 +225,7 @@ export default function Home() {
         const registration = await navigator.serviceWorker.ready;
         const subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+          applicationServerKey: urlBase64ToUint8Array(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!),
         });
 
         console.log('Push Subscription:', JSON.stringify(subscription));
@@ -235,16 +238,51 @@ export default function Home() {
 
         console.log("Subscribed!");
       } else {
-        console.error("Permission for notifications was denied.");
+        console.log("Permission for notifications was not granted.");
       }
     } catch (error) {
       console.error('Failed to subscribe to push notifications:', error);
+      alert('An error occurred while trying to subscribe to notifications.');
     }
   };
 
   if (!isInitialCheckComplete) {
     return <LoadingScreen />;
   }
+
+  const NotificationMenuItem = () => {
+    const item = (
+      <DropdownMenuItem
+        onClick={handleSubscribe}
+        disabled={!vapidKeyExists || notificationPermission === 'denied'}
+        className={notificationPermission === 'granted' ? 'font-semibold text-green-600 dark:text-green-400' : ''}
+      >
+        {notificationPermission === 'granted' ? (
+          <Bell className="mr-2 h-4 w-4" />
+        ) : (
+          <BellOff className="mr-2 h-4 w-4" />
+        )}
+        {notificationPermission === 'granted' && 'Notifications Enabled'}
+        {notificationPermission === 'denied' && 'Notifications Blocked'}
+        {notificationPermission !== 'granted' && notificationPermission !== 'denied' && 'Enable Notifications'}
+      </DropdownMenuItem>
+    );
+
+    if (!vapidKeyExists) {
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="relative">{item}</div>
+          </TooltipTrigger>
+          <TooltipContent side="right" align="start">
+            <p>Push notifications are not configured by the site owner.</p>
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+    
+    return item;
+  };
 
   return (
     <>
@@ -373,20 +411,7 @@ export default function Home() {
                 <Laptop className="mr-2 h-4 w-4" /> System Theme
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleSubscribe}
-                disabled={notificationPermission === 'denied'}
-                className={notificationPermission === 'granted' ? 'font-semibold text-green-600 dark:text-green-400' : ''}
-              >
-                {notificationPermission === 'granted' ? (
-                  <Bell className="mr-2 h-4 w-4" />
-                ) : (
-                  <BellOff className="mr-2 h-4 w-4" />
-                )}
-                {notificationPermission === 'granted' && 'Notifications Enabled'}
-                {notificationPermission === 'denied' && 'Notifications Blocked'}
-                {notificationPermission !== 'granted' && notificationPermission !== 'denied' && 'Enable Notifications'}
-              </DropdownMenuItem>
+              <NotificationMenuItem />
               
               {currentUser && isFirebaseConfigured && (
                 <>
@@ -538,3 +563,5 @@ export default function Home() {
     </>
   );
 }
+
+    
