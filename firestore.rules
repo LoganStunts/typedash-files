@@ -3,29 +3,37 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Users Collection:
-    // - Anyone can read display names for uniqueness checks.
-    // - Authenticated users can create their own profile.
-    // - A user can only read, update, or delete their own document.
-    match /users/{userId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth.uid == userId;
-      allow update, delete: if request.auth.uid == userId;
-
-      // Personal Score History Subcollection:
-      // - A user can only read, create, or delete their own scores.
-      match /scores/{scoreId} {
-        allow read, create, delete: if request.auth.uid == userId;
-      }
-    }
-
-    // Leaderboard Collection:
-    // - Anyone can read the leaderboard.
-    // - A user can only write a score document that matches their own userId.
+  
+    // LEADERBOARDS: Publicly readable, only writable by the user who owns the score.
+    // This allows anyone to see the leaderboard.
     match /leaderboard/{userId} {
       allow read: if true;
       allow write: if request.auth.uid == userId;
+    }
+
+    // USERS: Each user has a profile document.
+    match /users/{userId} {
+      // Allow a user to read their own profile.
+      allow get: if request.auth.uid == userId;
+      
+      // Allow a user to create their own profile upon signup.
+      allow create: if request.auth.uid == userId;
+      
+      // Allow a user to update their own profile data (e.g., displayName).
+      allow update: if request.auth.uid == userId;
+      
+      // Prevent users from deleting their own profile document directly.
+      // Deletion should be handled by a secure backend function or manually.
+      allow delete: if false;
+
+      // SCORE HISTORY: Each user has a sub-collection of their own scores.
+      match /scores/{scoreId} {
+        // A user can read their own score history.
+        allow read: if request.auth.uid == userId;
+        
+        // A user can write new scores to their own history.
+        allow write: if request.auth.uid == userId;
+      }
     }
   }
 }
