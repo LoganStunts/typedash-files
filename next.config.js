@@ -1,3 +1,4 @@
+
 /** @type {import('next').NextConfig} */
 
 // This replaces the previous withPWAInit which was causing issues in some environments.
