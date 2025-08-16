@@ -7,9 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, LogOut } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, LogOut, TrendingUp, BarChart, Smile } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import {
@@ -18,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import LoginDialog from "@/components/LoginDialog";
@@ -27,6 +27,12 @@ import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
 import { Skeleton } from "@/components/ui/skeleton";
 import LoadingScreen from "@/components/LoadingScreen";
+import { getUserScores } from "@/services/scoreService";
+import type { ScoreEntry } from "@/types";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import { format } from "date-fns";
+
 
 const emojiAvatars = [
   // Faces & Expressions (15)
@@ -101,6 +107,18 @@ const emojiAvatars = [
 
 const DEFAULT_AVATAR = emojiAvatars[0].emoji;
 
+const chartConfig = {
+  wpm: {
+    label: "WPM",
+    color: "hsl(var(--primary))",
+  },
+  accuracy: {
+    label: "Accuracy",
+    color: "hsl(var(--accent))",
+  },
+} satisfies Parameters<typeof ChartContainer>[0]["config"];
+
+
 export default function ProfilePage() {
   const { 
     currentUser, 
@@ -127,13 +145,17 @@ export default function ProfilePage() {
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
 
+  const [scoreHistory, setScoreHistory] = useState<ScoreEntry[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+
   useEffect(() => {
     // This effect handles setting the initial state from the auth context.
-    if (authLoading) return; // Wait until auth state is confirmed
+    if (authLoading) return;
 
     if (isGuest) {
       setEditableGuestName(currentGuestName || "Guest");
       setPhotoURL(guestAvatarUrl || DEFAULT_AVATAR);
+      setIsLoadingHistory(false); // No history for guests
     } else if (currentUser) {
       setDisplayName(currentUser.displayName || "");
       setPhotoURL(currentUser.photoURL || DEFAULT_AVATAR);
@@ -142,9 +164,18 @@ export default function ProfilePage() {
       const hasSocialPic = (providerId === 'google.com' || providerId === 'facebook.com') && !!currentUser.photoURL;
       setHasSocialProfilePicture(hasSocialPic);
 
-    } else if (!isFirebaseConfigured) { // Handle case where Firebase isn't set up
+      const fetchHistory = async () => {
+        setIsLoadingHistory(true);
+        const scores = await getUserScores(currentUser.uid, 15);
+        setScoreHistory(scores.reverse()); // reverse to show oldest first
+        setIsLoadingHistory(false);
+      }
+      fetchHistory();
+
+    } else if (!isFirebaseConfigured) {
       setDisplayName("User (Firebase N/A)");
       setPhotoURL(DEFAULT_AVATAR);
+      setIsLoadingHistory(false);
     }
   }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured]);
 
@@ -215,15 +246,11 @@ export default function ProfilePage() {
     }
   };
   
-  // This is the new loading and redirection logic.
   if (authLoading) {
-    // While the auth state is being determined, show the full loading screen.
     return <LoadingScreen />;
   }
 
   if (!currentUser && !isGuest) {
-    // Once auth state is confirmed, if there's no user and not a guest, redirect.
-    // We return a loading screen here as well to prevent a flicker before the redirect completes.
     router.replace('/');
     return <LoadingScreen />;
   }
@@ -248,6 +275,12 @@ export default function ProfilePage() {
       </div>
     </>
   );
+
+  const chartData = scoreHistory.map(score => ({
+    date: format(new Date(score.timestamp as Date), "MMM d"),
+    wpm: score.wpm,
+    accuracy: score.accuracy,
+  }));
 
   const effectiveDisplayName = isGuest ? (editableGuestName || "Guest") : (currentUser?.displayName || displayName || "User");
   const currentAvatar = isGuest ? (guestAvatarUrl || DEFAULT_AVATAR) : (photoURL || DEFAULT_AVATAR);
@@ -299,7 +332,7 @@ export default function ProfilePage() {
             { isGuest ? "Guest Profile" : (currentUser ? "Your Profile" : <Skeleton className="h-8 w-48 mx-auto" />) }
           </CardTitle>
           <CardDescription>
-            { isGuest ? "Manage your guest session. Click your avatar to change it." : (currentUser ? "Manage your account details." : <Skeleton className="h-4 w-64 mx-auto mt-1" />) }
+            { isGuest ? "Manage your guest session. Click your avatar to change it." : (currentUser ? "Manage your account details and track your progress." : <Skeleton className="h-4 w-64 mx-auto mt-1" />) }
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -314,6 +347,47 @@ export default function ProfilePage() {
               </div>
             </div>
           )}
+
+          {currentUser && (
+            <>
+              <Separator className="my-6" />
+              <div className="space-y-4 text-center">
+                 <h3 className="text-xl font-semibold text-primary flex items-center justify-center gap-2">
+                  <TrendingUp />
+                  Performance Over Time
+                </h3>
+                {isLoadingHistory ? (
+                  <div className="flex items-center justify-center h-48">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  </div>
+                ) : scoreHistory.length > 1 ? (
+                  <div className="h-48 w-full">
+                    <ChartContainer config={chartConfig} className="h-full w-full">
+                      <ResponsiveContainer>
+                        <LineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }}>
+                          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                          <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
+                          <Line dataKey="wpm" type="monotone" stroke="var(--color-wpm)" strokeWidth={2} dot={false} />
+                          <Line dataKey="accuracy" type="monotone" stroke="var(--color-accuracy)" strokeWidth={2} dot={false} yAxisId="right" />
+                          <YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide={true} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </ChartContainer>
+                     <p className="text-xs text-muted-foreground">Showing last {scoreHistory.length} tests.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-4 bg-muted/50 rounded-lg">
+                    <BarChart className="h-8 w-8 mb-2" />
+                    <p className="font-semibold">Not enough data to display a chart.</p>
+                    <p className="text-sm">Complete a few more tests to see your progress here!</p>
+                  </div>
+                )}
+              </div>
+              <Separator className="my-6" />
+            </>
+          )}
+
           <form onSubmit={handleProfileUpdate} className="space-y-6">
             {!isGuest && (
               <div className="space-y-2">
@@ -339,38 +413,50 @@ export default function ProfilePage() {
             
             {!isGuest && (
               <div className="space-y-2">
-                <Label>Profile Picture</Label>
-                <RadioGroup 
-                  value={photoURL || DEFAULT_AVATAR} 
-                  onValueChange={(value) => setPhotoURL(value)}
-                  className="grid grid-cols-5 gap-2 pt-2"
-                  aria-label="Select profile picture"
-                  disabled={isLoading || (!isFirebaseConfigured && !currentUser) || hasSocialProfilePicture}
-                >
-                  {emojiAvatars.map((avatar) => (
-                    <Label 
-                      key={avatar.id}
-                      htmlFor={avatar.id}
-                      className={cn(
-                        "relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-14 w-14",
-                        photoURL === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50',
-                        ((!isFirebaseConfigured && !currentUser) || isLoading || hasSocialProfilePicture) ? 'opacity-50 cursor-not-allowed' : ''
-                      )}
-                    >
-                      <RadioGroupItem value={avatar.emoji} id={avatar.id} className="sr-only" />
-                      <span className="text-3xl" aria-label={avatar.name}>
-                        {avatar.emoji}
-                      </span>
-                    </Label>
-                  ))}
-                </RadioGroup>
+                <div className="flex items-center justify-between">
+                   <Label>Profile Picture</Label>
+                   {!hasSocialProfilePicture && (
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button variant="outline" size="sm" disabled={isLoading}>
+                               <Smile className="mr-2 h-4 w-4" /> Choose Avatar
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-xl">
+                            <DialogHeader>
+                                <DialogTitle>Choose Your Avatar</DialogTitle>
+                                <DialogDescription>Select an avatar for your profile.</DialogDescription>
+                            </DialogHeader>
+                            <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-2 p-4 max-h-[60vh] overflow-y-auto">
+                                {emojiAvatars.map((avatar) => (
+                                <DialogTrigger asChild key={avatar.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPhotoURL(avatar.emoji)}
+                                        className={cn(
+                                        `relative flex flex-col items-center justify-center rounded-full border-2 p-1 cursor-pointer transition-all h-14 w-14`,
+                                        photoURL === avatar.emoji ? 'border-primary ring-2 ring-primary' : 'border-border hover:border-primary/50'
+                                        )}
+                                        aria-label={`Select avatar ${avatar.name}`}
+                                    >
+                                        <span className="text-3xl pointer-events-none" aria-hidden="true">
+                                        {avatar.emoji}
+                                        </span>
+                                    </button>
+                                </DialogTrigger>
+                                ))}
+                            </div>
+                        </DialogContent>
+                    </Dialog>
+                   )}
+                </div>
                 {hasSocialProfilePicture ? (
                    <p className="text-xs text-muted-foreground">
                     Your profile picture is automatically synced from your social media account and cannot be changed here.
                    </p>
                 ) : (
                    <p className="text-xs text-muted-foreground">
-                    Email/password accounts can choose a preset avatar.
+                    Email/password accounts can choose a preset avatar. Click the button to select one.
                    </p>
                 )}
               </div>
@@ -457,7 +543,7 @@ export default function ProfilePage() {
               <DialogTitle>Choose Your Guest Avatar</DialogTitle>
               <DialogDescription>Select an avatar for your guest session.</DialogDescription>
             </DialogHeader>
-            <div className="grid grid-cols-5 gap-2 p-4 max-h-[60vh] overflow-y-auto">
+            <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-7 gap-2 p-4 max-h-[60vh] overflow-y-auto">
               {emojiAvatars.map((avatar) => (
                 <button
                   key={avatar.id}
