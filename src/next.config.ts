@@ -2,14 +2,10 @@
 import type {NextConfig} from 'next';
 import withPWAInit from "@ducanh2912/next-pwa";
 
-const isDev = process.env.NODE_ENV === 'development';
-
 const withPWA = withPWAInit({
   dest: "public",
-  disable: isDev,
+  disable: false, // Explicitly enable PWA for production builds
   reloadOnOnline: false,
-  // display mode is now controlled by manifest.json
-  // display: 'fullscreen', 
   cacheOnFrontEndNav: true,
   aggressiveFrontEndNavCaching: true,
   workboxOptions: {
