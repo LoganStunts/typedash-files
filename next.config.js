@@ -1,19 +1,5 @@
 
 /** @type {import('next').NextConfig} */
-
-// This replaces the previous withPWAInit which was causing issues in some environments.
-// By handling the PWA configuration directly, we gain more control.
-const withPWA = require("@ducanh2912/next-pwa")({
-  dest: "public",
-  disable: process.env.NODE_ENV === "development", // Disable PWA in dev mode
-  reloadOnOnline: false,
-  cacheOnFrontEndNav: true,
-  aggressiveFrontEndNavCaching: true,
-  workboxOptions: {
-    disableDevLogs: true,
-  },
-});
-
 const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
@@ -34,4 +20,4 @@ const nextConfig = {
   },
 };
 
-module.exports = withPWA(nextConfig);
+module.exports = nextConfig;
