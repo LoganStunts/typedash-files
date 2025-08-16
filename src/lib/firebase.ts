@@ -2,12 +2,15 @@
 import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
+import { initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from "firebase/app-check";
 
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+const appCheckKey = process.env.NEXT_PUBLIC_FIREBASE_APP_CHECK_KEY;
 
 let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
+let appCheck: AppCheck | null = null;
 
 // Only initialize Firebase if the API key is provided
 if (apiKey && apiKey.trim() !== "") {
@@ -27,6 +30,15 @@ if (apiKey && apiKey.trim() !== "") {
   }
   auth = getAuth(app);
   db = getFirestore(app); // Initialize Firestore
+
+  // Initialize App Check only on the client side and if the key exists
+  if (typeof window !== 'undefined' && appCheckKey && appCheckKey.trim() !== "") {
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(appCheckKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  }
+
 } else {
   // Log a warning for the developer if Firebase is not configured.
   // This will be visible in the server console during build/dev and potentially in the browser console if this module is bundled for client.
@@ -38,5 +50,4 @@ if (apiKey && apiKey.trim() !== "") {
   }
 }
 
-export { app, auth, db };
-
+export { app, auth, db, appCheck };
