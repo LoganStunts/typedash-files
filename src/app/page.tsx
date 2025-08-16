@@ -298,7 +298,7 @@ export default function Home() {
               </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center text-center space-y-2 pt-2 text-foreground/90">
-              <div className="flex items-center space-x-3 text-primary">
+              <div className="flex items-center space-x-3 text-primary dark:text-foreground/90">
                   <Keyboard className="h-7 w-7" />
                   <Bluetooth className="h-7 w-7" />
               </div>
@@ -560,3 +560,4 @@ export default function Home() {
     </>
   );
 }
+ 
