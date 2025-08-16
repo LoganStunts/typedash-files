@@ -466,11 +466,13 @@ export default function Home() {
 
       <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24">
         <header className="flex flex-col items-center">
-          <div className="flex items-center justify-center gap-2">
-            <h1 className="text-5xl font-bold font-headline text-primary drop-shadow-sm">
-              TypeDash
-            </h1>
-          </div>
+          <Image
+            src="/TDHeader.png"
+            alt="TypeDash Header"
+            width={400}
+            height={100}
+            priority
+          />
           <p className="mt-2 text-lg text-muted-foreground">
             Sharpen Your Keystrokes, Master Your Speed.
           </p>
