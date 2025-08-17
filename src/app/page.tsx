@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "re
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2 } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Rss } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -46,7 +46,7 @@ import {
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import FriendActivityFeed from "@/components/FriendActivityFeed";
+import FriendActivityDialog from "@/components/FriendActivityDialog";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -65,6 +65,7 @@ export default function Home() {
   const router = useRouter();
 
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
+  const [isFriendFeedOpen, setIsFriendFeedOpen] = useState(false);
   
   const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const [guestNameInput, setGuestNameInput] = useState("");
@@ -94,6 +95,7 @@ export default function Home() {
   const handleStartPractice = (text: string) => {
     setPracticeChallenge(text);
     setIsScoreboardOpen(false); 
+    setIsFriendFeedOpen(false);
   };
 
   useEffect(() => {
@@ -428,6 +430,17 @@ export default function Home() {
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          {currentUser && !isGuest && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-primary px-2"
+              onClick={() => setIsFriendFeedOpen(true)}
+              title="View Friend Activity"
+            >
+              <Rss className="h-7 w-7" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -488,8 +501,6 @@ export default function Home() {
           onPracticeTestCompleted={() => setPracticeChallenge(null)}
           triggerRefresh={typingTestRefreshTrigger}
         />
-
-        <FriendActivityFeed onStartPractice={handleStartPractice} />
 
         {dailyTip && (
           <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
@@ -558,6 +569,11 @@ export default function Home() {
     <ScoreboardDialog 
       isOpen={isScoreboardOpen} 
       onOpenChange={setIsScoreboardOpen} 
+      onStartPractice={handleStartPractice}
+    />
+    <FriendActivityDialog
+      isOpen={isFriendFeedOpen}
+      onOpenChange={setIsFriendFeedOpen}
       onStartPractice={handleStartPractice}
     />
     </>

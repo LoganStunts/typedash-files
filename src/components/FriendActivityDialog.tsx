@@ -5,15 +5,25 @@ import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getFriendActivityFeed } from "@/services/scoreService";
 import type { ScoreEntry } from "@/types";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCcw, UserCircle, Users, Rss, Info } from "lucide-react";
+import { Loader2, RefreshCcw, UserCircle, Users, Rss } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDistanceToNow } from "date-fns";
 import WaveIcon from "./icons/WaveIcon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { ScrollArea } from "./ui/scroll-area";
+import { Card } from "./ui/card";
 
-interface FriendActivityFeedProps {
+interface FriendActivityDialogProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
   onStartPractice: (text: string) => void;
 }
 
@@ -65,8 +75,8 @@ const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onS
     );
 };
 
-export default function FriendActivityFeed({ onStartPractice }: FriendActivityFeedProps) {
-    const { currentUser, isGuest } = useAuth();
+export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPractice }: FriendActivityDialogProps) {
+    const { currentUser } = useAuth();
     const [activity, setActivity] = useState<ScoreEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -87,51 +97,53 @@ export default function FriendActivityFeed({ onStartPractice }: FriendActivityFe
     }, [currentUser]);
 
     useEffect(() => {
-        if (currentUser) {
+        if (isOpen && currentUser) {
             fetchActivity();
-        } else {
-            setIsLoading(false);
         }
-    }, [currentUser, fetchActivity]);
+    }, [isOpen, currentUser, fetchActivity]);
 
-    if (!currentUser || isGuest) {
-        return null; // Don't show the feed for guests or logged-out users
+    if (!currentUser) {
+        return null;
     }
     
     return (
-        <div className="w-full max-w-3xl">
-            <Card className="shadow-lg">
-                <CardHeader>
+        <Dialog open={isOpen} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col p-4 sm:p-6">
+                <DialogHeader>
                     <div className="flex items-center gap-3">
                         <Rss className="h-7 w-7 text-accent" />
                         <div>
-                            <CardTitle className="text-2xl">Friend Activity</CardTitle>
-                            <CardDescription>See what your friends have been up to.</CardDescription>
+                            <DialogTitle className="text-2xl">Friend Activity</DialogTitle>
+                            <DialogDescription>See what your friends have been up to.</DialogDescription>
                         </div>
                     </div>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? (
-                        <div className="flex justify-center items-center h-48">
-                            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                </DialogHeader>
+                <Card className="flex-1 min-h-0 border-0 shadow-none">
+                    <ScrollArea className="h-full pr-4 -mr-4">
+                        <div className="p-1">
+                        {isLoading ? (
+                            <div className="flex justify-center items-center h-64">
+                                <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                            </div>
+                        ) : error ? (
+                            <div className="text-center text-destructive py-8">{error}</div>
+                        ) : activity.length === 0 ? (
+                            <div className="text-center text-muted-foreground py-8 px-4 space-y-3">
+                                <WaveIcon className="h-16 w-16 mx-auto text-primary/30" />
+                                <p className="font-semibold text-lg">It's a bit quiet here...</p>
+                                <p className="text-sm">Once you add some friends and they complete a few tests, their activity will show up here!</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-2">
+                               {activity.map(item => (
+                                   <ActivityItem key={item.id} activity={item} onStartPractice={onStartPractice} />
+                               ))}
+                            </div>
+                        )}
                         </div>
-                    ) : error ? (
-                        <div className="text-center text-destructive">{error}</div>
-                    ) : activity.length === 0 ? (
-                        <div className="text-center text-muted-foreground py-8 px-4 space-y-3">
-                            <WaveIcon className="h-16 w-16 mx-auto text-primary/30" />
-                            <p className="font-semibold text-lg">It's a bit quiet here...</p>
-                            <p className="text-sm">Once you add some friends and they complete a few tests, their activity will show up here!</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-2 max-h-96 overflow-y-auto pr-2">
-                           {activity.map(item => (
-                               <ActivityItem key={item.id} activity={item} onStartPractice={onStartPractice} />
-                           ))}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        </div>
+                    </ScrollArea>
+                </Card>
+            </DialogContent>
+        </Dialog>
     );
 }
