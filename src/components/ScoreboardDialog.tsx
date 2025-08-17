@@ -236,11 +236,14 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
 
 
   useEffect(() => {
-    if (isOpen) {
-      // Set the initial tab when the dialog opens
-      setActiveTab(currentUser ? "friends" : "local");
+    if (isOpen && currentUser && activeTab !== "friends") {
+      // If the user is logged in, default to the "friends" tab.
+      setActiveTab("friends");
+    } else if (isOpen && !currentUser && activeTab !== "local") {
+      // If not logged in, default to "local"
+      setActiveTab("local");
     }
-  }, [isOpen, currentUser]);
+  }, [isOpen, currentUser, activeTab]);
 
 
   useEffect(() => {
@@ -356,7 +359,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       <Users className="h-16 w-16 text-primary/50" />
                       <div className="space-y-1">
                         <p className="text-lg font-semibold text-foreground">No friends yet!</p>
-                        <p className="text-sm">Go to your profile to share your link and add friends.</p>
+                        <p className="text-sm max-w-xs">Ready for some friendly competition? Share your link to add friends and climb the ranks together!</p>
                       </div>
                        <Button asChild onClick={() => onOpenChange(false)}>
                         <Link href="/profile">
