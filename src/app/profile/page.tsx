@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, LogOut, TrendingUp, BarChart, Smile } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, LogOut, TrendingUp, BarChart, Smile, Share2, Copy, Check } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import {
@@ -148,6 +148,9 @@ export default function ProfilePage() {
   const [scoreHistory, setScoreHistory] = useState<ScoreEntry[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
 
+  const [profileUrl, setProfileUrl] = useState<string | null>(null);
+  const [isLinkCopied, setIsLinkCopied] = useState(false);
+
 
   useEffect(() => {
     // This effect handles redirecting unauthenticated users.
@@ -172,6 +175,11 @@ export default function ProfilePage() {
       const hasSocialPic = (providerId === 'google.com' || providerId === 'facebook.com') && !!currentUser.photoURL;
       setHasSocialProfilePicture(hasSocialPic);
 
+      if (currentUser.profileToken) {
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        setProfileUrl(`${origin}/add-friend?token=${currentUser.profileToken}`);
+      }
+
       const fetchHistory = async () => {
         setIsLoadingHistory(true);
         const scores = await getUserScores(currentUser.uid, 15);
@@ -186,6 +194,13 @@ export default function ProfilePage() {
       setIsLoadingHistory(false);
     }
   }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured]);
+
+  const handleCopyLink = () => {
+    if (!profileUrl) return;
+    navigator.clipboard.writeText(profileUrl);
+    setIsLinkCopied(true);
+    setTimeout(() => setIsLinkCopied(false), 2000);
+  };
 
 
   const handleProfileUpdate = async (e: React.FormEvent) => {
@@ -296,7 +311,8 @@ export default function ProfilePage() {
       className="flex min-h-screen flex-col items-center justify-center p-4 bg-background"
       onClick={isGuest ? handleBackgroundClick : undefined}
     >
-      <Card className="w-full max-w-lg shadow-xl">
+      <div className="w-full max-w-lg space-y-4">
+      <Card className="shadow-xl">
         <CardHeader className="text-center">
         { (isGuest || currentUser) ? (
             isGuest ? (
@@ -437,45 +453,6 @@ export default function ProfilePage() {
             )}
           </form>
 
-          {currentUser && (
-            <>
-              <Separator className="my-6" />
-              <div className="space-y-4 text-center">
-                 <h3 className="text-xl font-semibold text-primary flex items-center justify-center gap-2">
-                  <TrendingUp />
-                  Performance Over Time
-                </h3>
-                {isLoadingHistory ? (
-                  <div className="flex items-center justify-center h-48">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                ) : scoreHistory.length > 1 ? (
-                  <div className="h-48 w-full">
-                    <ChartContainer config={chartConfig} className="h-full w-full">
-                      <ResponsiveContainer>
-                        <LineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }}>
-                          <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                          <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Line dataKey="wpm" type="monotone" stroke="var(--color-wpm)" strokeWidth={2} dot={false} />
-                          <Line dataKey="accuracy" type="monotone" stroke="var(--color-accuracy)" strokeWidth={2} dot={false} yAxisId="right" />
-                          <YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide={true} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                     <p className="text-xs text-muted-foreground">Showing last {scoreHistory.length} tests.</p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-4 bg-muted/50 rounded-lg">
-                    <BarChart className="h-8 w-8 mb-2" />
-                    <p className="font-semibold">Not enough data to display a chart.</p>
-                    <p className="text-sm">Complete a few more tests to see your progress here!</p>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
           {isGuest && (
             <div className="mt-8 text-center space-y-3">
                <Separator />
@@ -516,6 +493,78 @@ export default function ProfilePage() {
             </Button>
         </CardFooter>
       </Card>
+      
+      {currentUser && (
+        <Card className="w-full max-w-lg shadow-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl font-semibold text-primary">
+              <Share2 className="h-5 w-5" />
+              Share Profile
+            </CardTitle>
+            <CardDescription>
+              Share this permanent link with friends to let them add you.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {profileUrl ? (
+                <div className="flex items-center space-x-2">
+                  <Input value={profileUrl} readOnly className="text-sm text-muted-foreground" />
+                  <Button type="button" size="sm" variant="outline" onClick={handleCopyLink} className="shrink-0">
+                    {isLinkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                    <span className="ml-2">{isLinkCopied ? 'Copied!' : 'Copy'}</span>
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Generating your share link...</span>
+                </div>
+              )
+            }
+          </CardContent>
+        </Card>
+      )}
+
+      {currentUser && (
+        <Card className="w-full max-w-lg shadow-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl font-semibold text-primary">
+              <TrendingUp />
+              Performance Over Time
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {isLoadingHistory ? (
+              <div className="flex items-center justify-center h-48">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : scoreHistory.length > 1 ? (
+              <div className="h-48 w-full">
+                <ChartContainer config={chartConfig} className="h-full w-full">
+                  <ResponsiveContainer>
+                    <LineChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 0 }}>
+                      <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                      <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} fontSize={12} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Line dataKey="wpm" type="monotone" stroke="var(--color-wpm)" strokeWidth={2} dot={false} />
+                      <Line dataKey="accuracy" type="monotone" stroke="var(--color-accuracy)" strokeWidth={2} dot={false} yAxisId="right" />
+                      <YAxis yAxisId="right" orientation="right" domain={[0, 100]} hide={true} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+                 <p className="text-xs text-muted-foreground text-center mt-2">Showing last {scoreHistory.length} tests.</p>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center h-48 text-muted-foreground p-4 bg-muted/50 rounded-lg">
+                <BarChart className="h-8 w-8 mb-2" />
+                <p className="font-semibold">Not enough data to display a chart.</p>
+                <p className="text-sm">Complete a few more tests to see your progress here!</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+      </div>
     </main>
 
     <LoginDialog
@@ -567,3 +616,5 @@ export default function ProfilePage() {
 }
 
   
+
+    
