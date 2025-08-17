@@ -174,12 +174,7 @@ export default function ProfilePage() {
       const providerId = currentUser.providerData[0]?.providerId;
       const hasSocialPic = (providerId === 'google.com' || providerId === 'facebook.com') && !!currentUser.photoURL;
       setHasSocialProfilePicture(hasSocialPic);
-
-      if (currentUser.profileToken) {
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        setProfileUrl(`${origin}/add-friend?token=${currentUser.profileToken}`);
-      }
-
+      
       const fetchHistory = async () => {
         setIsLoadingHistory(true);
         const scores = await getUserScores(currentUser.uid, 15);
@@ -194,6 +189,15 @@ export default function ProfilePage() {
       setIsLoadingHistory(false);
     }
   }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured]);
+
+  // This separate effect now correctly handles generating the URL when the token becomes available.
+  useEffect(() => {
+    if (currentUser?.profileToken) {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      setProfileUrl(`${origin}/add-friend?token=${currentUser.profileToken}`);
+    }
+  }, [currentUser?.profileToken]);
+
 
   const handleCopyLink = () => {
     if (!profileUrl) return;
@@ -614,7 +618,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-  
-
-    
