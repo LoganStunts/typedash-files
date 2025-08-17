@@ -133,7 +133,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                                 <WaveIcon className="h-16 w-16 mx-auto text-primary/30" />
                                 <div className="space-y-1">
                                     <p className="font-semibold text-lg text-foreground">It's a bit quiet here...</p>
-                                    <p className="text-sm">Once you add some friends, their recent scores will show up here!</p>
+                                    <p className="text-sm">Share your profile link to add friends and see their latest high scores!</p>
                                 </div>
                                 <Button asChild onClick={() => onOpenChange(false)}>
                                     <Link href="/profile">
