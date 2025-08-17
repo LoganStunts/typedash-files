@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2, Users } from "lucide-react";
+import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2, Users, Share2 } from "lucide-react";
 import { getLocalScores, getOnlineScores, clearLocalScores, getOnlineHighscoreForUser } from "@/services/scoreService";
 import { getFriends } from '@/services/friendService';
 import type { ScoreEntry, Difficulty, Friend } from "@/types";
@@ -44,6 +44,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
 
 interface ScoreboardDialogProps {
@@ -154,9 +155,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   
   const { isFirebaseConfigured, currentUser } = useAuth();
   
-  // Set the default tab based on whether the user is logged in
-  const defaultTab = currentUser ? "friends" : "local";
-  const [activeTab, setActiveTab] = useState(defaultTab);
+  const [activeTab, setActiveTab] = useState(currentUser ? "friends" : "local");
 
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | 'all'>('all');
 
@@ -237,16 +236,12 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
 
 
   useEffect(() => {
-    // When the dialog opens, if the current active tab doesn't make sense
-    // (e.g., 'friends' tab for a logged-out user), switch to a sensible default.
     if (isOpen) {
-      if (activeTab === 'friends' && !currentUser) {
-        setActiveTab('local');
-      } else if (activeTab === 'local' && currentUser) {
-        setActiveTab('friends');
-      }
+      // Set the initial tab when the dialog opens
+      setActiveTab(currentUser ? "friends" : "local");
     }
-  }, [isOpen, currentUser, activeTab]);
+  }, [isOpen, currentUser]);
+
 
   useEffect(() => {
     if (isOpen) {
@@ -357,12 +352,18 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       <Button onClick={fetchFriendsScores} variant="outline" className="mt-4">Retry</Button>
                     </div>
                   ) : displayedFriendScores.length === 0 ? (
-                    <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
-                      <Users className="h-16 w-16 mb-3 text-primary/50" />
-                      <p className="text-lg">No friends yet!</p>
-                      <p className="text-sm">
-                        Go to your profile to share your link and add friends.
-                      </p>
+                    <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4 space-y-3">
+                      <Users className="h-16 w-16 text-primary/50" />
+                      <div className="space-y-1">
+                        <p className="text-lg font-semibold text-foreground">No friends yet!</p>
+                        <p className="text-sm">Go to your profile to share your link and add friends.</p>
+                      </div>
+                       <Button asChild onClick={() => onOpenChange(false)}>
+                        <Link href="/profile">
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share Profile Link
+                        </Link>
+                      </Button>
                     </div>
                   ) : (
                     <>
