@@ -13,13 +13,14 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCcw, UserCircle, Users, Rss } from "lucide-react";
+import { Loader2, RefreshCcw, UserCircle, Users, Share2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDistanceToNow } from "date-fns";
 import WaveIcon from "./icons/WaveIcon";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ScrollArea } from "./ui/scroll-area";
 import { Card } from "./ui/card";
+import Link from "next/link";
 
 interface FriendActivityDialogProps {
   isOpen: boolean;
@@ -111,7 +112,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
             <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col p-4 sm:p-6">
                 <DialogHeader>
                     <div className="flex items-center gap-3">
-                        <Rss className="h-7 w-7 text-accent" />
+                        <Users className="h-7 w-7 text-accent" />
                         <div>
                             <DialogTitle className="text-2xl">Friend Activity</DialogTitle>
                             <DialogDescription>See what your friends have been up to.</DialogDescription>
@@ -128,10 +129,18 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                         ) : error ? (
                             <div className="text-center text-destructive py-8">{error}</div>
                         ) : activity.length === 0 ? (
-                            <div className="text-center text-muted-foreground py-8 px-4 space-y-3">
+                            <div className="text-center text-muted-foreground py-8 px-4 space-y-4">
                                 <WaveIcon className="h-16 w-16 mx-auto text-primary/30" />
-                                <p className="font-semibold text-lg">It's a bit quiet here...</p>
-                                <p className="text-sm">Once you add some friends and they complete a few tests, their activity will show up here!</p>
+                                <div className="space-y-1">
+                                    <p className="font-semibold text-lg text-foreground">It's a bit quiet here...</p>
+                                    <p className="text-sm">Once you add some friends, their recent scores will show up here!</p>
+                                </div>
+                                <Button asChild onClick={() => onOpenChange(false)}>
+                                    <Link href="/profile">
+                                        <Share2 className="mr-2 h-4 w-4" />
+                                        Share Profile Link
+                                    </Link>
+                                </Button>
                             </div>
                         ) : (
                             <div className="space-y-2">
