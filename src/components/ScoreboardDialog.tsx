@@ -82,7 +82,7 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
             const displayName = score.displayName || 'Anonymous';
             const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
             
-            const scoreDate = score.timestamp instanceof Date ? score.timestamp : score.timestamp.toDate();
+            const scoreDate = score.timestamp instanceof Date ? score.timestamp : new Date(score.timestamp as any);
 
             return (
               <TableRow
@@ -186,7 +186,11 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     setIsLoadingOnline(true);
     setErrorOnline(null);
     try {
-      const scores = await getOnlineScores(50);
+      let scores = await getOnlineScores(50);
+      // Filter out the current user's score from the general online leaderboard
+      if (currentUser) {
+        scores = scores.filter(score => score.userId !== currentUser.uid);
+      }
       setOnlineScores(scores);
     } catch (err) {
       setErrorOnline("Failed to load online rankings.");
@@ -194,7 +198,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     } finally {
       setIsLoadingOnline(false);
     }
-  }, [isFirebaseConfigured]);
+  }, [isFirebaseConfigured, currentUser]);
 
   const fetchFriendsScores = useCallback(async () => {
     if (!currentUser) {
@@ -217,8 +221,8 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
         validScores.sort((a, b) => {
             if (b.score !== a.score) return b.score - a.score;
             if (b.wpm !== a.wpm) return b.wpm - a.wpm;
-            const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : (a.timestamp as any).toMillis();
-            const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : (b.timestamp as any).toMillis();
+            const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : new Date(a.timestamp as any).getTime();
+            const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : new Date(b.timestamp as any).getTime();
             return timeB - timeA;
         });
 
@@ -491,3 +495,5 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
+    
