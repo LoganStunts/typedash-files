@@ -31,6 +31,8 @@ const PromptInputSchema = z.object({
   difficultyInstructions: z.string().describe('Detailed instructions for the AI based on the chosen difficulty.'),
 });
 
+const FALLBACK_TEXT = "The quick brown fox jumps over the lazy dog. This sentence is a classic pangram, which means it contains every letter of the alphabet. It's often used for testing typewriters and computer keyboards. When you can type this efficiently, you are on your way to becoming a skilled typist. Keep practicing!";
+
 export async function generateTypingText(input: GenerateTypingTextInput): Promise<GenerateTypingTextOutput> {
   return generateTypingTextFlow(input);
 }
@@ -62,7 +64,7 @@ Ensure you use appropriate accents, special characters, and punctuation for the 
 - For French (fr): ç, é, à, è, ù, â, ê, î, ô, û, ë, ï, ü, œ
 - For German (de): ä, ö, ü, ß
 - For Italian (it): à, è, é, ì, ò, ó, ù
-- For Portuguese (pt): ç, á, â, ã, à, é, ê, í, ó, ô, õ, ú
+- For Portuguese (pt): ç, á, â, ã, à, à, é, ê, í, ó, ô, õ, ú
 
 Language: {{{language}}}
 `,
@@ -78,7 +80,6 @@ const generateTypingTextFlow = ai.defineFlow(
     outputSchema: GenerateTypingTextOutputSchema,
   },
   async (input) => {
-    // Ensure language defaults to 'en' if not provided.
     const language = input.language || 'en';
     const difficulty = input.difficulty || 'intermediate';
 
@@ -102,31 +103,20 @@ const generateTypingTextFlow = ai.defineFlow(
     };
 
     let output: GenerateTypingTextOutput | undefined;
-    const maxRetries = 3;
-    let attempt = 0;
 
-    while (attempt < maxRetries) {
-      try {
-        const result = await typingTextPrompt(promptInputForLLM);
-        if (result.output) {
-          output = result.output;
-          break; // Success, exit loop
-        }
-        attempt++; // Increment attempt if output is null/undefined to avoid infinite loop
-      } catch (error) {
-        attempt++;
-        if (attempt >= maxRetries) {
-          // If it's the last attempt, re-throw the error to be handled by the caller
-          console.error("AI text generation failed after multiple retries.", error);
-          throw error;
-        }
-        // Wait for a short period before retrying
-        await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+    try {
+      const result = await typingTextPrompt(promptInputForLLM);
+      if (result.output) {
+        output = result.output;
       }
+    } catch (error) {
+      console.error("AI text generation failed. This can be due to API rate limits (429) or other errors. Falling back to a static paragraph.", error);
+      // Fallback logic is handled below if output remains undefined.
     }
     
-    if (!output) {
-      throw new Error("Failed to generate typing text. No output from AI after retries.");
+    // If AI generation failed or returned no output, use the fallback text.
+    if (!output?.text) {
+      return { text: FALLBACK_TEXT };
     }
     
     // Normalize punctuation to avoid issues with smart quotes/dashes that don't match standard keyboard characters.
