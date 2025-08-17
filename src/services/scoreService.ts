@@ -17,8 +17,10 @@ import {
   getDoc,
   updateDoc,
   setDoc,
+  collectionGroup,
 } from "firebase/firestore";
-import type { ScoreEntry, NewScoreData } from "@/types";
+import type { ScoreEntry, NewScoreData, Friend } from "@/types";
+import { getFriends } from "./friendService";
 
 const LOCAL_SCORES_KEY = "typedash-local-scores";
 const MAX_LOCAL_SCORES = 50;
@@ -333,4 +335,46 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
     console.error("Error fetching online scores: ", error);
     return [];
   }
+}
+
+/**
+ * Fetches recent scores from all friends of a given user.
+ * @param userId The UID of the user whose friends' activity to fetch.
+ * @param count The max number of activity entries to return.
+ * @returns A promise that resolves to an array of ScoreEntry objects.
+ */
+export async function getFriendActivityFeed(userId: string, count: number = 20): Promise<ScoreEntry[]> {
+    if (!db) {
+        console.warn("Firestore (db) is not initialized. Cannot fetch friend activity.");
+        return [];
+    }
+    try {
+        const friends = await getFriends(userId);
+        if (friends.length === 0) {
+            return []; // No friends, no activity.
+        }
+
+        const friendIds = friends.map(f => f.friendId);
+        const allActivity: ScoreEntry[] = [];
+        
+        // This is not the most performant query for massive friend lists, but it's effective for this app's scale.
+        // A more scalable solution might involve a denormalized "activity" collection.
+        for (const friendId of friendIds) {
+            const friendScores = await getUserScores(friendId, 5); // Get latest 5 scores per friend
+            allActivity.push(...friendScores);
+        }
+
+        // Sort all collected scores by timestamp descending
+        allActivity.sort((a, b) => {
+            const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : (a.timestamp as Timestamp).toMillis();
+            const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : (b.timestamp as Timestamp).toMillis();
+            return timeB - timeA;
+        });
+
+        return allActivity.slice(0, count);
+
+    } catch (error) {
+        console.error("Error fetching friend activity feed:", error);
+        return [];
+    }
 }
