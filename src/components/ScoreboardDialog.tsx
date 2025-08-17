@@ -236,11 +236,11 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
 
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !activeTab) {
       const initialTab = currentUser ? "friends" : "local";
       setActiveTab(initialTab);
     }
-  }, [isOpen, currentUser]);
+  }, [isOpen, currentUser, activeTab]);
 
 
   useEffect(() => {
@@ -317,17 +317,19 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                           </TabsTrigger>
                       </TabsList>
                       
-                      <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
-                          <SelectTrigger className="w-full sm:w-[180px]">
-                              <SelectValue placeholder="Filter by difficulty" />
-                          </SelectTrigger>
-                          <SelectContent>
-                              <SelectItem value="all">All Levels</SelectItem>
-                              <SelectItem value="beginner">Beginner</SelectItem>
-                              <SelectItem value="intermediate">Intermediate</SelectItem>
-                              <SelectItem value="expert">Expert</SelectItem>
-                          </SelectContent>
-                      </Select>
+                      {activeTab !== 'online' && (
+                        <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
+                            <SelectTrigger className="w-full sm:w-[180px]">
+                                <SelectValue placeholder="Filter by difficulty" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Levels</SelectItem>
+                                <SelectItem value="beginner">Beginner</SelectItem>
+                                <SelectItem value="intermediate">Intermediate</SelectItem>
+                                <SelectItem value="expert">Expert</SelectItem>
+                            </SelectContent>
+                        </Select>
+                      )}
                   </div>
                 </div>
               </div>
@@ -487,3 +489,4 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
+
