@@ -199,11 +199,33 @@ export default function ProfilePage() {
   }, [currentUser?.profileToken]);
 
 
-  const handleCopyLink = () => {
-    if (!profileUrl) return;
-    navigator.clipboard.writeText(profileUrl);
-    setIsLinkCopied(true);
-    setTimeout(() => setIsLinkCopied(false), 2000);
+  const handleShare = async () => {
+    if (!profileUrl || !currentUser?.displayName) return;
+
+    const shareData = {
+      title: 'TypeDash Friend Request',
+      text: `Add me as a friend on TypeDash!`,
+      url: profileUrl,
+    };
+
+    try {
+      // Use the Web Share API if available
+      if (navigator.share) {
+        await navigator.share(shareData);
+        console.log('Profile shared successfully');
+      } else {
+        // Fallback for browsers that do not support the Web Share API
+        navigator.clipboard.writeText(profileUrl);
+        setIsLinkCopied(true);
+        setTimeout(() => setIsLinkCopied(false), 2000);
+      }
+    } catch (err) {
+      console.error('Error sharing profile:', err);
+      // Fallback to clipboard if sharing fails
+      navigator.clipboard.writeText(profileUrl);
+      setIsLinkCopied(true);
+      setTimeout(() => setIsLinkCopied(false), 2000);
+    }
   };
 
 
@@ -513,9 +535,9 @@ export default function ProfilePage() {
             {profileUrl ? (
                 <div className="flex items-center space-x-2">
                   <Input value={profileUrl} readOnly className="text-sm text-muted-foreground" />
-                  <Button type="button" size="sm" variant="outline" onClick={handleCopyLink} className="shrink-0">
-                    {isLinkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                    <span className="ml-2">{isLinkCopied ? 'Copied!' : 'Copy'}</span>
+                  <Button type="button" size="sm" variant="outline" onClick={handleShare} className="shrink-0">
+                    {isLinkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
+                    <span className="ml-2">{isLinkCopied ? 'Copied!' : 'Share'}</span>
                   </Button>
                 </div>
               ) : (
