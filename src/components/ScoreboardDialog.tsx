@@ -236,14 +236,11 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
 
 
   useEffect(() => {
-    if (isOpen && currentUser && activeTab !== "friends") {
-      // If the user is logged in, default to the "friends" tab.
-      setActiveTab("friends");
-    } else if (isOpen && !currentUser && activeTab !== "local") {
-      // If not logged in, default to "local"
-      setActiveTab("local");
+    if (isOpen) {
+      const initialTab = currentUser ? "friends" : "local";
+      setActiveTab(initialTab);
     }
-  }, [isOpen, currentUser, activeTab]);
+  }, [isOpen, currentUser]);
 
 
   useEffect(() => {
