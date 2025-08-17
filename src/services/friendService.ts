@@ -13,6 +13,7 @@ import {
   writeBatch,
   getDoc,
 } from "firebase/firestore";
+import type { Friend } from "@/types";
 
 const USERS_COLLECTION = "users";
 const FRIENDS_SUBCOLLECTION = "friends";
@@ -114,4 +115,33 @@ export async function addFriendByToken(token: string, currentUser: User): Promis
         console.error("Error adding friend by token:", error);
         return { success: false, error: "An internal error occurred while adding the friend.", status: "error" };
     }
+}
+
+/**
+ * Fetches the list of friends for a given user.
+ * @param userId The UID of the user whose friends to fetch.
+ * @returns A promise that resolves to an array of Friend objects.
+ */
+export async function getFriends(userId: string): Promise<Friend[]> {
+  if (!db) {
+    console.warn("Firestore (db) is not initialized. Cannot fetch friends.");
+    return [];
+  }
+  try {
+    const friendsRef = collection(db, USERS_COLLECTION, userId, FRIENDS_SUBCOLLECTION);
+    const querySnapshot = await getDocs(friendsRef);
+    const friends: Friend[] = [];
+    querySnapshot.forEach((doc) => {
+      const data = doc.data();
+      friends.push({
+        friendId: data.friendId,
+        displayName: data.displayName,
+        photoURL: data.photoURL,
+      });
+    });
+    return friends;
+  } catch (error) {
+    console.error("Error fetching friends:", error);
+    return [];
+  }
 }

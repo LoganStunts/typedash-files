@@ -21,3 +21,9 @@ export interface ScoreEntry {
 }
 
 export type NewScoreData = Omit<ScoreEntry, 'id' | 'timestamp' | 'userId' | 'displayName'>;
+
+export interface Friend {
+    friendId: string;
+    displayName: string | null;
+    photoURL: string | null;
+}
