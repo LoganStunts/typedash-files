@@ -46,6 +46,7 @@ import {
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import FriendActivityFeed from "@/components/FriendActivityFeed";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -488,6 +489,8 @@ export default function Home() {
           triggerRefresh={typingTestRefreshTrigger}
         />
 
+        <FriendActivityFeed onStartPractice={handleStartPractice} />
+
         {dailyTip && (
           <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
             <div className="flex items-center justify-center gap-2">
@@ -560,4 +563,3 @@ export default function Home() {
     </>
   );
 }
- 
