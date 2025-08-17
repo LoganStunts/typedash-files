@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "re
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Rss } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -438,7 +438,7 @@ export default function Home() {
               onClick={() => setIsFriendFeedOpen(true)}
               title="View Friend Activity"
             >
-              <Rss className="h-7 w-7" />
+              <Users className="h-7 w-7" />
             </Button>
           )}
           <Button
