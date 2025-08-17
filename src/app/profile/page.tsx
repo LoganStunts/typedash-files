@@ -524,37 +524,6 @@ export default function ProfilePage() {
         <Card className="w-full max-w-lg shadow-xl">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-xl font-semibold text-primary">
-              <Share2 className="h-5 w-5" />
-              Share Profile
-            </CardTitle>
-            <CardDescription>
-              Share this permanent link with friends to let them add you.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {profileUrl ? (
-                <div className="flex items-center space-x-2">
-                  <Input value={profileUrl} readOnly className="text-sm text-muted-foreground" />
-                  <Button type="button" size="sm" variant="outline" onClick={handleShare} className="shrink-0">
-                    {isLinkCopied ? <Check className="h-4 w-4 text-green-500" /> : <Share2 className="h-4 w-4" />}
-                    <span className="ml-2">{isLinkCopied ? 'Copied!' : 'Share'}</span>
-                  </Button>
-                </div>
-              ) : (
-                <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating your share link...</span>
-                </div>
-              )
-            }
-          </CardContent>
-        </Card>
-      )}
-
-      {currentUser && (
-        <Card className="w-full max-w-lg shadow-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl font-semibold text-primary">
               <TrendingUp />
               Performance Over Time
             </CardTitle>
@@ -590,6 +559,35 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
       )}
+
+      {currentUser && (
+        <Card className="w-full max-w-lg shadow-xl">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-xl font-semibold text-primary">
+              <Share2 className="h-5 w-5" />
+              Invite Friends
+            </CardTitle>
+            <CardDescription>
+              Share your personal link to let friends add you on TypeDash.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex justify-center">
+            {profileUrl ? (
+                <Button type="button" size="lg" onClick={handleShare} className="shrink-0 bg-accent hover:bg-accent/90 text-accent-foreground">
+                  {isLinkCopied ? <Check className="h-5 w-5" /> : <Share2 className="h-5 w-5" />}
+                  <span className="ml-2">{isLinkCopied ? 'Copied!' : 'Share Invite Link'}</span>
+                </Button>
+              ) : (
+                <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Generating your share link...</span>
+                </div>
+              )
+            }
+          </CardContent>
+        </Card>
+      )}
+
       </div>
     </main>
 
