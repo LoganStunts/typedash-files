@@ -358,8 +358,8 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                     <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4 space-y-3">
                       <Users className="h-16 w-16 text-primary/50" />
                       <div className="space-y-1">
-                        <p className="text-lg font-semibold text-foreground">No friends yet!</p>
-                        <p className="text-sm max-w-xs">Ready for some friendly competition? Share your link to add friends and climb the ranks together!</p>
+                        <p className="text-lg font-semibold text-foreground">Ready for some friendly competition?</p>
+                        <p className="text-sm max-w-xs">Share your link to add friends and climb the ranks together!</p>
                       </div>
                        <Button asChild onClick={() => onOpenChange(false)}>
                         <Link href="/profile">
@@ -398,10 +398,23 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       </p>
                     </div>
                   ) : (
-                    <>
+                    <div className="flex flex-col h-full">
                       <ScoreboardHeader />
                       <ScoreboardBody scores={displayedLocalScores} onOpenDetails={handleOpenDetails} />
-                    </>
+                      <div className="flex-shrink-0 mt-auto p-2 text-right">
+                         <AlertDialogTrigger asChild>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="border-destructive text-destructive hover:bg-destructive/10"
+                              disabled={isResetting || localScores.length === 0}
+                            >
+                              {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                              Reset All Local Scores
+                            </Button>
+                          </AlertDialogTrigger>
+                      </div>
+                    </div>
                   )}
                 </TabsContent>
                 <TabsContent value="online" className="h-full flex flex-col data-[state=inactive]:hidden rounded-md border mt-0">
@@ -441,28 +454,6 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                 </TabsContent>
               </div>
             </Tabs>
-
-            {/* Footer Area */}
-            <div className="flex-shrink-0 mt-4 pt-4 border-t">
-              <div className="flex justify-between items-center">
-                <div>
-                  {activeTab === 'local' && (
-                    <AlertDialogTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-destructive text-destructive hover:bg-destructive/10"
-                        disabled={isResetting || localScores.length === 0}
-                      >
-                        {isResetting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
-                        Reset All Local Scores
-                      </Button>
-                    </AlertDialogTrigger>
-                  )}
-                </div>
-                <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-              </div>
-            </div>
           </DialogContent>
         </Dialog>
         
@@ -499,5 +490,3 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
-
-    
