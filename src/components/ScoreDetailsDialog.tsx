@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import type { ScoreEntry } from "@/types";
+import type { ScoreEntry, Challenge } from "@/types";
 import { format } from "date-fns";
 import { Trophy, Clock, Target, BarChart, AlertCircle, CheckCircle, TextQuote, Signal, UserCircle, RefreshCcw, BrainCircuit } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,7 +23,7 @@ interface ScoreDetailsDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   score: ScoreEntry | null;
-  onStartPractice: (text: string) => void;
+  onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void;
 }
 
 const StatItem: React.FC<{ icon: React.ElementType, label: string, value: string | number }> = ({ icon: Icon, label, value }) => (
@@ -47,7 +47,7 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
 
   const handlePracticeClick = () => {
     if (score?.challengeText) {
-      onStartPractice(score.challengeText);
+      onStartPractice(score.challengeText, score.difficulty);
       onOpenChange(false); // Close this dialog
     }
   };
@@ -128,3 +128,5 @@ export default function ScoreDetailsDialog({ isOpen, onOpenChange, score, onStar
     </Dialog>
   );
 }
+
+    

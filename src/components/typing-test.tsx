@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { generateTypingText } from "@/ai/flows/generate-typing-text-flow";
 import { useAuth } from "@/context/AuthContext";
 import { addLocalScore, addOnlineScore, getOnlineHighscoreForUser } from "@/services/scoreService";
-import type { NewScoreData, Difficulty } from "@/types";
+import type { NewScoreData, Difficulty, Challenge } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
 import { Input } from './ui/input';
 
@@ -48,8 +48,8 @@ const TYPING_TIPS = [
 interface TypingTestProps {
   onOpenLoginDialog: () => void;
   onOpenSignupDialog: () => void;
-  practiceChallenge: string | null;
-  onPracticeTestCompleted: () => void;
+  challenge: Challenge | null;
+  onChallengeCompleted: () => void;
   triggerRefresh?: number;
 }
 
@@ -166,7 +166,7 @@ const calculateComplexity = (text: string) => {
     return Math.min(Math.max(multiplier, 1.0), 1.5); // Ensure it's between 1.0 and 1.5
 };
 
-export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted, triggerRefresh }: TypingTestProps) {
+export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, challenge, onChallengeCompleted, triggerRefresh }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
   const originalChallengeText = useRef<string>("");
   
@@ -208,6 +208,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   
   const isErrorState = words.length > 0 && words[0].word === "Error:";
   const isPracticeMode = selectedDifficulty === 'practice';
+  const isChallengePractice = !!challenge;
   
   const resetTest = useCallback((isNewTest: boolean = false) => {
     setTestStarted(false);
@@ -232,10 +233,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     previousInput.current = "";
 
 
-    if (isNewTest && practiceChallenge) {
-      onPracticeTestCompleted();
+    if (isNewTest && challenge) {
+      onChallengeCompleted();
     }
-  }, [practiceChallenge, onPracticeTestCompleted]);
+  }, [challenge, onChallengeCompleted]);
   
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
@@ -303,12 +304,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         console.warn("Could not read difficulty from localStorage", e);
       }
 
-      if (practiceChallenge) {
-        const practiceWords = practiceChallenge.trim().split(/\s+/).filter(Boolean);
-        const wordsWithKeys = practiceWords.map((word, index) => ({ word, key: `${index}-${word}` }));
+      if (challenge) {
+        const challengeWords = challenge.text.trim().split(/\s+/).filter(Boolean);
+        const wordsWithKeys = challengeWords.map((word, index) => ({ word, key: `${index}-${word}` }));
         setWords(wordsWithKeys);
-        setSelectedDifficulty('practice');
-        originalChallengeText.current = practiceWords.join(' ');
+        setSelectedDifficulty(challenge.difficulty);
+        originalChallengeText.current = challengeWords.join(' ');
         setIsLoadingText(false);
         resetTest();
       } else {
@@ -318,7 +319,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     };
     init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [practiceChallenge, triggerRefresh]);
+  }, [challenge, triggerRefresh]);
 
 
   useEffect(() => {
@@ -418,43 +419,46 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     setAccuracy(finalAccuracy);
     setScore(finalScore);
     setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0, complexity: complexityMultiplier });
-
-    const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
-    const scoreData: NewScoreData = {
-      wpm: finalWpm,
-      accuracy: finalAccuracy,
-      score: finalScore,
-      uncorrectedErrors: incorrectWords, 
-      correctedErrors: correctedErrors,
-      timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
-      challengeWordCount: originalWords.length,
-      challengeText: originalChallengeText.current,
-      difficulty: selectedDifficulty,
-      complexityMultiplier: complexityMultiplier,
-      userPhotoUrl: currentUserPhotoUrl,
-    };
     
-    if (currentUser) {
-        addOnlineScore(scoreData, currentUser);
-    } else {
-        addLocalScore(scoreData, guestName || "Anonymous");
-    }
-
-    if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
-      const checkOnlineScore = async () => {
-        const oldHighscore = await getOnlineHighscoreForUser(currentUser.uid);
-        if (finalScore > (oldHighscore?.score || 0)) {
-            latestScoreData.current = scoreData;
-            setPostScoreDialogOpen(true);
-        }
+    // Only save score if it's not a challenge practice run
+    if (!isChallengePractice) {
+      const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
+      const scoreData: NewScoreData = {
+        wpm: finalWpm,
+        accuracy: finalAccuracy,
+        score: finalScore,
+        uncorrectedErrors: incorrectWords, 
+        correctedErrors: correctedErrors,
+        timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
+        challengeWordCount: originalWords.length,
+        challengeText: originalChallengeText.current,
+        difficulty: selectedDifficulty,
+        complexityMultiplier: complexityMultiplier,
+        userPhotoUrl: currentUserPhotoUrl,
       };
-      checkOnlineScore();
+      
+      if (currentUser) {
+          addOnlineScore(scoreData, currentUser);
+      } else {
+          addLocalScore(scoreData, guestName || "Anonymous");
+      }
+
+      if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
+        const checkOnlineScore = async () => {
+          const oldHighscore = await getOnlineHighscoreForUser(currentUser.uid);
+          if (finalScore > (oldHighscore?.score || 0)) {
+              latestScoreData.current = scoreData;
+              setPostScoreDialogOpen(true);
+          }
+        };
+        checkOnlineScore();
+      }
     }
     
-    if (practiceChallenge) {
-      onPracticeTestCompleted();
+    if (challenge) {
+      onChallengeCompleted();
     }
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onPracticeTestCompleted, practiceChallenge, correctedErrors]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, isChallengePractice, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onChallengeCompleted, challenge, correctedErrors]);
 
   const handlePostScore = async () => {
     if (!latestScoreData.current || !currentUser) return;
@@ -645,12 +649,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
               <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
               {!isLoadingText && !isErrorState && !testFinished && (
                 <p className="text-sm text-muted-foreground mt-1">
-                  {words.length} words
+                  {isChallengePractice ? `${words.length} words (Practice - No Saving)` : `${words.length} words`}
                 </p>
               )}
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)} disabled={!!practiceChallenge}>
+              <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)} disabled={isChallengePractice}>
                 <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
                   <SelectValue placeholder="Difficulty" />
                 </SelectTrigger>
@@ -661,7 +665,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                   <SelectItem value="expert">Expert</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={!!practiceChallenge}>
+              <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={isChallengePractice}>
                 <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Language" />
@@ -851,9 +855,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                       <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
                     </div>
                     <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
+                      {!isChallengePractice && (
                         <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
                           <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
                         </Button>
+                      )}
                     </div>
                     <div className="flex items-center justify-center gap-3 pt-4 border-t border-border/50">
                         <Button onClick={handleTryAgain} variant="outline" size="lg">
@@ -891,15 +897,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       <ScoreboardDialog 
         isOpen={isScoreboardOpen} 
         onOpenChange={setIsScoreboardOpen} 
-        onStartPractice={(text) => {
-          onPracticeTestCompleted();
-          const practiceWords = text.trim().split(/\s+/).filter(Boolean);
-          const wordsWithKeys = practiceWords.map((word, index) => ({ word, key: `${index}-${word}` }));
-          setWords(wordsWithKeys);
-          setSelectedDifficulty('practice');
-          originalChallengeText.current = practiceWords.join(' ');
-          setIsLoadingText(false);
-          resetTest();
+        onStartPractice={(text, difficulty) => {
+          onChallengeCompleted();
+          setChallenge({ text, difficulty });
           setIsScoreboardOpen(false);
         }}
       />
@@ -923,3 +923,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     </>
   );
 }
+
+    

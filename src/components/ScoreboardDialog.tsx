@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2, Users, Share2 } from "lucide-react";
 import { getLocalScores, getOnlineScores, clearLocalScores, getOnlineHighscoreForUser } from "@/services/scoreService";
 import { getFriends } from '@/services/friendService';
-import type { ScoreEntry, Difficulty, Friend } from "@/types";
+import type { ScoreEntry, Difficulty, Friend, Challenge } from "@/types";
 import { format, formatDistanceToNow } from "date-fns";
 import ScoreDetailsDialog from "./ScoreDetailsDialog"; 
 import { useAuth } from "@/context/AuthContext";
@@ -50,7 +50,7 @@ import Link from 'next/link';
 interface ScoreboardDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onStartPractice: (text: string) => void;
+  onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void;
 }
 
 const capitalize = (s: string | undefined) => {
@@ -490,3 +490,4 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   );
 }
 
+    

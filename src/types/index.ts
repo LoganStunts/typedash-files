@@ -28,3 +28,10 @@ export interface Friend {
     displayName: string | null;
     photoURL: string | null;
 }
+
+export interface Challenge {
+  text: string;
+  difficulty: Difficulty;
+}
+
+    

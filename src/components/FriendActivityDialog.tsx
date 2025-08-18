@@ -4,7 +4,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getFriendActivityFeed } from "@/services/scoreService";
-import type { ScoreEntry } from "@/types";
+import type { ScoreEntry, Challenge } from "@/types";
 import {
   Dialog,
   DialogContent,
@@ -25,10 +25,10 @@ import Link from "next/link";
 interface FriendActivityDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onStartPractice: (text: string) => void;
+  onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void;
 }
 
-const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onStartPractice: (text: string) => void }) => {
+const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void }) => {
     const isUrl = activity.userPhotoUrl && activity.userPhotoUrl.startsWith('http');
     const displayName = activity.displayName || 'Anonymous';
     const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
@@ -62,7 +62,7 @@ const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onS
                     <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => onStartPractice(activity.challengeText)}
+                        onClick={() => onStartPractice(activity.challengeText, activity.difficulty)}
                         className="shrink-0"
                     >
                         <RefreshCcw className="h-5 w-5" />
@@ -156,3 +156,5 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         </Dialog>
     );
 }
+
+    

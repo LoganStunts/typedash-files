@@ -47,6 +47,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import FriendActivityDialog from "@/components/FriendActivityDialog";
+import type { Challenge } from "@/types";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -77,7 +78,7 @@ export default function Home() {
   const [isInitialCheckComplete, setIsInitialCheckComplete] = useState(false);
   const [typingTestRefreshTrigger, setTypingTestRefreshTrigger] = useState(0);
 
-  const [practiceChallenge, setPracticeChallenge] = useState<string | null>(null);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
 
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | null>(null);
   const [dailyTip, setDailyTip] = useState<string>("");
@@ -92,8 +93,8 @@ export default function Home() {
     setTypingTestRefreshTrigger(prev => prev + 1);
   }, []);
 
-  const handleStartPractice = (text: string) => {
-    setPracticeChallenge(text);
+  const handleStartPractice = (text: string, difficulty: Challenge['difficulty']) => {
+    setChallenge({ text, difficulty });
     setIsScoreboardOpen(false); 
     setIsFriendFeedOpen(false);
   };
@@ -110,7 +111,7 @@ export default function Home() {
       const sharedText = sessionStorage.getItem(SHARED_TEXT_SESSION_KEY);
       if (sharedText) {
         sessionStorage.removeItem(SHARED_TEXT_SESSION_KEY); // Clear it after use
-        handleStartPractice(sharedText);
+        handleStartPractice(sharedText, 'intermediate'); // Default to intermediate for shared text
       }
     } catch (e) {
       console.error("Could not read shared text from sessionStorage", e);
@@ -497,8 +498,8 @@ export default function Home() {
         <TypingTest
           onOpenLoginDialog={() => setIsLoginDialogOpen(true)}
           onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
-          practiceChallenge={practiceChallenge}
-          onPracticeTestCompleted={() => setPracticeChallenge(null)}
+          challenge={challenge}
+          onChallengeCompleted={() => setChallenge(null)}
           triggerRefresh={typingTestRefreshTrigger}
         />
 
@@ -542,7 +543,7 @@ export default function Home() {
         )}
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
-            <p className="text-md font-semibold text-primary">Playing as {guestName || "Guest"}</p>
+            <p className="text-md font-semibold">Playing as {guestName || "Guest"}</p>
              <p className="text-sm text-muted-foreground mt-1">
                 Your scores are saved locally.{" "}
                 <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
@@ -579,3 +580,5 @@ export default function Home() {
     </>
   );
 }
+
+    
