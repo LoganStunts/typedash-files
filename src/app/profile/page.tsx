@@ -23,7 +23,6 @@ import { cn } from "@/lib/utils";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import { Separator } from "@/components/ui/separator";
-import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 import { validateGuestName } from "@/ai/flows/validate-guest-name-flow";
 import { Skeleton } from "@/components/ui/skeleton";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -221,7 +220,7 @@ export default function ProfilePage() {
       }
     } catch (err) {
       console.error('Error sharing profile:', err);
-      // Fallback to clipboard if sharing fails
+      // Fallback to sharing fails
       navigator.clipboard.writeText(profileUrl);
       setIsLinkCopied(true);
       setTimeout(() => setIsLinkCopied(false), 2000);
@@ -261,16 +260,10 @@ export default function ProfilePage() {
     }
 
     try {
-        const validationResult = await validateUserName({ name: displayName, userIdToExclude: currentUser.uid });
-        if (!validationResult.isValid) {
-            setNameError(validationResult.reason || "This name is not available.");
-            setIsLoading(false);
-            return;
-        }
-
+        // For authenticated users, we are now only updating the photoURL (avatar)
         if (isFirebaseConfigured && updateUserProfile) {
-            await updateUserProfile({ displayName, photoURL });
-            console.log("Profile updated successfully.");
+            await updateUserProfile({ photoURL });
+            console.log("Profile avatar updated successfully.");
             router.push('/');
         } else {
             console.error("Profile cannot be updated. User not logged in or Firebase not configured.");
@@ -326,7 +319,7 @@ export default function ProfilePage() {
     accuracy: score.accuracy,
   }));
 
-  const effectiveDisplayName = isGuest ? (editableGuestName || "Guest") : (currentUser?.displayName || displayName || "User");
+  const effectiveDisplayName = isGuest ? (currentGuestName || "Guest") : (currentUser?.displayName || displayName || "User");
   const currentAvatar = isGuest ? (guestAvatarUrl || DEFAULT_AVATAR) : (photoURL || DEFAULT_AVATAR);
   const isCurrentAvatarUrl = typeof currentAvatar === 'string' && currentAvatar.startsWith('http');
   const effectiveEmail = currentUser?.email || (isGuest ? "N/A (Guest)" : "Not logged in");
@@ -395,26 +388,42 @@ export default function ProfilePage() {
           
            <form onSubmit={handleProfileUpdate} className="space-y-6">
             {!isGuest && (
-              <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={effectiveEmail} disabled className="bg-muted/50" />
-              </div>
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" type="email" value={effectiveEmail} disabled className="bg-muted/50" />
+                </div>
+                <div className="space-y-2">
+                    <Label htmlFor="displayName">Display Name</Label>
+                    <Input
+                        id="displayName"
+                        type="text"
+                        value={displayName}
+                        disabled // Display name is now always disabled for authenticated users
+                        className="bg-muted/50"
+                    />
+                    <p className="text-xs text-muted-foreground">Display names are permanent to maintain leaderboard integrity.</p>
+                </div>
+              </>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="displayName">{isGuest ? "Guest Name" : "Display Name"}</Label>
-              <Input
-                id="displayName"
-                type="text"
-                value={isGuest ? editableGuestName : displayName}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                  setNameError(null);
-                  isGuest ? setEditableGuestName(e.target.value) : setDisplayName(e.target.value)
-                }}
-                placeholder={isGuest ? "Guest" : "Your Name"}
-                disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser)}
-              />
-              {nameError && <p className="text-sm text-destructive mt-1">{nameError}</p>}
-            </div>
+
+            {isGuest && (
+                 <div className="space-y-2">
+                    <Label htmlFor="displayName">Guest Name</Label>
+                    <Input
+                        id="displayName"
+                        type="text"
+                        value={editableGuestName}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                        setNameError(null);
+                        setEditableGuestName(e.target.value)
+                        }}
+                        placeholder="Guest"
+                        disabled={isLoading}
+                    />
+                    {nameError && <p className="text-sm text-destructive mt-1">{nameError}</p>}
+                </div>
+            )}
             
             {!isGuest && !hasSocialProfilePicture && (
               <div className="space-y-2">
@@ -454,7 +463,7 @@ export default function ProfilePage() {
                     </Dialog>
                 </div>
                  <p className="text-xs text-muted-foreground">
-                    Email/password accounts can choose a preset avatar. Click the button to select one.
+                    You can change your avatar. Click the button to select one.
                  </p>
               </div>
             )}
@@ -464,7 +473,7 @@ export default function ProfilePage() {
                 </p>
             )}
 
-            {!hasSocialProfilePicture && (
+            {(isGuest || (currentUser && !hasSocialProfilePicture)) && (
               <div className="flex justify-center">
                 <Button 
                   type="submit" 

@@ -93,29 +93,38 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const docSnap = await getDoc(userDocRef);
         const isNewUser = !docSnap.exists();
 
-        const nameToSave = details.displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
-        const photoToSave = details.photoURL !== undefined ? details.photoURL : (user.photoURL || null);
-
+        // On first creation, use the provided details or fallback.
+        // On subsequent updates, use only what's explicitly passed in `details`.
         const userData: DocumentData = {
-            displayName: nameToSave,
-            normalizedDisplayName: nameToSave.toLowerCase(),
-            email: user.email,
-            photoURL: photoToSave,
             lastLogin: serverTimestamp(),
         };
 
         if (isNewUser) {
+            const nameToSave = details.displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
+            const photoToSave = details.photoURL !== undefined ? details.photoURL : (user.photoURL || null);
+            
+            userData.displayName = nameToSave;
+            userData.normalizedDisplayName = nameToSave.toLowerCase();
+            userData.email = user.email;
+            userData.photoURL = photoToSave;
             userData.createdAt = serverTimestamp();
-            // Generate a unique token for new users
             userData.profileToken = `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 9)}`;
-            await setDoc(userDocRef, userData);
-        } else {
-            await updateDoc(userDocRef, userData);
-        }
 
-        // If the user's auth profile is out of sync, update it.
-        if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
-            await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
+            await setDoc(userDocRef, userData);
+            
+            // If the user's auth profile is out of sync, update it.
+            if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
+                await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
+            }
+        } else {
+            // Only update fields that are explicitly passed in `details` for existing users
+            if(details.photoURL !== undefined) userData.photoURL = details.photoURL;
+            // Note: displayName is now permanent and not updated here.
+            await updateDoc(userDocRef, userData);
+
+            if(details.photoURL !== undefined && user.photoURL !== details.photoURL) {
+                await updateProfile(user, { photoURL: details.photoURL });
+            }
         }
     } catch (error) {
         console.error("Error updating user document in Firestore:", error);
@@ -298,7 +307,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const { currentUser: authUser } = firebaseAuthInstance;
     
     // Call our reliable document updater. The onSnapshot listener will handle UI updates.
-    await updateUserDocument(authUser, data);
+    // We only pass photoURL as displayName is no longer editable.
+    await updateUserDocument(authUser, { photoURL: data.photoURL });
   };
 
   const deleteCurrentUserFunc = async () => {
@@ -416,5 +426,3 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-    

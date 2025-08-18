@@ -192,34 +192,6 @@ export async function getUserScores(userId: string, count: number = 50): Promise
     }
 }
 
-export async function updateUserScoresDisplayName(userId: string, newDisplayName: string, newPhotoUrl: string | null): Promise<void> {
-  if (!db) {
-    console.warn("Firestore (db) is not initialized. Cannot update user scores.");
-    return;
-  }
-  
-  const batch = writeBatch(db);
-
-  // Update main leaderboard doc
-  const userLeaderboardDocRef = doc(db, LEADERBOARD_COLLECTION, userId);
-  batch.update(userLeaderboardDocRef, { displayName: newDisplayName, userPhotoUrl: newPhotoUrl });
-
-  // Update all historical score docs
-  const scoresHistoryCollectionRef = collection(db, USERS_COLLECTION, userId, 'scores');
-  const scoresSnapshot = await getDocs(scoresHistoryCollectionRef);
-  scoresSnapshot.forEach(doc => {
-      batch.update(doc.ref, { displayName: newDisplayName, userPhotoUrl: newPhotoUrl });
-  });
-
-  try {
-    await batch.commit();
-    console.log(`Successfully updated display name in all scores for user ${userId}.`);
-  } catch (error) {
-    console.error(`Error updating display name for user ${userId}:`, error);
-  }
-}
-
-
 export async function addOnlineScore(
   scoreData: NewScoreData,
   user: FirebaseUser
