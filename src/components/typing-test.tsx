@@ -54,6 +54,8 @@ interface TypingTestProps {
 }
 
 const TEST_DURATION_SECONDS = 60;
+const ACCURACY_PENALTY_PER_BACKSPACE = 0.25;
+
 
 type WordWithKey = {
   word: string;
@@ -402,9 +404,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
     const elapsedTimeMinutes = Math.max(elapsedTimeSeconds / 60, 1 / 60); 
     
     const finalWpm = Math.floor(Math.max(0, (correctCharsForWPM / 5) / elapsedTimeMinutes));
-    const finalAccuracy = (isPracticeMode ? correctWords + incorrectWords : originalWords.length) > 0 
-        ? Math.round((correctWords / (isPracticeMode ? correctWords + incorrectWords : originalWords.length)) * 100) 
-        : 0;
+    const totalWordsForAccuracy = isPracticeMode ? correctWords + incorrectWords : originalWords.length;
+    const baseAccuracy = totalWordsForAccuracy > 0 ? (correctWords / totalWordsForAccuracy) * 100 : 0;
+    
+    // Apply penalty for corrected errors (backspaces)
+    const penalty = correctedErrors * ACCURACY_PENALTY_PER_BACKSPACE;
+    const finalAccuracy = Math.max(0, Math.round(baseAccuracy - penalty));
 
     const complexityMultiplier = isPracticeMode ? 1.0 : calculateComplexity(originalChallengeText.current);
     const finalScore = Math.floor((finalWpm * (finalAccuracy / 100)) * complexityMultiplier * 100);
