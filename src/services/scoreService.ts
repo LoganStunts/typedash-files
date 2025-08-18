@@ -181,6 +181,7 @@ export async function getUserScores(userId: string, count: number = 50): Promise
                 challengeWordCount: data.challengeWordCount,
                 challengeText: data.challengeText,
                 difficulty: data.difficulty,
+                complexityMultiplier: data.complexityMultiplier,
                 timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0),
             });
         });
@@ -274,6 +275,7 @@ export async function getOnlineHighscoreForUser(userId: string): Promise<ScoreEn
           wpm: data.wpm,
           accuracy: data.accuracy,
           difficulty: data.difficulty,
+          complexityMultiplier: data.complexityMultiplier,
           timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0),
           displayName: data.displayName || null,
           userPhotoUrl: data.userPhotoUrl || null,
@@ -325,6 +327,7 @@ export async function getOnlineScores(count: number = 20): Promise<ScoreEntry[]>
           challengeWordCount: data.challengeWordCount,
           challengeText: data.challengeText,
           difficulty: data.difficulty,
+          complexityMultiplier: data.complexityMultiplier,
           timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0),
         });
       }

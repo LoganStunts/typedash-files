@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -122,6 +122,48 @@ const Word = React.memo(function WordDisplay({
 });
 Word.displayName = 'Word';
 
+const calculateComplexity = (text: string) => {
+    if (!text) return 1.0;
+
+    const weights = {
+        uppercase: 0.15,      // Each uppercase letter
+        number: 0.25,         // Each number
+        symbol: 0.35,         // Symbols like $, %, &, etc.
+        punctuation: 0.2,     // Common punctuation like " ' , . ; :
+        uniqueWords: 0.005,   // For each unique word
+        longWords: 0.1,       // For words longer than 7 characters
+    };
+
+    let complexityScore = 0;
+    const words = text.split(/\s+/);
+    const uniqueWords = new Set(words.map(w => w.toLowerCase()));
+
+    // Character-level analysis
+    for (const char of text) {
+        if (/[A-Z]/.test(char)) complexityScore += weights.uppercase;
+        else if (/[0-9]/.test(char)) complexityScore += weights.number;
+        else if (/[!"#$%&'()*+,-./:;<=>?@[\\\]^_`{|}~]/.test(char)) {
+            if (/[',.;:]/.test(char)) {
+                complexityScore += weights.punctuation;
+            } else {
+                complexityScore += weights.symbol;
+            }
+        }
+    }
+
+    // Word-level analysis
+    complexityScore += uniqueWords.size * weights.uniqueWords;
+    words.forEach(word => {
+        if (word.length > 7) complexityScore += weights.longWords;
+    });
+
+    // Normalize score and convert to a multiplier
+    const normalizedScore = complexityScore / text.length;
+    // Multiplier starts at 1.0 and goes up. Capped at 1.5 to prevent extreme values.
+    const multiplier = 1.0 + (normalizedScore * 2); // The '2' is a scaling factor, adjustable
+    return Math.min(Math.max(multiplier, 1.0), 1.5); // Ensure it's between 1.0 and 1.5
+};
+
 export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, practiceChallenge, onPracticeTestCompleted, triggerRefresh }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
   const originalChallengeText = useRef<string>("");
@@ -146,7 +188,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
   const [wpm, setWpm] = useState<number>(0);
   const [accuracy, setAccuracy] = useState<number>(100);
   const [score, setScore] = useState<number>(0);
-  const [finalStats, setFinalStats] = useState<{ correct: number, incorrect: number, correctChars: number, incorrectChars: number } | null>(null);
+  const [finalStats, setFinalStats] = useState<{ correct: number, incorrect: number, correctChars: number, incorrectChars: number, complexity: number } | null>(null);
 
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
@@ -364,12 +406,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
         ? Math.round((correctWords / (isPracticeMode ? correctWords + incorrectWords : originalWords.length)) * 100) 
         : 0;
 
-    const finalScore = Math.floor(Math.max(0, finalWpm) * (finalAccuracy / 100) * 100);
+    const complexityMultiplier = isPracticeMode ? 1.0 : calculateComplexity(originalChallengeText.current);
+    const finalScore = Math.floor((finalWpm * (finalAccuracy / 100)) * complexityMultiplier * 100);
 
     setWpm(finalWpm);
     setAccuracy(finalAccuracy);
     setScore(finalScore);
-    setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0 });
+    setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0, complexity: complexityMultiplier });
 
     const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
     const scoreData: NewScoreData = {
@@ -382,6 +425,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
       challengeWordCount: originalWords.length,
       challengeText: originalChallengeText.current,
       difficulty: selectedDifficulty,
+      complexityMultiplier: complexityMultiplier,
       userPhotoUrl: currentUserPhotoUrl,
     };
     
@@ -795,6 +839,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, prac
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
                       <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score.toLocaleString()}</span></div>
                       <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
+                       {finalStats?.complexity && finalStats.complexity > 1 && (
+                        <div><span className="font-semibold">Complexity Bonus:</span> <span className="text-accent float-right">x{finalStats.complexity.toFixed(2)}</span></div>
+                      )}
                       <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
                       <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
                     </div>

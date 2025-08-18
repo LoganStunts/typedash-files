@@ -17,6 +17,7 @@ export interface ScoreEntry {
   challengeWordCount: number;
   challengeText: string; 
   difficulty: Difficulty;
+  complexityMultiplier?: number; // Optional complexity bonus multiplier
   timestamp: Date | Timestamp; // Date for local, Firestore Timestamp for online (converted to Date on fetch)
 }
 
