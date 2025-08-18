@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit, Ban } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -55,6 +55,7 @@ interface TypingTestProps {
 
 const TEST_DURATION_SECONDS = 60;
 const ACCURACY_PENALTY_PER_BACKSPACE = 0.25;
+const MAX_WPM_LIMIT = 300;
 
 
 type WordWithKey = {
@@ -191,6 +192,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   const [accuracy, setAccuracy] = useState<number>(100);
   const [score, setScore] = useState<number>(0);
   const [finalStats, setFinalStats] = useState<{ correct: number, incorrect: number, correctChars: number, incorrectChars: number, complexity: number } | null>(null);
+  const [isCheating, setIsCheating] = useState(false);
 
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
@@ -223,6 +225,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     setAccuracy(100);
     setScore(0);
     setFinalStats(null);
+    setIsCheating(false);
     setTimeRemaining(TEST_DURATION_SECONDS);
     setElapsedTime(0);
     setTestStartTime(null);
@@ -420,39 +423,42 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     setScore(finalScore);
     setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0, complexity: complexityMultiplier });
     
-    // Only save score if it's not a challenge practice run
-    if (!isChallengePractice) {
-      const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
-      const scoreData: NewScoreData = {
-        wpm: finalWpm,
-        accuracy: finalAccuracy,
-        score: finalScore,
-        uncorrectedErrors: incorrectWords, 
-        correctedErrors: correctedErrors,
-        timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
-        challengeWordCount: originalWords.length,
-        challengeText: originalChallengeText.current,
-        difficulty: selectedDifficulty,
-        complexityMultiplier: complexityMultiplier,
-        userPhotoUrl: currentUserPhotoUrl,
-      };
-      
-      if (currentUser) {
-          addOnlineScore(scoreData, currentUser);
-      } else {
-          addLocalScore(scoreData, guestName || "Anonymous");
-      }
-
-      if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
-        const checkOnlineScore = async () => {
-          const oldHighscore = await getOnlineHighscoreForUser(currentUser.uid);
-          if (finalScore > (oldHighscore?.score || 0)) {
-              latestScoreData.current = scoreData;
-              setPostScoreDialogOpen(true);
-          }
+    // Anti-cheat check
+    if (finalWpm > MAX_WPM_LIMIT) {
+        setIsCheating(true);
+        // Don't save score if cheating is detected
+    } else if (!isChallengePractice) {
+        const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
+        const scoreData: NewScoreData = {
+          wpm: finalWpm,
+          accuracy: finalAccuracy,
+          score: finalScore,
+          uncorrectedErrors: incorrectWords, 
+          correctedErrors: correctedErrors,
+          timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
+          challengeWordCount: originalWords.length,
+          challengeText: originalChallengeText.current,
+          difficulty: selectedDifficulty,
+          complexityMultiplier: complexityMultiplier,
+          userPhotoUrl: currentUserPhotoUrl,
         };
-        checkOnlineScore();
-      }
+        
+        if (currentUser) {
+            addOnlineScore(scoreData, currentUser);
+        } else {
+            addLocalScore(scoreData, guestName || "Anonymous");
+        }
+  
+        if (currentUser && isFirebaseConfigured && selectedDifficulty === 'expert') {
+          const checkOnlineScore = async () => {
+            const oldHighscore = await getOnlineHighscoreForUser(currentUser.uid);
+            if (finalScore > (oldHighscore?.score || 0)) {
+                latestScoreData.current = scoreData;
+                setPostScoreDialogOpen(true);
+            }
+          };
+          checkOnlineScore();
+        }
     }
     
     if (challenge) {
@@ -839,29 +845,45 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           ) : (
             <Card className="text-center p-3 sm:p-4 bg-green-500/10 dark:bg-green-800/20 border-green-500/50 rounded-lg shadow-md">
                 <CardHeader className="p-0 mb-1 sm:mb-2">
-                    <CardTitle className="text-lg sm:text-xl text-primary">Test Completed!</CardTitle>
+                    <CardTitle className="text-lg sm:text-xl text-primary">
+                        {isCheating ? 'Cheating Detected' : 'Test Completed!'}
+                    </CardTitle>
                 </CardHeader>
                 <CardContent className="mt-2 space-y-3 text-xs sm:text-sm">
-                    <div className="text-center">
-                        <p className="text-sm text-muted-foreground">Words Per Minute</p>
-                        <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
-                      <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score.toLocaleString()}</span></div>
-                      <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
-                       {finalStats?.complexity && finalStats.complexity > 1 && (
-                        <div><span className="font-semibold">Complexity Bonus:</span> <span className="text-accent float-right">x{finalStats.complexity.toFixed(2)}</span></div>
-                      )}
-                      <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
-                      <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
-                    </div>
-                    <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
-                      {!isChallengePractice && (
-                        <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
-                          <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
-                        </Button>
-                      )}
-                    </div>
+                    {isCheating ? (
+                        <div className="flex flex-col items-center justify-center space-y-3 py-4">
+                            <Ban className="h-12 w-12 text-destructive" />
+                            <p className="text-base font-semibold text-destructive">
+                                Nice try, cheater!
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                                This app is for fair use. Your score was not saved.
+                            </p>
+                        </div>
+                    ) : (
+                      <>
+                        <div className="text-center">
+                            <p className="text-sm text-muted-foreground">Words Per Minute</p>
+                            <p className="text-4xl font-bold text-primary drop-shadow-sm">{wpm}</p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-2 sm:gap-x-4 gap-y-0.5 text-left mx-auto max-w-xs text-xs md:text-sm">
+                          <div><span className="font-semibold">Score:</span> <span className="text-primary float-right">{score.toLocaleString()}</span></div>
+                          <div><span className="font-semibold">Accuracy:</span> <span className="text-primary float-right">{accuracy}%</span></div>
+                           {finalStats?.complexity && finalStats.complexity > 1 && (
+                            <div><span className="font-semibold">Complexity Bonus:</span> <span className="text-accent float-right">x{finalStats.complexity.toFixed(2)}</span></div>
+                          )}
+                          <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
+                          <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
+                        </div>
+                        <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
+                          {!isChallengePractice && (
+                            <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
+                              <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    )}
                     <div className="flex items-center justify-center gap-3 pt-4 border-t border-border/50">
                         <Button onClick={handleTryAgain} variant="outline" size="lg">
                             <RefreshCcw className="mr-2 h-5 w-5" />
@@ -881,7 +903,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                      <p className="text-xs text-muted-foreground pt-4">
                         Press <kbd>Spacebar</kbd> or <kbd>Enter</kbd> to start the next test.
                     </p>
-                    {typingTip && (
+                    {!isCheating && typingTip && (
                         <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border/50">
                             <div className="flex items-center gap-2">
                                 <Lightbulb className="h-5 w-5 text-yellow-400" />
@@ -924,3 +946,4 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
+
