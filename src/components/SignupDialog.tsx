@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle, Eye, EyeOff } from "lucide-react";
+import { Loader2, AlertTriangle, Eye, EyeOff, WifiOff } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -44,9 +44,10 @@ interface SignupDialogProps {
   onOpenChange: (open: boolean) => void;
   onSwitchToLogin: () => void;
   onGuestContinue: () => void;
+  isOnline: boolean;
 }
 
-export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, onGuestContinue }: SignupDialogProps) {
+export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, onGuestContinue, isOnline }: SignupDialogProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
@@ -92,7 +93,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   }, [isSubmitSuccessful, reset]);
 
   const onSubmit: SubmitHandler<SignupFormInputs> = async (data) => {
-    if (!isFirebaseConfigured) return;
+    if (!isFirebaseConfigured || !isOnline) return;
     setIsLoading(true);
     clearErrors();
 
@@ -132,7 +133,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   };
 
   const handleSocialSignup = async (provider: "google" | "facebook") => {
-    if (!isFirebaseConfigured) return;
+    if (!isFirebaseConfigured || !isOnline) return;
     if (provider === "google") setIsGoogleLoading(true);
     if (provider === "facebook") setIsFacebookLoading(true);
     clearErrors("root.serverError");
@@ -167,6 +168,12 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
           <DialogDescription>Join TypeDash and start improving your speed.</DialogDescription>
         </DialogHeader>
         <div className="px-6 py-4">
+           {!isOnline && (
+             <div className="mb-4 flex items-center justify-center gap-x-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                <WifiOff className="h-4 w-4 flex-shrink-0" />
+                <p>Sign up is unavailable offline.</p>
+            </div>
+          )}
           {!isFirebaseConfigured && (
              <div className="mb-4 p-3 sm:p-4 bg-destructive/10 border border-destructive text-destructive rounded-md flex items-start space-x-2">
               <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-0.5" />
@@ -185,12 +192,12 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
             )}
             <div className="space-y-2">
               <Label htmlFor="displayName-signup">Display Name</Label>
-              <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured || isLoading} onChange={() => clearErrors("displayName")} />
+              <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("displayName")} />
               {errors.displayName && <p className="text-sm text-destructive">{errors.displayName.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="email-signup">Email</Label>
-              <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading} onChange={() => clearErrors("email")} />
+              <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("email")} />
               {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
             </div>
             <div className="relative space-y-2">
@@ -200,7 +207,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
                 type={showPassword ? 'text' : 'password'}
                 {...register("password")}
                 placeholder="••••••••"
-                disabled={!isFirebaseConfigured || isLoading}
+                disabled={!isFirebaseConfigured || isLoading || !isOnline}
                 className="pr-10"
                 onChange={() => clearErrors("password")}
               />
@@ -223,7 +230,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
                 type={showConfirmPassword ? 'text' : 'password'}
                 {...register("confirmPassword")}
                 placeholder="••••••••"
-                disabled={!isFirebaseConfigured || isLoading}
+                disabled={!isFirebaseConfigured || isLoading || !isOnline}
                 className="pr-10"
                  onChange={() => clearErrors("confirmPassword")}
               />
@@ -248,12 +255,12 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
                   setValue("agreeToTOS", checked as boolean, { shouldValidate: true });
                 }}
                 aria-label="Agree to Terms of Service"
-                disabled={!isFirebaseConfigured}
+                disabled={!isFirebaseConfigured || !isOnline}
               />
               <div className="grid gap-1.5 leading-none">
                 <label
                   htmlFor="agreeToTOS-signup"
-                  className={`text-sm font-medium leading-none ${!isFirebaseConfigured ? 'text-muted-foreground opacity-50' : 'peer-disabled:cursor-not-allowed peer-disabled:opacity-70'}`}
+                  className={`text-sm font-medium leading-none ${!isFirebaseConfigured || !isOnline ? 'text-muted-foreground opacity-50' : 'peer-disabled:cursor-not-allowed peer-disabled:opacity-70'}`}
                 >
                   I agree to the{" "}
                   <a href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
@@ -264,7 +271,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
               </div>
             </div>
 
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}>
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up"}
             </Button>
           </form>
@@ -285,7 +292,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
               variant="outline" 
               className="w-full" 
               onClick={() => handleSocialSignup("google")}
-              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
+              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}
             >
               {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path></svg>}
               Sign up with Google
@@ -294,7 +301,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
               variant="outline" 
               className="w-full" 
               onClick={() => handleSocialSignup("facebook")}
-              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured}
+              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}
             >
               {isFacebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="facebook" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"></path></svg>}
               Sign up with Facebook
@@ -304,7 +311,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
         <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
             <p className="text-center text-sm text-muted-foreground">
                 Already have an account?{" "}
-                <Button variant="link" className="p-0 h-auto text-primary" onClick={onSwitchToLogin}>
+                <Button variant="link" className="p-0 h-auto text-primary" onClick={onSwitchToLogin} disabled={!isOnline}>
                     Login
                 </Button>
             </p>

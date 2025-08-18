@@ -13,7 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCcw, UserCircle, Users, Share2 } from "lucide-react";
+import { Loader2, RefreshCcw, UserCircle, Users, Share2, WifiOff } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDistanceToNow } from "date-fns";
 import WaveIcon from "./icons/WaveIcon";
@@ -26,6 +26,7 @@ interface FriendActivityDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void;
+  isOnline: boolean;
 }
 
 const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void }) => {
@@ -76,14 +77,17 @@ const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onS
     );
 };
 
-export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPractice }: FriendActivityDialogProps) {
+export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPractice, isOnline }: FriendActivityDialogProps) {
     const { currentUser } = useAuth();
     const [activity, setActivity] = useState<ScoreEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     const fetchActivity = useCallback(async () => {
-        if (!currentUser) return;
+        if (!currentUser || !isOnline) {
+             if(!isOnline) setError("Friend activity is unavailable offline.");
+            return;
+        }
         setIsLoading(true);
         setError(null);
         try {
@@ -95,7 +99,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         } finally {
             setIsLoading(false);
         }
-    }, [currentUser]);
+    }, [currentUser, isOnline]);
 
     useEffect(() => {
         if (isOpen && currentUser) {
@@ -122,7 +126,13 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                 <Card className="flex-1 min-h-0 border-0 shadow-none">
                     <ScrollArea className="h-full pr-4 -mr-4">
                         <div className="p-1">
-                        {isLoading ? (
+                        {!isOnline ? (
+                             <div className="flex flex-col justify-center items-center h-64 text-muted-foreground text-center p-4">
+                                <WifiOff className="h-16 w-16 mb-3 text-primary/50" />
+                                <p className="font-semibold text-lg">You are offline</p>
+                                <p className="text-sm mt-1">Friend activity is unavailable while offline.</p>
+                            </div>
+                        ) : isLoading ? (
                             <div className="flex justify-center items-center h-64">
                                 <Loader2 className="h-10 w-10 animate-spin text-primary" />
                             </div>
@@ -156,5 +166,3 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         </Dialog>
     );
 }
-
-    

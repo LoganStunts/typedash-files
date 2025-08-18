@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "re
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users, WifiOff } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -285,7 +285,7 @@ export default function Home() {
     const item = (
       <DropdownMenuItem
         onClick={handleSubscribe}
-        disabled={!vapidKeyExists || notificationPermission === 'denied'}
+        disabled={!vapidKeyExists || notificationPermission === 'denied' || !isOnline}
         className={notificationPermission === 'granted' ? 'font-semibold text-green-600 dark:text-green-400' : ''}
       >
         {notificationPermission === 'granted' ? (
@@ -352,10 +352,16 @@ export default function Home() {
                       if (guestNameError) setGuestNameError(null);
                     }}
                     className="mt-1"
+                    disabled={!isOnline}
                   />
+                   {!isOnline && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Name validation is disabled while offline.
+                    </p>
+                  )}
                   {guestNameError && <p className="text-sm text-destructive mt-1">{guestNameError}</p>}
               </div>
-              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isGuestLoading}>
+              <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isGuestLoading || !isOnline}>
                   {isGuestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <User className="mr-2 h-4 w-4" />}
                    Continue as {guestNameInput.trim() || "Guest"}
               </Button>
@@ -369,13 +375,18 @@ export default function Home() {
                     <span className="bg-background px-2 text-muted-foreground">OR</span>
                 </div>
             </div>
-            <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading}>
+            <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading || !isOnline}>
                 Sign In / Sign Up
             </Button>
+            {!isOnline && (
+              <p className="text-xs text-muted-foreground text-center mt-2">
+                Sign in/up is disabled while offline.
+              </p>
+            )}
       </DialogContent>
     </Dialog>
 
-    <CompleteProfileDialog isOpen={isCompleteProfileOpen} />
+    <CompleteProfileDialog isOpen={isCompleteProfileOpen} isOnline={isOnline} />
 
     <LoginDialog
         isOpen={isLoginDialogOpen}
@@ -385,6 +396,7 @@ export default function Home() {
             setIsLoginDialogOpen(false);
             signInAsGuest(guestNameInput || "Guest"); 
         }}
+        isOnline={isOnline}
     />
     <SignupDialog
         isOpen={isSignupDialogOpen}
@@ -394,6 +406,7 @@ export default function Home() {
             setIsSignupDialogOpen(false);
             signInAsGuest(guestNameInput || "Guest");
         }}
+        isOnline={isOnline}
     />
     <AlertDialog open={isDeleteAccountDialogOpen} onOpenChange={setIsDeleteAccountDialogOpen}>
         <AlertDialogContent>
@@ -423,7 +436,7 @@ export default function Home() {
     <main className="relative flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0 z-10">
         <div className="flex items-center gap-1 sm:gap-2">
-          <UserProfileAvatar onOpenLoginDialog={() => setIsLoginDialogOpen(true)} />
+          <UserProfileAvatar onOpenLoginDialog={() => setIsLoginDialogOpen(true)} isOnline={isOnline} />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary px-2">
@@ -455,6 +468,7 @@ export default function Home() {
                       setDeleteError(null);
                       setIsDeleteAccountDialogOpen(true);
                     }}
+                    disabled={!isOnline}
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete Account
@@ -470,6 +484,7 @@ export default function Home() {
               className="text-muted-foreground hover:text-primary px-2"
               onClick={() => setIsFriendFeedOpen(true)}
               title="View Friend Activity"
+              disabled={!isOnline}
             >
               <Users className="h-7 w-7" />
             </Button>
@@ -486,19 +501,6 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
-           {!isOnline && (
-            <Tooltip>
-              <TooltipTrigger>
-                <div className="flex items-center gap-1 text-muted-foreground text-xs p-1.5 rounded-md bg-muted/80">
-                  <WifiOff className="h-4 w-4" />
-                  <span className="hidden sm:inline">Offline</span>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>You are offline. Online features are disabled.</p>
-              </TooltipContent>
-            </Tooltip>
-           )}
           {!loading && (currentUser || isGuest) ? (
             <Button
               variant={isGuest ? 'default' : 'outline'}
@@ -511,10 +513,10 @@ export default function Home() {
             </Button>
           ) : !loading && !currentUser && !isGuest && isFirebaseConfigured ? (
             <div className="flex gap-1 sm:gap-2">
-              <Button onClick={() => setIsLoginDialogOpen(true)} variant="default" size="sm" className="bg-primary hover:bg-primary/90">
+              <Button onClick={() => setIsLoginDialogOpen(true)} variant="default" size="sm" className="bg-primary hover:bg-primary/90" disabled={!isOnline}>
                 Login
               </Button>
-              <Button onClick={() => setIsSignupDialogOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10">
+              <Button onClick={() => setIsSignupDialogOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10" disabled={!isOnline}>
                 Sign Up
               </Button>
             </div>
@@ -566,10 +568,10 @@ export default function Home() {
               Sign up or log in to save your scores to the online leaderboards and see how you rank against other players.
             </p>
             <div className="mt-4 flex justify-center gap-3">
-                <Button onClick={() => setIsLoginDialogOpen(true)} variant="default" size="md" className="bg-primary hover:bg-primary/90">
+                <Button onClick={() => setIsLoginDialogOpen(true)} variant="default" size="md" className="bg-primary hover:bg-primary/90" disabled={!isOnline}>
                   Login
                 </Button>
-                <Button onClick={() => setIsSignupDialogOpen(true)} variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10">
+                <Button onClick={() => setIsSignupDialogOpen(true)} variant="outline" size="md" className="text-primary border-primary hover:bg-primary/10" disabled={!isOnline}>
                   Sign Up
                 </Button>
             </div>
@@ -593,13 +595,14 @@ export default function Home() {
             <p className="text-md font-semibold">Playing as {guestName || "Guest"}</p>
              <p className="text-sm text-muted-foreground mt-1">
                 Your scores are saved locally.{" "}
-                <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { setIsSignupDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center" disabled={!isOnline}>
                   Sign up
                 </Button> or {" "}
-                <Button onClick={() => { setIsLoginDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center">
+                <Button onClick={() => { setIsLoginDialogOpen(true); }} variant="link" className="p-0 h-auto text-sm ml-1 inline-flex items-center" disabled={!isOnline}>
                   Log in
                 </Button>
-                {" "}to see your scores on the online leaderboard and compete with others!
+                {" "}
+                to see your scores on the online leaderboard and compete with others!
             </p>
           </div>
         )}
@@ -618,11 +621,13 @@ export default function Home() {
       isOpen={isScoreboardOpen} 
       onOpenChange={setIsScoreboardOpen} 
       onStartPractice={handleStartPractice}
+      isOnline={isOnline}
     />
     <FriendActivityDialog
       isOpen={isFriendFeedOpen}
       onOpenChange={setIsFriendFeedOpen}
       onStartPractice={handleStartPractice}
+      isOnline={isOnline}
     />
     </>
   );

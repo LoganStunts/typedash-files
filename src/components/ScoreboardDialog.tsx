@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2, Users, Share2 } from "lucide-react";
+import { Loader2, Trophy, AlertTriangle, Info, UserCircle, Globe, Smartphone, Trash2, Users, Share2, WifiOff } from "lucide-react";
 import { getLocalScores, getOnlineScores, clearLocalScores, getOnlineHighscoreForUser } from "@/services/scoreService";
 import { getFriends } from '@/services/friendService';
 import type { ScoreEntry, Difficulty, Friend, Challenge } from "@/types";
@@ -51,6 +51,7 @@ interface ScoreboardDialogProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void;
+  isOnline: boolean;
 }
 
 const capitalize = (s: string | undefined) => {
@@ -137,7 +138,7 @@ const ScoreboardBody = ({ scores, onOpenDetails }: { scores: ScoreEntry[], onOpe
   );
 };
 
-export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice }: ScoreboardDialogProps) {
+export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice, isOnline }: ScoreboardDialogProps) {
   const [localScores, setLocalScores] = useState<ScoreEntry[]>([]);
   const [onlineScores, setOnlineScores] = useState<ScoreEntry[]>([]);
   const [friendScores, setFriendScores] = useState<ScoreEntry[]>([]);
@@ -155,7 +156,7 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
   
   const { isFirebaseConfigured, currentUser } = useAuth();
   
-  const [activeTab, setActiveTab] = useState(currentUser ? "friends" : "local");
+  const [activeTab, setActiveTab] = useState(currentUser && isOnline ? "friends" : "local");
 
   const [difficultyFilter, setDifficultyFilter] = useState<Difficulty | 'all'>('all');
 
@@ -182,6 +183,11 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
       setOnlineScores([]);
       return;
     }
+     if (!isOnline) {
+      setErrorOnline("Online rankings are unavailable offline.");
+      setOnlineScores([]);
+      return;
+    }
     setIsLoadingOnline(true);
     setErrorOnline(null);
     try {
@@ -197,13 +203,18 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     } finally {
       setIsLoadingOnline(false);
     }
-  }, [isFirebaseConfigured, currentUser]);
+  }, [isFirebaseConfigured, currentUser, isOnline]);
 
   const fetchFriendsScores = useCallback(async () => {
     if (!currentUser) {
         setErrorFriends("You must be logged in to see your friends' scores.");
         setFriendScores([]);
         return;
+    }
+    if (!isOnline) {
+      setErrorFriends("Friend rankings are unavailable offline.");
+      setFriendScores([]);
+      return;
     }
     setIsLoadingFriends(true);
     setErrorFriends(null);
@@ -232,15 +243,15 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     } finally {
         setIsLoadingFriends(false);
     }
-  }, [currentUser]);
+  }, [currentUser, isOnline]);
 
 
   useEffect(() => {
     if (isOpen && !activeTab) {
-      const initialTab = currentUser ? "friends" : "local";
+      const initialTab = currentUser && isOnline ? "friends" : "local";
       setActiveTab(initialTab);
     }
-  }, [isOpen, currentUser, activeTab]);
+  }, [isOpen, currentUser, activeTab, isOnline]);
 
 
   useEffect(() => {
@@ -306,30 +317,28 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
 
                   <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 shrink-0">
                       <TabsList className="grid w-full grid-cols-3 max-w-sm sm:w-auto">
-                          <TabsTrigger value="friends" disabled={!currentUser}>
+                          <TabsTrigger value="friends" disabled={!currentUser || !isOnline}>
                             <Users className="mr-1.5 h-4 w-4" /> Friends
                           </TabsTrigger>
                           <TabsTrigger value="local">
                             <Smartphone className="mr-1.5 h-4 w-4" /> Local
                           </TabsTrigger>
-                          <TabsTrigger value="online" disabled={!isFirebaseConfigured}>
+                          <TabsTrigger value="online" disabled={!isFirebaseConfigured || !isOnline}>
                             <Globe className="mr-1.5 h-4 w-4" /> Online
                           </TabsTrigger>
                       </TabsList>
                       
-                      {activeTab !== 'online' && (
-                        <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
-                            <SelectTrigger className="w-full sm:w-[180px]">
-                                <SelectValue placeholder="Filter by difficulty" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">All Levels</SelectItem>
-                                <SelectItem value="beginner">Beginner</SelectItem>
-                                <SelectItem value="intermediate">Intermediate</SelectItem>
-                                <SelectItem value="expert">Expert</SelectItem>
-                            </SelectContent>
-                        </Select>
-                      )}
+                      <Select value={difficultyFilter} onValueChange={(value) => setDifficultyFilter(value as Difficulty | 'all')}>
+                          <SelectTrigger className="w-full sm:w-[180px]">
+                              <SelectValue placeholder="Filter by difficulty" />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="all">All Levels</SelectItem>
+                              <SelectItem value="beginner">Beginner</SelectItem>
+                              <SelectItem value="intermediate">Intermediate</SelectItem>
+                              <SelectItem value="expert">Expert</SelectItem>
+                          </SelectContent>
+                      </Select>
                   </div>
                 </div>
               </div>
@@ -342,6 +351,12 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       <UserCircle className="h-16 w-16 mb-3 text-primary/50" />
                       <p className="font-semibold">Please Log In</p>
                       <p className="text-sm mt-1">You must be logged in to view your friends' scores.</p>
+                    </div>
+                  ) : !isOnline ? (
+                      <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                        <WifiOff className="h-16 w-16 mb-3 text-primary/50" />
+                        <p className="font-semibold">You are Offline</p>
+                        <p className="text-sm mt-1">Friend rankings are unavailable while offline.</p>
                     </div>
                   ) : isLoadingFriends ? (
                      <div className="flex justify-center items-center h-full">
@@ -423,6 +438,12 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
                       <p className="font-semibold">Online Rankings Unavailable</p>
                       <p className="text-sm mt-1">Firebase is not configured. Please set up Firebase to enable online leaderboards.</p>
                     </div>
+                  ) : !isOnline ? (
+                      <div className="flex flex-col justify-center items-center h-full text-muted-foreground text-center p-4">
+                        <WifiOff className="h-16 w-16 mb-3 text-primary/50" />
+                        <p className="font-semibold">You are Offline</p>
+                        <p className="text-sm mt-1">Online leaderboards are unavailable while offline.</p>
+                    </div>
                   ) : isLoadingOnline ? (
                     <div className="flex justify-center items-center h-full">
                       <Loader2 className="h-12 w-12 animate-spin text-primary" />
@@ -489,5 +510,3 @@ export default function ScoreboardDialog({ isOpen, onOpenChange, onStartPractice
     </>
   );
 }
-
-    

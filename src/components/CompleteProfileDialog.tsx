@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle } from "lucide-react";
+import { Loader2, AlertTriangle, WifiOff } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -30,9 +30,10 @@ type ProfileFormInputs = z.infer<typeof profileSchema>;
 
 interface CompleteProfileDialogProps {
   isOpen: boolean;
+  isOnline: boolean;
 }
 
-export default function CompleteProfileDialog({ isOpen }: CompleteProfileDialogProps) {
+export default function CompleteProfileDialog({ isOpen, isOnline }: CompleteProfileDialogProps) {
   const { currentUser, completeInitialSetup, isFirebaseConfigured, logout } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -63,7 +64,7 @@ export default function CompleteProfileDialog({ isOpen }: CompleteProfileDialogP
   }, [isOpen, currentUser, reset]);
 
   const onSubmit: SubmitHandler<ProfileFormInputs> = async (data) => {
-    if (!isFirebaseConfigured || !currentUser) return;
+    if (!isFirebaseConfigured || !currentUser || !isOnline) return;
     setIsLoading(true);
     clearErrors();
 
@@ -109,6 +110,12 @@ export default function CompleteProfileDialog({ isOpen }: CompleteProfileDialogP
         </DialogHeader>
         <div className="px-6 py-4">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+             {!isOnline && (
+                <div className="flex items-center justify-center gap-x-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                    <WifiOff className="h-4 w-4 flex-shrink-0" />
+                    <p>You are offline. Please reconnect to complete setup.</p>
+                </div>
+            )}
             {errors.root?.serverError && (
                 <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
                     <AlertTriangle className="h-4 w-4 flex-shrink-0" />
@@ -122,14 +129,14 @@ export default function CompleteProfileDialog({ isOpen }: CompleteProfileDialogP
                 type="text"
                 {...register("displayName")}
                 placeholder="Your public name"
-                disabled={!isFirebaseConfigured || isLoading}
+                disabled={!isFirebaseConfigured || isLoading || !isOnline}
                 onChange={() => clearErrors("displayName")}
                 autoFocus
               />
               {errors.displayName && <p className="text-sm text-destructive mt-1">{errors.displayName.message}</p>}
             </div>
             
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || !isFirebaseConfigured}>
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || !isFirebaseConfigured || !isOnline}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save and Continue"}
             </Button>
           </form>

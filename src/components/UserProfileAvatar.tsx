@@ -28,7 +28,7 @@ const UserAvatar = ({ avatar, name }: { avatar: string | null | undefined, name:
 }
 
 
-export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDialog: () => void; }) {
+export default function UserProfileAvatar({ onOpenLoginDialog, isOnline }: { onOpenLoginDialog: () => void; isOnline: boolean; }) {
   const { currentUser, isGuest, guestName, guestAvatarUrl } = useAuth();
 
   if (isGuest) {
@@ -45,7 +45,12 @@ export default function UserProfileAvatar({ onOpenLoginDialog }: { onOpenLoginDi
   
   if (!currentUser) {
     return (
-      <button onClick={onOpenLoginDialog} className="flex items-center gap-3 text-muted-foreground hover:text-primary text-left" title="Login / Sign Up">
+      <button 
+        onClick={onOpenLoginDialog} 
+        className="flex items-center gap-3 text-muted-foreground hover:text-primary text-left disabled:opacity-70 disabled:pointer-events-none" 
+        title="Login / Sign Up"
+        disabled={!isOnline}
+      >
         <Avatar className="h-12 w-12">
           <AvatarFallback>
             <UserCircle className="h-9 w-9" />
