@@ -30,9 +30,39 @@ import type { NewScoreData, Difficulty, Challenge } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
 import { Input } from './ui/input';
 
-const COMMON_WORDS_FOR_PRACTICE = [
-    'a', 'about', 'all', 'also', 'an', 'and', 'any', 'are', 'as', 'at', 'back', 'be', 'because', 'been', 'but', 'by', 'can', 'come', 'could', 'day', 'do', 'down', 'even', 'find', 'first', 'for', 'from', 'get', 'give', 'go', 'good', 'has', 'have', 'he', 'her', 'here', 'him', 'his', 'how', 'I', 'if', 'in', 'into', 'is', 'it', 'its', 'just', 'know', 'like', 'look', 'make', 'man', 'many', 'me', 'more', 'my', 'new', 'no', 'not', 'now', 'of', 'on', 'one', 'only', 'or', 'other', 'our', 'out', 'people', 'say', 'see', 'she', 'so', 'some', 'take', 'tell', 'than', 'that', 'the', 'their', 'them', 'then', 'there', 'these', 'they', 'thing', 'think', 'this', 'those', 'time', 'to', 'two', 'up', 'use', 'very', 'want', 'was', 'way', 'we', 'well', 'what', 'when', 'which', 'who', 'will', 'with', 'work', 'world', 'would', 'year', 'you', 'your', 'after', 'again', 'air', 'along', 'always', 'another', 'answer', 'around', 'away', 'call', 'came', 'change', 'different', 'does', 'end', 'every', 'follow', 'food', 'form', 'found', 'friend', 'great', 'group', 'hand', 'help', 'home', 'house', 'important', 'keep', 'kind', 'land', 'large', 'last', 'learn', 'leave', 'left', 'let', 'letter', 'life', 'light', 'line', 'little', 'live', 'long', 'mean', 'men', 'might', 'mind', 'mother', 'move', 'much', 'must', 'name', 'near', 'need', 'never', 'next', 'old', 'open', 'own', 'page', 'part', 'place', 'plant', 'play', 'point', 'put', 'question', 'read', 'right', 'same', 'school', 'second', 'seem', 'sentence', 'set', 'should', 'show', 'side', 'small', 'sound', 'spell', 'still', 'story', 'study', 'such', 'talk', 'teacher', 'through', 'too', 'try', 'turn', 'under', 'until', 'us', 'walk', 'watch', 'water', 'while', 'white', 'why', 'word', 'write',
+const COMMON_WORDS_EN = [
+    'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at', 'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she', 'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there', 'their', 'what', 'so', 'up', 'out', 'if', 'about', 'who', 'get', 'which', 'go', 'me', 'when', 'make', 'can', 'like', 'time', 'no', 'just', 'him', 'know', 'take', 'people', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than', 'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two', 'how', 'our', 'work', 'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give', 'day', 'most', 'us'
 ];
+
+const COMMON_WORDS_ES = [
+    'de', 'la', 'que', 'el', 'en', 'y', 'a', 'los', 'se', 'del', 'las', 'un', 'por', 'con', 'no', 'una', 'su', 'para', 'es', 'al', 'lo', 'como', 'más', 'o', 'pero', 'sus', 'le', 'ha', 'me', 'si', 'sin', 'sobre', 'este', 'ya', 'entre', 'cuando', 'todo', 'esta', 'ser', 'son', 'dos', 'también', 'fue', 'había', 'era', 'muy', 'años', 'hasta', 'desde', 'está', 'mi', 'porque', 'qué', 'sólo', 'han', 'yo', 'hay', 'vez', 'puede', 'todos', 'así', 'nos', 'ni', 'parte', 'tiene tiene', 'él', 'uno', 'donde', 'bien', 'tiempo', 'mismo', 'ese', 'ahora', 'cada', 'vida', 'otro', 'después', 'te', 'otros', 'aunque', 'esa', 'eso', 'hacer', 'algo', 'nosotros', 'tu', 'mis', 'han'
+];
+
+const COMMON_WORDS_FR = [
+    'de', 'la', 'le', 'et', 'les', 'des', 'est', 'un', 'une', 'en', 'a', 'pour', 'que', 'pas', 'dans', 'il', 'qui', 'plus', 'par', 'sur', 'ne', 'se', 'au', 'ce', 'avec', 'tout', 'aux', 'fait', 'comme', 'sont', 'son', 'sa', 'ses', 'on', 'mais', 'bien', 'peut', 'elle', 'aussi', 'être', 'du', 'vous', 'nous', 'je', 'faire', 'très', 'même', 'deux', 'ces', 'leur', 'après', 'ou', 'y', 'ceux', 'depuis', 'encore', 'ont', 'mon', 'ma', 'mes', 'alors', 'rien', 'cela', 'entre', 'toujours', 'jamais', 'avant', 'si', 'autre', 'moins', 'sous', 'contre', 'sans', 'tout', 'tous', 'toute', 'toutes', 'peu', 'où', 'trop', 'celui', 'celle', 'chaque', 'pendant', 'donc'
+];
+
+const COMMON_WORDS_DE = [
+    'der', 'die', 'das', 'und', 'in', 'den', 'von', 'zu', 'mit', 'sich', 'ist', 'des', 'auf', 'für', 'nicht', 'ein', 'eine', 'als', 'auch', 'es', 'an', 'nach', 'wie', 'sind', 'er', 'sie', 'man', 'aus', 'dass', 'so', 'ich', 'war', 'sogar', 'oder', 'nur', 'über', 'noch', 'bis', 'vor', 'durch', 'aber', 'um', 'wird', 'sein', 'hat', 'wir', 'ihm', 'ihn', 'ihnen', 'ihr', 'ihre', 'wurde', 'haben', 'unter', 'dann', 'wenn', 'schon', 'dieser', 'dieses', 'diese', 'dem', 'denn', 'zum', 'zur', 'hatte', 'kann', 'sein', 'seine', 'seiner', 'seinen', 'sind', 'soll', 'vom', 'vor', 'während', 'waren', 'was', 'weg', 'weil', 'weiter', 'weitere', 'welche', 'welcher', 'welches'
+];
+
+const COMMON_WORDS_IT = [
+    'di', 'e', 'il', 'la', 'che', 'un', 'a', 'in', 'per', 'non', 'una', 'si', 'con', 'ma', 'i', 'le', 'come', 'da', 'questo', 'più', 'suo', 'sua', 'anche', 'mi', 'tra', 'o', 'ne', 'quando', 'ci', 'solo', 'lo', 'sono', 'già', 'era', 'sempre', 'molto', 'bene', 'dopo', 'ancora', 'due', 'senza', 'mio', 'mia', 'loro', 'ogni', 'tutto', 'tutti', 'tutta', 'tutte', 'fino', 'così', 'allora', 'qui', 'qua', 'lì', 'là', 'sotto', 'sopra', 'contro', 'verso', 'ora', 'mai', 'forse', 'quasi', 'niente', 'nulla', 'qualche', 'qualcosa', 'chi', 'cosa', 'dove', 'come', 'perché', 'quando', 'quanto', 'quale'
+];
+
+const COMMON_WORDS_PT = [
+    'de', 'a', 'o', 'que', 'e', 'do', 'da', 'em', 'um', 'para', 'com', 'não', 'uma', 'os', 'no', 'na', 'por', 'mais', 'as', 'dos', 'como', 'mas', 'foi', 'ao', 'ele', 'das', 'tem', 'à', 'seu', 'sua', 'ou', 'ser', 'quando', 'muito', 'há', 'nos', 'já', 'está', 'eu', 'também', 'só', 'pelo', 'pela', 'até', 'isso', 'ela', 'entre', 'era', 'depois', 'sem', 'mesmo', 'aos', 'ter', 'seus', 'quem', 'nas', 'me', 'esse', 'eles', 'estão', 'você', 'tinha', 'foram', 'essa', 'num', 'nem', 'suas', 'meu', 'às', 'minha', 'numa', 'pelos', 'elas', 'havia', 'seja', 'qual', 'será', 'nós', 'tenho', 'lhe', 'deles', 'essas', 'esses', 'pelas', 'este', 'fosse', 'dele', 'tu', 'te'
+];
+
+const PRACTICE_WORDS_BY_LANG: Record<string, string[]> = {
+    'en': COMMON_WORDS_EN,
+    'es': COMMON_WORDS_ES,
+    'fr': COMMON_WORDS_FR,
+    'de': COMMON_WORDS_DE,
+    'it': COMMON_WORDS_IT,
+    'pt': COMMON_WORDS_PT,
+};
+
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -263,10 +293,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     };
 
     if (diff === 'practice') {
+      const practiceWordList = PRACTICE_WORDS_BY_LANG[lang] || PRACTICE_WORDS_BY_LANG['en'];
       const practiceWords = [];
       for (let i = 0; i < 200; i++) {
-        const randomIndex = Math.floor(Math.random() * COMMON_WORDS_FOR_PRACTICE.length);
-        practiceWords.push(COMMON_WORDS_FOR_PRACTICE[randomIndex]);
+        const randomIndex = Math.floor(Math.random() * practiceWordList.length);
+        practiceWords.push(practiceWordList[randomIndex]);
       }
       const wordsWithKeys = practiceWords.map((word, index) => ({ word, key: `${index}-${word}` }));
       setWords(wordsWithKeys);
@@ -946,4 +977,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
