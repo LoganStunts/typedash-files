@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit, Ban } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit, Ban, WifiOff } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -81,6 +81,7 @@ interface TypingTestProps {
   challenge: Challenge | null;
   onChallengeCompleted: () => void;
   triggerRefresh?: number;
+  isOnline: boolean;
 }
 
 const TEST_DURATION_SECONDS = 60;
@@ -197,7 +198,7 @@ const calculateComplexity = (text: string) => {
     return Math.min(Math.max(multiplier, 1.0), 1.5); // Ensure it's between 1.0 and 1.5
 };
 
-export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, challenge, onChallengeCompleted, triggerRefresh }: TypingTestProps) {
+export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, challenge, onChallengeCompleted, triggerRefresh, isOnline }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
   const originalChallengeText = useRef<string>("");
   
@@ -238,7 +239,6 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   const inputRef = useRef<HTMLInputElement>(null); // For standard mode focus
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
   
-  const isErrorState = words.length > 0 && words[0].word === "Error:";
   const isPracticeMode = selectedDifficulty === 'practice';
   const isChallengePractice = !!challenge;
   
@@ -318,7 +318,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
 
     } catch (error) {
       console.error("Failed to load new text:", error);
-      const errorMessage = [{ word: "Error:", key: 'err1' }, { word: "Could", key: 'err2' }, { word: "not", key: 'err3' }, { word: "load", key: 'err4' }, { word: "text.", key: 'err5' }, { word: "Click", key: 'err6' }, { word: "Reset.", key: 'err7' }];
+      const errorMessage = [{ word: "Error: Could not load new text. Please check your connection and try again.", key: 'err' }];
       setWords(errorMessage);
     } finally {
       setIsLoadingText(false);
@@ -547,7 +547,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   }, [testFinished, loadNewTest, selectedLanguage, selectedDifficulty]);
   
   const handlePracticeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (testFinished || isLoadingText || isErrorState || currentWordIndex >= words.length) return;
+    if (testFinished || isLoadingText || words[0]?.word.startsWith("Error:") || currentWordIndex >= words.length) return;
     
     if (!testStarted) {
         setTestStarted(true);
@@ -579,7 +579,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   };
 
   const handleStandardInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (testFinished || isLoadingText || isErrorState) return;
+    if (testFinished || isLoadingText || words[0]?.word.startsWith("Error:")) return;
     const value = e.target.value;
 
     let startTime = testStartTime;
@@ -684,7 +684,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
             <div className="flex flex-col items-center sm:items-start">
               <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
-              {!isLoadingText && !isErrorState && !testFinished && (
+              {!isLoadingText && !words[0]?.word.startsWith("Error:") && !testFinished && (
                 <p className="text-sm text-muted-foreground mt-1">
                   {isChallengePractice ? `${words.length} words (Practice - No Saving)` : `${words.length} words`}
                 </p>
@@ -749,13 +749,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px] landscape:h-[120px] landscape:text-lg",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
-                    (isLoadingText || isErrorState) && "text-muted-foreground"
+                    (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
                 >
                   {isLoadingText ? (
                     <span className="animate-pulse">Loading...</span>
-                  ) : isErrorState ? (
-                      <span className="text-destructive">{words.map(w => w.word).join(' ')}</span>
+                  ) : words[0]?.word.startsWith("Error:") ? (
+                      <span className="text-destructive">{words[0].word}</span>
                   ) : (
                     words.map((wordWithKey, index) => (
                       <React.Fragment key={wordWithKey.key}>
@@ -771,8 +771,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                     ))
                   )}
                 </div>
-                {!isErrorState && (
-                  <div className="flex justify-center mt-2">
+                 <div className="flex justify-center items-center gap-4 mt-2">
                     <Button
                       onClick={() => {
                         loadNewTest(selectedLanguage, selectedDifficulty);
@@ -789,7 +788,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                       New Words
                     </Button>
                   </div>
-                )}
+                  <p className="text-xs text-muted-foreground text-center pt-2">
+                    <WifiOff className="inline-block h-3 w-3 mr-1" /> Practice mode is available offline.
+                  </p>
               </>
             ) : (
               // UI for Standard Modes (and Challenge Practice)
@@ -806,12 +807,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                     },
                     "landscape:h-[120px] landscape:sm:h-[140px] landscape:text-base",
                     "overflow-y-auto outline-none",
-                    (isLoadingText || isErrorState) && "text-muted-foreground"
+                    (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
                 >
                     {isLoadingText ? (
                       <span className="animate-pulse">Loading...</span>
-                    ) : isErrorState ? (
+                    ) : words[0]?.word.startsWith("Error:") ? (
                         <span className="text-destructive">{words.map(w => w.word).join(' ')}</span>
                     ) : (
                        words.map((wordData, index) => {
@@ -840,7 +841,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   type="text"
                   value={fullInput}
                   onChange={handleStandardInputChange}
-                  disabled={isLoadingText || isErrorState || testFinished}
+                  disabled={isLoadingText || words[0]?.word.startsWith("Error:") || testFinished}
                   className={cn("w-full font-mono", {
                     "text-lg sm:text-xl": selectedDifficulty === 'beginner',
                     "text-base sm:text-lg": selectedDifficulty !== 'beginner'

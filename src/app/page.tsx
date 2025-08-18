@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "re
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users, WifiOff } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -89,6 +89,7 @@ export default function Home() {
   const [isDeleteAccountDialogOpen, setIsDeleteAccountDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(true);
 
   const vapidKeyExists = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.trim() !== "";
 
@@ -103,6 +104,17 @@ export default function Home() {
   };
 
   useEffect(() => {
+    // Handle online/offline status
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    // Set initial state
+    if(typeof navigator !== 'undefined') {
+      setIsOnline(navigator.onLine);
+    }
+
     setDailyTip(TYPING_TIPS[Math.floor(Math.random() * TYPING_TIPS.length)]);
     // Check initial notification permission status on client-side
     if ('Notification' in window) {
@@ -119,6 +131,11 @@ export default function Home() {
     } catch (e) {
       console.error("Could not read shared text from sessionStorage", e);
     }
+
+     return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   useEffect(() => {
@@ -469,6 +486,19 @@ export default function Home() {
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2">
+           {!isOnline && (
+            <Tooltip>
+              <TooltipTrigger>
+                <div className="flex items-center gap-1 text-muted-foreground text-xs p-1.5 rounded-md bg-muted/80">
+                  <WifiOff className="h-4 w-4" />
+                  <span className="hidden sm:inline">Offline</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>You are offline. Online features are disabled.</p>
+              </TooltipContent>
+            </Tooltip>
+           )}
           {!loading && (currentUser || isGuest) ? (
             <Button
               variant={isGuest ? 'default' : 'outline'}
@@ -517,6 +547,7 @@ export default function Home() {
           challenge={challenge}
           onChallengeCompleted={() => setChallenge(null)}
           triggerRefresh={typingTestRefreshTrigger}
+          isOnline={isOnline}
         />
 
         {dailyTip && (
