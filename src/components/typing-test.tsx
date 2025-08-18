@@ -412,7 +412,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     const penalty = correctedErrors * ACCURACY_PENALTY_PER_BACKSPACE;
     const finalAccuracy = Math.max(0, Math.round(baseAccuracy - penalty));
 
-    const complexityMultiplier = isPracticeMode ? 1.0 : calculateComplexity(originalChallengeText.current);
+    const complexityMultiplier = isPracticeMode || isChallengePractice ? 1.0 : calculateComplexity(originalChallengeText.current);
     const finalScore = Math.floor((finalWpm * (finalAccuracy / 100)) * complexityMultiplier * 100);
 
     setWpm(finalWpm);
@@ -623,7 +623,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     }, 0);
   };
 
-  const timeDisplayValue = isPracticeMode ? timeRemaining : elapsedTime;
+  const timeDisplayValue = (isPracticeMode && !isChallengePractice) ? timeRemaining : elapsedTime;
   const minutes = String(Math.floor(timeDisplayValue / 60)).padStart(2, '0');
   const seconds = String(Math.floor(timeDisplayValue % 60)).padStart(2, '0');
 
@@ -702,7 +702,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           </div>
 
           {!testFinished ? (
-            isPracticeMode ? (
+            isPracticeMode && !isChallengePractice ? (
               <>
                 <div
                   ref={wordDisplayRef}
@@ -710,7 +710,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onKeyDown={handlePracticeKeyDown}
                   className={cn(
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px]",
+                    "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px] landscape:h-[120px] landscape:text-lg",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                     (isLoadingText || isErrorState) && "text-muted-foreground"
                   )}
@@ -755,7 +755,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                 )}
               </>
             ) : (
-              // UI for Standard Modes
+              // UI for Standard Modes (and Challenge Practice)
               <>
                 <div 
                   ref={wordDisplayRef}
@@ -767,6 +767,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                       "h-[200px] sm:h-[220px] text-base sm:text-lg": selectedDifficulty === 'intermediate',
                       "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'expert',
                     },
+                    "landscape:h-[120px] landscape:sm:h-[140px] landscape:text-base",
                     "overflow-y-auto outline-none",
                     (isLoadingText || isErrorState) && "text-muted-foreground"
                   )}
@@ -923,5 +924,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
-    

@@ -481,7 +481,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24">
+      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24 landscape:mt-8 landscape:space-y-4">
         <header className="flex flex-col items-center">
           <Image
             src="/TDHeader.png"
@@ -489,8 +489,9 @@ export default function Home() {
             width={400}
             height={100}
             priority
+            className="w-[280px] h-auto sm:w-[400px]"
           />
-          <p className="mt-2 text-lg text-muted-foreground">
+          <p className="mt-2 text-base sm:text-lg text-muted-foreground landscape:hidden">
             Sharpen Your Keystrokes, Master Your Speed.
           </p>
         </header>
@@ -504,7 +505,7 @@ export default function Home() {
         />
 
         {dailyTip && (
-          <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
+          <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center landscape:hidden">
             <div className="flex items-center justify-center gap-2">
               <Lightbulb className="h-5 w-5 text-yellow-400 flex-shrink-0" />
               <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
@@ -557,7 +558,7 @@ export default function Home() {
           </div>
         )}
       </div>
-      <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground">
+      <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground landscape:hidden">
         <Link href="/tos" className="hover:text-primary hover:underline mx-2">
           Terms of Service
         </Link>
@@ -580,5 +581,3 @@ export default function Home() {
     </>
   );
 }
-
-    
