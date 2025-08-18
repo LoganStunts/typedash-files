@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
-import { Loader2, UserCircle, Save, AlertTriangle, LogOut, TrendingUp, BarChart, Smile, Share2, Copy, Check } from "lucide-react";
+import { Loader2, UserCircle, Save, AlertTriangle, LogOut, TrendingUp, BarChart, Smile, Share2, Copy, Check, WifiOff } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import {
@@ -149,7 +149,26 @@ export default function ProfilePage() {
 
   const [profileUrl, setProfileUrl] = useState<string | null>(null);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
+
+  useEffect(() => {
+    // Handle online/offline status
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    
+    if(typeof navigator !== 'undefined') {
+      setIsOnline(navigator.onLine);
+    }
+
+    return () => {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   useEffect(() => {
     // This effect handles redirecting unauthenticated users.
@@ -176,7 +195,8 @@ export default function ProfilePage() {
       
       const fetchHistory = async () => {
         setIsLoadingHistory(true);
-        const scores = await getUserScores(currentUser.uid, 15);
+        // Pass online status to the service function
+        const scores = await getUserScores(currentUser.uid, 15, isOnline);
         setScoreHistory(scores.reverse()); // reverse to show oldest first
         setIsLoadingHistory(false);
       }
@@ -187,7 +207,7 @@ export default function ProfilePage() {
       setPhotoURL(DEFAULT_AVATAR);
       setIsLoadingHistory(false);
     }
-  }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured]);
+  }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured, isOnline]);
 
   // This separate effect now correctly handles generating the URL when the token becomes available.
   useEffect(() => {
@@ -235,6 +255,11 @@ export default function ProfilePage() {
 
     // --- Guest Logic ---
     if (isGuest) {
+       if (!isOnline) {
+            setNameError("You must be online to change your guest name.");
+            setIsLoading(false);
+            return;
+        }
       try {
         const validationResult = await validateGuestName({ name: editableGuestName });
         if (!validationResult.isValid) {
@@ -371,6 +396,11 @@ export default function ProfilePage() {
           </CardTitle>
           <CardDescription>
             { isGuest ? "Manage your guest session. Click your avatar to change it." : (currentUser ? "Manage your account details and track your progress." : <Skeleton className="h-4 w-64 mx-auto mt-1" />) }
+             {!isOnline && (
+              <span className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground mt-1">
+                <WifiOff className="h-3 w-3" /> Offline Mode
+              </span>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -419,7 +449,7 @@ export default function ProfilePage() {
                         setEditableGuestName(e.target.value)
                         }}
                         placeholder="Guest"
-                        disabled={isLoading}
+                        disabled={isLoading || !isOnline}
                     />
                     {nameError && <p className="text-sm text-destructive mt-1">{nameError}</p>}
                 </div>
@@ -431,7 +461,7 @@ export default function ProfilePage() {
                    <Label>Profile Picture</Label>
                     <Dialog>
                         <DialogTrigger asChild>
-                            <Button variant="outline" size="sm" disabled={isLoading}>
+                            <Button variant="outline" size="sm" disabled={isLoading || !isOnline}>
                                <Smile className="mr-2 h-4 w-4" /> Choose Avatar
                             </Button>
                         </DialogTrigger>
@@ -479,7 +509,7 @@ export default function ProfilePage() {
                   type="submit" 
                   size="sm"
                   className="bg-primary hover:bg-primary/90" 
-                  disabled={isLoading || (!isFirebaseConfigured && !isGuest && !currentUser && !isGuest)}
+                  disabled={isLoading || !isOnline || (!isFirebaseConfigured && !isGuest && !currentUser)}
                 >
                   {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                   {isGuest ? "Update Guest Name" : "Save Changes"}
@@ -497,6 +527,7 @@ export default function ProfilePage() {
                   variant="default" 
                   size="sm"
                   onClick={() => setIsLoginDialogOpen(true)}
+                  disabled={!isOnline}
                 >
                   Log In
                 </Button>
@@ -504,6 +535,7 @@ export default function ProfilePage() {
                   variant="outline" 
                   size="sm"
                   onClick={() => setIsSignupDialogOpen(true)}
+                  disabled={!isOnline}
                 >
                   Sign Up
                 </Button>
@@ -581,7 +613,7 @@ export default function ProfilePage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center">
-            {profileUrl ? (
+            {profileUrl && isOnline ? (
                 <Button type="button" size="lg" onClick={handleShare} className="shrink-0 bg-accent hover:bg-accent/90 text-accent-foreground">
                   {isLinkCopied ? <Check className="h-5 w-5" /> : <Share2 className="h-5 w-5" />}
                   <span className="ml-2">{isLinkCopied ? 'Copied!' : 'Share Invite Link'}</span>
@@ -589,7 +621,7 @@ export default function ProfilePage() {
               ) : (
                 <div className="flex items-center justify-center space-x-2 text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Generating your share link...</span>
+                  <span>{isOnline ? "Generating your share link..." : "Invite link unavailable offline"}</span>
                 </div>
               )
             }

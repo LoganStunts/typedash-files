@@ -22,6 +22,7 @@ import type { ScoreEntry, NewScoreData, Friend } from "@/types";
 import { getFriends } from "./friendService";
 
 const LOCAL_SCORES_KEY = "typedash-local-scores";
+const USER_SCORES_CACHE_KEY_PREFIX = "typedash-user-scores-";
 const MAX_LOCAL_SCORES = 50;
 const LEADERBOARD_COLLECTION = "leaderboard";
 const USERS_COLLECTION = "users";
@@ -119,6 +120,14 @@ export async function deleteUserScores(userId: string): Promise<void> {
     
     await batch.commit();
 
+    // Clear the local cache for this user
+    try {
+      localStorage.removeItem(`${USER_SCORES_CACHE_KEY_PREFIX}${userId}`);
+    } catch(e) {
+      console.warn("Could not clear user scores cache from localStorage", e);
+    }
+
+
     console.log(`Successfully deleted all scores for user ${userId}`);
 
   } catch (error) {
@@ -150,7 +159,22 @@ export async function saveScoreToHistory(scoreData: NewScoreData, user: Firebase
     }
 }
 
-export async function getUserScores(userId: string, count: number = 50): Promise<ScoreEntry[]> {
+export async function getUserScores(userId: string, count: number = 50, isOnline: boolean = true): Promise<ScoreEntry[]> {
+    const cacheKey = `${USER_SCORES_CACHE_KEY_PREFIX}${userId}`;
+
+    // If offline, try to load from cache first.
+    if (!isOnline) {
+        try {
+            const cachedScores = localStorage.getItem(cacheKey);
+            if (cachedScores) {
+                return JSON.parse(cachedScores).map((s: any) => ({...s, timestamp: new Date(s.timestamp)}));
+            }
+        } catch (error) {
+            console.warn("Could not retrieve user scores from cache:", error);
+        }
+        return []; // No network and no cache, return empty
+    }
+
     if (!db) {
         console.warn("Firestore (db) is not initialized. Cannot fetch user scores.");
         return [];
@@ -184,6 +208,14 @@ export async function getUserScores(userId: string, count: number = 50): Promise
                 timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0),
             });
         });
+        
+        // Cache the fetched scores
+        try {
+            localStorage.setItem(cacheKey, JSON.stringify(scores));
+        } catch (error) {
+            console.warn("Could not cache user scores:", error);
+        }
+
         return scores;
     } catch (error) {
         console.error(`Error fetching scores for user ${userId}:`, error);
