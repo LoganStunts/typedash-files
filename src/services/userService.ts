@@ -8,9 +8,44 @@ import {
   limit,
   deleteDoc,
   doc,
+  updateDoc,
 } from "firebase/firestore";
+import { updateProfile, getAuth } from "firebase/auth";
 
 const USERS_COLLECTION = "users";
+
+/**
+ * Sets the final display name for a user and marks their setup as complete.
+ * This is intended to be called once after the user submits their chosen display name.
+ * @param userId The UID of the user.
+ * @param displayName The chosen display name.
+ */
+export async function setUserSetupComplete(userId: string, displayName: string): Promise<void> {
+    if (!db) {
+        throw new Error("Database not initialized.");
+    }
+    const auth = getAuth();
+    const user = auth.currentUser;
+
+    if (!user || user.uid !== userId) {
+        throw new Error("Authentication error or mismatched user.");
+    }
+
+    const userDocRef = doc(db, USERS_COLLECTION, userId);
+    
+    // Update both Firestore document and Auth profile
+    await Promise.all([
+        updateDoc(userDocRef, {
+            displayName: displayName,
+            normalizedDisplayName: displayName.toLowerCase(),
+            hasCompletedSetup: true,
+        }),
+        updateProfile(user, {
+            displayName: displayName,
+        })
+    ]);
+}
+
 
 /**
  * Deletes a user's profile document from the 'users' collection in Firestore.

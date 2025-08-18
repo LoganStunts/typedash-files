@@ -21,7 +21,7 @@ import {
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, Unsubscribe, DocumentData } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 import { deleteUserScores } from "@/services/scoreService";
-import { deleteUserDocument } from "@/services/userService";
+import { deleteUserDocument, setUserSetupComplete } from "@/services/userService";
 
 
 // Default avatar for guests if none is set.
@@ -35,6 +35,7 @@ interface UpdateProfileData {
 // This interface combines Firebase Auth user data with our custom Firestore data
 export interface AppUser extends User {
   profileToken?: string;
+  hasCompletedSetup?: boolean;
 }
 
 interface AuthContextType {
@@ -44,6 +45,7 @@ interface AuthContextType {
   isGuest: boolean;
   guestName: string | null;
   guestAvatarUrl: string | null;
+  needsInitialSetup: boolean;
   login: (email: string, pass: string) => Promise<UserCredential>;
   signup: (email: string, pass: string, displayName: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
@@ -52,6 +54,7 @@ interface AuthContextType {
   sendPasswordReset: (email: string) => Promise<void>;
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
   deleteCurrentUser: () => Promise<void>;
+  completeInitialSetup: (displayName: string) => Promise<void>;
   signInAsGuest: (name?: string) => void;
   signOutGuest: () => void;
   updateGuestName: (newName: string) => void;
@@ -83,6 +86,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [isGuest, setIsGuest] = useState<boolean>(false);
   const [guestName, setGuestName] = useState<string | null>(null);
   const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR);
+  const [needsInitialSetup, setNeedsInitialSetup] = useState(false);
   const isFirebaseConfigured = !!firebaseAuthInstance;
 
   const updateUserDocument = useCallback(async (user: User, details: { displayName?: string | null, photoURL?: string | null } = {}) => {
@@ -100,6 +104,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         };
 
         if (isNewUser) {
+            // For email/pass, displayName is provided. For social, it comes from user object.
             const nameToSave = details.displayName || user.displayName || user.email?.split('@')[0] || `User-${user.uid.substring(0, 5)}`;
             const photoToSave = details.photoURL !== undefined ? details.photoURL : (user.photoURL || null);
             
@@ -109,12 +114,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
             userData.photoURL = photoToSave;
             userData.createdAt = serverTimestamp();
             userData.profileToken = `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 9)}`;
+            userData.hasCompletedSetup = false; // New users must complete setup
 
             await setDoc(userDocRef, userData);
             
-            // If the user's auth profile is out of sync, update it.
-            if (user.displayName !== nameToSave || user.photoURL !== photoToSave) {
-                await updateProfile(user, { displayName: nameToSave, photoURL: photoToSave });
+            // For email/pass sign up, the display name is already set and correct.
+            // For social sign up, we don't update the profile here to avoid showing the real name.
+            if (details.displayName) {
+                await updateProfile(user, { displayName: nameToSave });
             }
         } else {
             // Only update fields that are explicitly passed in `details` for existing users
@@ -170,19 +177,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
           firestoreUnsubscribe = onSnapshot(userDocRef, (docSnap) => {
             if (docSnap.exists()) {
                 const data = docSnap.data();
-                // Combine auth data with firestore data into our AppUser type
+                const hasCompletedSetup = data.hasCompletedSetup === true;
+                setNeedsInitialSetup(!hasCompletedSetup);
+
                 const appUser: AppUser = {
                     ...user,
                     displayName: data.displayName || user.displayName,
                     photoURL: data.photoURL || user.photoURL,
                     profileToken: data.profileToken || undefined,
+                    hasCompletedSetup: hasCompletedSetup,
                 };
                 setCurrentUser(appUser);
             } else {
                  // This can happen briefly if the document hasn't been created yet.
-                 // We fall back to the auth user and trust the `updateUserDocument` call
-                 // and the next snapshot will resolve this.
                 setCurrentUser(user);
+                setNeedsInitialSetup(true); // If doc doesn't exist, they need setup.
             }
           }, (error) => {
             console.error("Error listening to user document:", error);
@@ -191,6 +200,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
         } else {
           setCurrentUser(null);
+          setNeedsInitialSetup(false);
         }
         setLoading(false);
       });
@@ -238,16 +248,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Update profile in auth first.
-    await updateProfile(userCredential.user, { displayName });
-    
-    // Now create the user document in Firestore with the definitive name.
-    // The profileToken will be generated inside updateUserDocument for the new user.
+    // Create the user document with the definitive name.
     await updateUserDocument(userCredential.user, { displayName, photoURL: null });
 
-    // The onAuthStateChanged listener will handle setting the current user state correctly
-    // so no need to reload or manually set state here.
-    
+    // Mark setup as complete since they provided a name during signup.
+    await setUserSetupComplete(userCredential.user.uid, displayName);
+
     try {
       await sendEmailVerification(userCredential.user);
     } catch (e) {
@@ -293,7 +299,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     
     const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
-    // onAuthStateChanged will handle creating the user document.
+    // onAuthStateChanged will handle creating the user document and triggering the setup flow.
     return userCredential;
   };
 
@@ -309,6 +315,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Call our reliable document updater. The onSnapshot listener will handle UI updates.
     // We only pass photoURL as displayName is no longer editable.
     await updateUserDocument(authUser, { photoURL: data.photoURL });
+  };
+
+  const completeInitialSetup = async (displayName: string) => {
+      if (!currentUser || !db) {
+          throw new Error("User not authenticated or DB not available.");
+      }
+      await setUserSetupComplete(currentUser.uid, displayName);
+      // The onSnapshot listener in useEffect will see the change and update the state.
   };
 
   const deleteCurrentUserFunc = async () => {
@@ -406,6 +420,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     isGuest,
     guestName,
     guestAvatarUrl,
+    needsInitialSetup,
     login,
     signup,
     logout,
@@ -414,13 +429,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     sendPasswordReset,
     updateUserProfile: updateUserProfileFunc,
     deleteCurrentUser: deleteCurrentUserFunc,
+    completeInitialSetup,
     signInAsGuest,
     signOutGuest,
     updateGuestName,
     updateGuestAvatarUrl,
   };
   
-  if (loading && !isGuest) {
+  if (loading && !isGuest && !needsInitialSetup) {
     return <LoadingScreen />;
   }
   

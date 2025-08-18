@@ -48,6 +48,7 @@ import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import FriendActivityDialog from "@/components/FriendActivityDialog";
 import type { Challenge } from "@/types";
+import CompleteProfileDialog from "@/components/CompleteProfileDialog";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -61,7 +62,7 @@ const TYPING_TIPS = [
 ];
 
 export default function Home() {
-  const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName, deleteCurrentUser } = useAuth();
+  const { currentUser, logout, loading, isFirebaseConfigured, isGuest, signInAsGuest, guestName, deleteCurrentUser, needsInitialSetup } = useAuth();
   const { theme, setTheme, effectiveTheme } = useTheme();
   const router = useRouter();
 
@@ -77,6 +78,8 @@ export default function Home() {
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
   const [isInitialCheckComplete, setIsInitialCheckComplete] = useState(false);
   const [typingTestRefreshTrigger, setTypingTestRefreshTrigger] = useState(0);
+
+  const [isCompleteProfileOpen, setIsCompleteProfileOpen] = useState(false);
 
   const [challenge, setChallenge] = useState<Challenge | null>(null);
 
@@ -120,7 +123,17 @@ export default function Home() {
 
   useEffect(() => {
     if (loading) {
-        return; // Wait until auth state is confirmed
+      return; // Wait until auth state is confirmed
+    }
+
+    // New logic to handle mandatory profile completion for new users
+    if (needsInitialSetup) {
+        setIsCompleteProfileOpen(true);
+        setShowWelcomeDialog(false);
+        setIsInitialCheckComplete(true);
+        return;
+    } else {
+        setIsCompleteProfileOpen(false);
     }
   
     // If a user is logged in (not a guest), we're done.
@@ -137,7 +150,7 @@ export default function Home() {
     // Mark the initial check as complete to hide the loading screen
     setIsInitialCheckComplete(true);
 
-  }, [currentUser, loading, isGuest, refreshTypingTest]);
+  }, [currentUser, loading, isGuest, refreshTypingTest, needsInitialSetup]);
 
 
   const handleWelcomeDialogSubmit = async (e?: React.FormEvent<HTMLFormElement>) => {
@@ -344,6 +357,8 @@ export default function Home() {
             </Button>
       </DialogContent>
     </Dialog>
+
+    <CompleteProfileDialog isOpen={isCompleteProfileOpen} />
 
     <LoginDialog
         isOpen={isLoginDialogOpen}

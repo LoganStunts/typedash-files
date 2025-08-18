@@ -15,7 +15,6 @@ import {
   writeBatch,
   doc,
   getDoc,
-  updateDoc,
   setDoc,
   collectionGroup,
 } from "firebase/firestore";
@@ -159,8 +158,8 @@ export async function getUserScores(userId: string, count: number = 50): Promise
     try {
         const scoresQuery = query(
             collection(db, USERS_COLLECTION, userId, 'scores'),
+            orderBy("timestamp", "desc"), // Order by date first
             orderBy("score", "desc"),
-            orderBy("timestamp", "desc"),
             limit(count)
         );
         const querySnapshot = await getDocs(scoresQuery);
@@ -192,6 +191,7 @@ export async function getUserScores(userId: string, count: number = 50): Promise
     }
 }
 
+
 export async function addOnlineScore(
   scoreData: NewScoreData,
   user: FirebaseUser
@@ -208,14 +208,12 @@ export async function addOnlineScore(
   // Save every score to the user's personal history
   await saveScoreToHistory(scoreData, user);
 
-  // Only 'expert' scores qualify for the main leaderboard
-  if (scoreData.difficulty !== 'expert') {
-    return;
-  }
+  // Check if this score is better than the user's current high score
+  const userHighScoreRef = doc(db, LEADERBOARD_COLLECTION, user.uid);
+  const currentHighScoreSnap = await getDoc(userHighScoreRef);
 
-  try {
-    const userHighScoreRef = doc(db, LEADERBOARD_COLLECTION, user.uid);
-    const scoreToSave = {
+  if (!currentHighScoreSnap.exists() || scoreData.score > (currentHighScoreSnap.data()?.score || 0)) {
+     const scoreToSave = {
       ...scoreData,
       userId: user.uid,
       displayName: user.displayName || "Anonymous Online",
@@ -223,10 +221,8 @@ export async function addOnlineScore(
       timestamp: serverTimestamp(),
     };
     
-    await setDoc(userHighScoreRef, scoreToSave, { merge: true });
-    
-  } catch (error) {
-    console.error("Error adding or updating online score to Firestore: ", error);
+    // Set (or overwrite) the user's document in the leaderboard collection
+    await setDoc(userHighScoreRef, scoreToSave);
   }
 }
 
