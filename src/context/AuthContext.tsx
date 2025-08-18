@@ -195,15 +195,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
             }
           }, (error) => {
             console.error("Error listening to user document:", error);
-            // Fallback to auth object, but try to use what we might already have in state
-            const fallbackUser: AppUser = {
-              ...user,
-              displayName: currentUser?.displayName || user.displayName,
-              photoURL: currentUser?.photoURL || user.photoURL,
-              profileToken: currentUser?.profileToken,
-              hasCompletedSetup: currentUser?.hasCompletedSetup,
-            };
-            setCurrentUser(fallbackUser);
+            // Fallback to auth object if listener fails
+            setCurrentUser(user);
           });
 
         } else {
@@ -234,7 +227,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setCurrentUser(null);
       setLoading(false);
     }
-  }, [isFirebaseConfigured, isGuest, updateUserDocument, currentUser]);
+    // THE FIX: Removing `currentUser` from the dependency array below.
+  }, [isFirebaseConfigured, isGuest, updateUserDocument]);
 
   const clearGuestState = () => {
     setIsGuest(false);
