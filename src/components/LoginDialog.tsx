@@ -112,6 +112,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       let errorMessage = "Failed to log in. Please try again.";
       if (error.code === 'auth/invalid-credential') {
         errorMessage = "Invalid email or password.";
+      } else if (error.code === 'auth/email-not-verified') {
+        errorMessage = "Please verify your email address before logging in. Check your inbox for the verification link.";
       } else if (error.code === 'auth/invalid-api-key') {
         errorMessage = "Firebase API Key is invalid. Please contact support.";
       }
