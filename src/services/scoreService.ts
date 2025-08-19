@@ -358,23 +358,39 @@ export async function getFriendActivityFeed(userId: string, count: number = 20):
         }
 
         const friendIds = friends.map(f => f.friendId);
-        const allActivity: ScoreEntry[] = [];
         
-        // This is not the most performant query for massive friend lists, but it's effective for this app's scale.
-        // A more scalable solution might involve a denormalized "activity" collection.
-        for (const friendId of friendIds) {
-            const friendScores = await getUserScores(friendId, 5); // Get latest 5 scores per friend
-            allActivity.push(...friendScores);
-        }
+        // Use a collectionGroup query to get scores from all users' subcollections
+        const scoresQuery = query(
+            collectionGroup(db, 'scores'), 
+            where('userId', 'in', friendIds),
+            orderBy('timestamp', 'desc'),
+            limit(count)
+        );
 
-        // Sort all collected scores by timestamp descending
-        allActivity.sort((a, b) => {
-            const timeA = a.timestamp instanceof Date ? a.timestamp.getTime() : (a.timestamp as Timestamp).toMillis();
-            const timeB = b.timestamp instanceof Date ? b.timestamp.getTime() : (b.timestamp as Timestamp).toMillis();
-            return timeB - timeA;
+        const querySnapshot = await getDocs(scoresQuery);
+        const allActivity: ScoreEntry[] = [];
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            allActivity.push({
+                id: doc.id,
+                userId: data.userId,
+                displayName: data.displayName,
+                userPhotoUrl: data.userPhotoUrl,
+                wpm: data.wpm,
+                accuracy: data.accuracy,
+                score: data.score,
+                uncorrectedErrors: data.uncorrectedErrors,
+                correctedErrors: data.correctedErrors,
+                timeTaken: data.timeTaken,
+                challengeWordCount: data.challengeWordCount,
+                challengeText: data.challengeText,
+                difficulty: data.difficulty,
+                complexityMultiplier: data.complexityMultiplier,
+                timestamp: (data.timestamp as Timestamp)?.toDate() || new Date(0),
+            });
         });
 
-        return allActivity.slice(0, count);
+        return allActivity;
 
     } catch (error) {
         console.error("Error fetching friend activity feed:", error);

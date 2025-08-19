@@ -3,8 +3,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { getFriendActivityFeed } from "@/services/scoreService";
-import type { ScoreEntry, Challenge } from "@/types";
+import { getOnlineHighscoreForUser } from "@/services/scoreService";
+import { getFriends } from "@/services/friendService";
+import type { ScoreEntry, Challenge, Friend } from "@/types";
 import {
   Dialog,
   DialogContent,
@@ -29,57 +30,70 @@ interface FriendActivityDialogProps {
   isOnline: boolean;
 }
 
-const ActivityItem = ({ activity, onStartPractice }: { activity: ScoreEntry, onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void }) => {
-    const isUrl = activity.userPhotoUrl && activity.userPhotoUrl.startsWith('http');
-    const displayName = activity.displayName || 'Anonymous';
-    const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
-    const scoreDate = activity.timestamp instanceof Date ? activity.timestamp : new Date(activity.timestamp as any);
+type FriendWithActivity = Friend & {
+    latestScore: ScoreEntry | null;
+};
 
+const ActivityItem = ({ friend, onStartPractice }: { friend: FriendWithActivity, onStartPractice: (text: string, difficulty: Challenge['difficulty']) => void }) => {
+    const isUrl = friend.photoURL && friend.photoURL.startsWith('http');
+    const displayName = friend.displayName || 'Anonymous';
+    const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
+    
     return (
         <div className="flex items-center gap-3 p-3 hover:bg-muted/50 rounded-lg transition-colors">
             <Avatar className="h-12 w-12">
                 {isUrl ? (
                 <>
-                    <AvatarImage src={activity.userPhotoUrl || undefined} alt={displayName} />
+                    <AvatarImage src={friend.photoURL || undefined} alt={displayName} />
                     <AvatarFallback>{fallback}</AvatarFallback>
                 </>
                 ) : (
                 <AvatarFallback className="bg-transparent text-3xl">
-                    {activity.userPhotoUrl || fallback}
+                    {friend.photoURL || fallback}
                 </AvatarFallback>
                 )}
             </Avatar>
             <div className="flex-grow text-sm">
-                <p>
-                    <span className="font-semibold text-primary">{displayName}</span> completed a test on{' '}
-                    <span className="font-medium">{activity.difficulty}</span> difficulty.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                    Scored {activity.score.toLocaleString()} points ({activity.wpm} WPM) &bull; {formatDistanceToNow(scoreDate, { addSuffix: true })}
-                </p>
+                <p className="font-semibold text-primary">{displayName}</p>
+                {friend.latestScore ? (
+                    <>
+                        <p>
+                            Highest score: <span className="font-medium">{friend.latestScore.score.toLocaleString()}</span> points on{' '}
+                            <span className="font-medium">{friend.latestScore.difficulty}</span> difficulty.
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                            {friend.latestScore.wpm} WPM &bull; {formatDistanceToNow(new Date(friend.latestScore.timestamp as any), { addSuffix: true })}
+                        </p>
+                    </>
+                ) : (
+                    <p className="text-xs text-muted-foreground">No activity yet.</p>
+                )}
             </div>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onStartPractice(activity.challengeText, activity.difficulty)}
-                        className="shrink-0"
-                    >
-                        <RefreshCcw className="h-5 w-5" />
-                    </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <p>Practice this challenge</p>
-                </TooltipContent>
-            </Tooltip>
+            {friend.latestScore && (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => onStartPractice(friend.latestScore!.challengeText, friend.latestScore!.difficulty)}
+                            className="shrink-0"
+                        >
+                            <RefreshCcw className="h-5 w-5" />
+                        </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Practice this challenge</p>
+                    </TooltipContent>
+                </Tooltip>
+            )}
         </div>
     );
 };
 
+
 export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPractice, isOnline }: FriendActivityDialogProps) {
     const { currentUser } = useAuth();
-    const [activity, setActivity] = useState<ScoreEntry[]>([]);
+    const [friendsWithActivity, setFriendsWithActivity] = useState<FriendWithActivity[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -91,8 +105,23 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         setIsLoading(true);
         setError(null);
         try {
-            const feed = await getFriendActivityFeed(currentUser.uid, 20);
-            setActivity(feed);
+            const friends = await getFriends(currentUser.uid);
+            
+            const friendsWithScores = await Promise.all(
+                friends.map(async (friend) => {
+                    const latestScore = await getOnlineHighscoreForUser(friend.friendId);
+                    return { ...friend, latestScore };
+                })
+            );
+
+            // Sort by friends with scores first, then alphabetically
+            friendsWithScores.sort((a, b) => {
+                if (a.latestScore && !b.latestScore) return -1;
+                if (!a.latestScore && b.latestScore) return 1;
+                return (a.displayName || '').localeCompare(b.displayName || '');
+            });
+
+            setFriendsWithActivity(friendsWithScores);
         } catch (err) {
             console.error(err);
             setError("Could not load friend activity.");
@@ -119,7 +148,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                         <Users className="h-7 w-7 text-accent" />
                         <div>
                             <DialogTitle className="text-2xl">Friend Activity</DialogTitle>
-                            <DialogDescription>See what your friends have been up to.</DialogDescription>
+                            <DialogDescription>See your friends' high scores.</DialogDescription>
                         </div>
                     </div>
                 </DialogHeader>
@@ -138,7 +167,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                             </div>
                         ) : error ? (
                             <div className="text-center text-destructive py-8">{error}</div>
-                        ) : activity.length === 0 ? (
+                        ) : friendsWithActivity.length === 0 ? (
                             <div className="text-center text-muted-foreground py-8 px-4 space-y-4">
                                 <WaveIcon className="h-16 w-16 mx-auto text-primary/30" />
                                 <div className="space-y-1">
@@ -154,8 +183,8 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                             </div>
                         ) : (
                             <div className="space-y-2">
-                               {activity.map(item => (
-                                   <ActivityItem key={item.id} activity={item} onStartPractice={onStartPractice} />
+                               {friendsWithActivity.map(friend => (
+                                   <ActivityItem key={friend.friendId} friend={friend} onStartPractice={onStartPractice} />
                                ))}
                             </div>
                         )}
