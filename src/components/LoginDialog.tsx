@@ -44,7 +44,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured, logout } = useAuth();
+  const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
@@ -128,7 +128,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     setIsLoading(true);
     clearResetErrors("root.serverError");
     try {
-      await logout(); 
       await sendPasswordReset(data.email);
       setResetEmailSent(true); 
       setTimeout(() => {
