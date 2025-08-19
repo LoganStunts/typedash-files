@@ -38,64 +38,78 @@ export default function AddFriendPage() {
 
   const token = searchParams.get("token");
 
-  const processFriendRequest = useCallback(async () => {
+  const processFriendRequest = useCallback(async (user: any) => {
     if (!token) {
-        try {
-            // If no token in URL, check sessionStorage (for after login redirect)
-            const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
-            if (storedToken) {
-                sessionStorage.removeItem(FRIEND_TOKEN_SESSION_KEY);
-                router.replace(`/add-friend?token=${storedToken}`);
-                return;
-            }
-        } catch (e) {
-            console.warn("Could not access sessionStorage", e);
-        }
-        setError("No friend token provided. The link may be invalid.");
-        setStatus("error");
-        return;
+      setError("No friend token provided. The link may be invalid.");
+      setStatus("error");
+      return;
     }
-    if (!currentUser) {
-        try {
-            sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, token);
-        } catch (e) {
-            console.warn("Could not save friend token to sessionStorage", e);
-        }
-        setStatus("requires_auth");
-        return;
-    }
-     if (isGuest) {
-        setError("Guests cannot add friends. Please sign up or log in to connect with others.");
-        setStatus("error");
-        return;
+    
+    if (isGuest) {
+      setError("Guests cannot add friends. Please sign up or log in to connect with others.");
+      setStatus("error");
+      return;
     }
 
     setStatus("adding");
     try {
-        const result = await addFriendByToken(token, currentUser);
+      const result = await addFriendByToken(token, user);
 
-        if (result.success) {
-            setStatus("success");
-            setFriendProfile(result.friendProfile || null);
-            setTimeout(() => {
-                router.replace('/profile');
-            }, 3000);
-        } else {
-            setError(result.error || "An unknown error occurred.");
-            setStatus(result.status || "error");
-        }
+      if (result.success) {
+        setStatus("success");
+        setFriendProfile(result.friendProfile || null);
+        setTimeout(() => {
+          router.replace('/profile');
+        }, 3000);
+      } else {
+        setError(result.error || "An unknown error occurred.");
+        setStatus(result.status || "error");
+      }
     } catch (e: any) {
-        setError(e.message || "Failed to process friend request.");
-        setStatus("error");
+      setError(e.message || "Failed to process friend request.");
+      setStatus("error");
     }
-  }, [token, currentUser, router, isGuest]);
+  }, [token, router, isGuest]);
 
 
   useEffect(() => {
-    if (!authLoading) {
-      processFriendRequest();
+    if (authLoading) {
+      return;
     }
-  }, [authLoading, processFriendRequest]);
+
+    if (currentUser) {
+      // If there's a user, proceed with the token from the URL.
+      processFriendRequest(currentUser);
+    } else {
+      // No user, check for a token to determine next steps.
+      let currentToken = token;
+      if (!currentToken) {
+        try {
+          const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
+          if (storedToken) {
+            sessionStorage.removeItem(FRIEND_TOKEN_SESSION_KEY);
+            // Replace the URL to have the token for the next step, but don't re-trigger this effect in a loop.
+            router.replace(`/add-friend?token=${storedToken}`);
+            return; // Let the page reload with the new URL
+          }
+        } catch (e) {
+          console.warn("Could not access sessionStorage", e);
+        }
+      }
+
+      if (currentToken) {
+        try {
+          sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, currentToken);
+        } catch (e) {
+          console.warn("Could not save friend token to sessionStorage", e);
+        }
+        setStatus("requires_auth");
+      } else {
+        setError("No friend token provided. The link may be invalid.");
+        setStatus("error");
+      }
+    }
+  }, [authLoading, currentUser, token, processFriendRequest, router]);
 
   const renderContent = () => {
     switch (status) {
@@ -189,18 +203,7 @@ export default function AddFriendPage() {
 
       <LoginDialog
         isOpen={isLoginDialogOpen}
-        onOpenChange={(isOpen) => {
-            setIsLoginDialogOpen(isOpen);
-            if (!isOpen) {
-               // On close, check for the token and redirect if it exists
-                try {
-                    const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
-                    if (storedToken && currentUser) {
-                        router.replace(`/add-friend?token=${storedToken}`);
-                    }
-                } catch (e) { console.warn(e); }
-            }
-        }}
+        onOpenChange={setIsLoginDialogOpen}
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => {
              setStatus("error");
@@ -211,18 +214,7 @@ export default function AddFriendPage() {
       />
       <SignupDialog
         isOpen={isSignupDialogOpen}
-        onOpenChange={(isOpen) => {
-            setIsSignupDialogOpen(isOpen);
-             if (!isOpen) {
-                // On close, check for the token and redirect if it exists
-                try {
-                    const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
-                    if (storedToken && currentUser) {
-                        router.replace(`/add-friend?token=${storedToken}`);
-                    }
-                } catch (e) { console.warn(e); }
-            }
-        }}
+        onOpenChange={setIsSignupDialogOpen}
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => {
              setStatus("error");
