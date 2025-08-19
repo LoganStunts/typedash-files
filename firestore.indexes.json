@@ -6,11 +6,11 @@
       "queryScope": "COLLECTION_GROUP",
       "fields": [
         {
-          "fieldPath": "score",
+          "fieldPath": "timestamp",
           "order": "DESCENDING"
         },
         {
-          "fieldPath": "timestamp",
+          "fieldPath": "score",
           "order": "DESCENDING"
         }
       ]
