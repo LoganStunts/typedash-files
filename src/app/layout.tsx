@@ -1,7 +1,7 @@
 
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import ClientProviders from '@/components/ui/ClientProviders';
+import { Providers } from '@/app/providers';
 
 export const metadata: Metadata = {
   title: 'TypeDash',
@@ -47,9 +47,9 @@ export default function RootLayout({
         )}
       </head>
       <body className="font-body antialiased">
-        <ClientProviders>
+        <Providers>
           {children}
-        </ClientProviders>
+        </Providers>
       </body>
     </html>
   );

@@ -85,7 +85,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState<boolean>(false);
   const [guestName, setGuestName] = useState<string | null>(null);
-  const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(DEFAULT_GUEST_AVATAR);
+  const [guestAvatarUrl, setGuestAvatarUrl] = useState<string | null>(null); // Initial state is null
   const [needsInitialSetup, setNeedsInitialSetup] = useState(false);
   const isFirebaseConfigured = !!firebaseAuthInstance;
 
@@ -140,6 +140,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
 
   useEffect(() => {
+    // This effect now correctly handles client-side logic after mount.
+    setLoading(true);
+    let firestoreUnsubscribe: Unsubscribe | null = null;
+    
+    // First, check for guest status from sessionStorage on the client.
     try {
       if (sessionStorage.getItem(IS_GUEST_STORAGE_KEY) === 'true') {
         const storedGuestName = sessionStorage.getItem(GUEST_NAME_STORAGE_KEY);
@@ -150,90 +155,76 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setGuestAvatarUrl(storedGuestAvatarUrl || DEFAULT_GUEST_AVATAR);
         setCurrentUser(null);
         setLoading(false);
-        return;
+        return; // Stop further execution if user is a guest
       }
     } catch (e) {
       console.warn("Could not read guest state from sessionStorage", e);
     }
     
-    let firestoreUnsubscribe: Unsubscribe | null = null;
-    
-    if (isFirebaseConfigured && firebaseAuthInstance) {
-      const authUnsubscribe = onAuthStateChanged(firebaseAuthInstance, async (user) => {
-        // Clean up previous Firestore listener if it exists
-        if (firestoreUnsubscribe) {
-            firestoreUnsubscribe();
-            firestoreUnsubscribe = null;
-        }
-
-        if (user) {
-          if (isGuest) {
-            clearGuestState();
-          }
-          await updateUserDocument(user); // Ensure doc exists on login
-
-          // Set up a real-time listener for the user's document
-          const userDocRef = doc(db, "users", user.uid);
-          firestoreUnsubscribe = onSnapshot(userDocRef, (docSnap) => {
-            if (docSnap.exists()) {
-                const data = docSnap.data();
-                const hasCompletedSetup = data.hasCompletedSetup === true;
-                setNeedsInitialSetup(!hasCompletedSetup);
-
-                const appUser: AppUser = {
-                    ...user,
-                    displayName: data.displayName || user.displayName,
-                    photoURL: data.photoURL || user.photoURL,
-                    profileToken: data.profileToken || undefined,
-                    hasCompletedSetup: hasCompletedSetup,
-                };
-                setCurrentUser(appUser);
-            } else {
-                 // This can happen briefly if the document hasn't been created yet.
-                setCurrentUser(user);
-                setNeedsInitialSetup(true); // If doc doesn't exist, they need setup.
-            }
-          }, (error) => {
-            console.error("Error listening to user document:", error);
-            // Fallback to auth object if listener fails
-            setCurrentUser(user);
-          });
-
-        } else {
-          setCurrentUser(null);
-          setNeedsInitialSetup(false);
-        }
-        setLoading(false);
-      });
-      
-      // This is primarily for handling social logins that redirect back to the app.
-      getRedirectResult(firebaseAuthInstance)
-        .then((result) => {
-          if (result) {
-            console.log("Handled redirect result.");
-          }
-        })
-        .catch((error) => {
-          console.error("Error getting redirect result:", error);
-        });
-
-      return () => {
-        authUnsubscribe();
-        if (firestoreUnsubscribe) {
-            firestoreUnsubscribe();
-        }
-      };
-    } else {
+    // If not a guest, proceed with Firebase auth state checking.
+    if (!isFirebaseConfigured) {
       setCurrentUser(null);
       setLoading(false);
+      return;
     }
-    // THE FIX: Removing `currentUser` from the dependency array below.
-  }, [isFirebaseConfigured, isGuest, updateUserDocument]);
+
+    const authUnsubscribe = onAuthStateChanged(firebaseAuthInstance, async (user) => {
+      if (firestoreUnsubscribe) {
+          firestoreUnsubscribe();
+          firestoreUnsubscribe = null;
+      }
+
+      if (user) {
+        await updateUserDocument(user);
+
+        const userDocRef = doc(db, "users", user.uid);
+        firestoreUnsubscribe = onSnapshot(userDocRef, (docSnap) => {
+          if (docSnap.exists()) {
+              const data = docSnap.data();
+              const hasCompletedSetup = data.hasCompletedSetup === true;
+              setNeedsInitialSetup(!hasCompletedSetup);
+
+              const appUser: AppUser = {
+                  ...user,
+                  displayName: data.displayName || user.displayName,
+                  photoURL: data.photoURL || user.photoURL,
+                  profileToken: data.profileToken || undefined,
+                  hasCompletedSetup: hasCompletedSetup,
+              };
+              setCurrentUser(appUser);
+          } else {
+              setCurrentUser(user);
+              setNeedsInitialSetup(true);
+          }
+          setLoading(false);
+        }, (error) => {
+          console.error("Error listening to user document:", error);
+          setCurrentUser(user);
+          setLoading(false);
+        });
+      } else {
+        setCurrentUser(null);
+        setNeedsInitialSetup(false);
+        setLoading(false);
+      }
+    });
+
+    getRedirectResult(firebaseAuthInstance).catch((error) => {
+      console.error("Error getting redirect result:", error);
+    });
+
+    return () => {
+      authUnsubscribe();
+      if (firestoreUnsubscribe) {
+          firestoreUnsubscribe();
+      }
+    };
+  }, [isFirebaseConfigured, updateUserDocument]);
 
   const clearGuestState = () => {
     setIsGuest(false);
     setGuestName(null);
-    setGuestAvatarUrl(DEFAULT_GUEST_AVATAR); 
+    setGuestAvatarUrl(null); 
     try {
       sessionStorage.removeItem(IS_GUEST_STORAGE_KEY);
       sessionStorage.removeItem(GUEST_NAME_STORAGE_KEY);
@@ -250,10 +241,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Create the user document with the definitive name.
     await updateUserDocument(userCredential.user, { displayName, photoURL: null });
-
-    // Mark setup as complete since they provided a name during signup.
     await setUserSetupComplete(userCredential.user.uid, displayName);
 
     try {
@@ -279,7 +267,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         (error as any).code = "auth/email-not-verified";
         throw error;
     }
-    // onAuthStateChanged will handle the rest.
     return userCredential;
   };
 
@@ -291,8 +278,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured."));
     }
-    clearGuestState();
-    return signOut(firebaseAuthInstance);
+    return signOut(firebaseAuthInstance).then(() => {
+        clearGuestState();
+        setCurrentUser(null);
+    });
   };
   
   const sendPasswordReset = async (email: string) => {
@@ -307,10 +296,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error("Firebase not configured.");
     }
     clearGuestState();
-    
-    const userCredential = await signInWithPopup(firebaseAuthInstance, provider);
-    // onAuthStateChanged will handle creating the user document and triggering the setup flow.
-    return userCredential;
+    return await signInWithPopup(firebaseAuthInstance, provider);
   };
 
   const signInWithGoogle = () => handleSocialSignIn(new GoogleAuthProvider());
@@ -321,9 +307,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error("User not authenticated or Firebase not configured.");
     }
     const { currentUser: authUser } = firebaseAuthInstance;
-    
-    // Call our reliable document updater. The onSnapshot listener will handle UI updates.
-    // We only pass photoURL as displayName is no longer editable.
     await updateUserDocument(authUser, { photoURL: data.photoURL });
   };
 
@@ -332,7 +315,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
           throw new Error("User not authenticated or DB not available.");
       }
       await setUserSetupComplete(currentUser.uid, displayName);
-      // The onSnapshot listener in useEffect will see the change and update the state.
   };
 
   const deleteCurrentUserFunc = async () => {
@@ -343,18 +325,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const userId = userToDelete.uid;
     
     try {
-      // Step 1: Delete all associated data from Firestore
       await deleteUserScores(userId);
       await deleteUserDocument(userId);
-      
-      // Step 2: Finally, delete the user from Firebase Authentication.
       await deleteUser(userToDelete);
       console.log(`Successfully and completely deleted user ${userId}.`);
       
       setCurrentUser(null);
     } catch (error: any) {
       console.error("Account deletion error:", error);
-      // Re-throw the error so the UI can catch it and display a message.
       throw error;
     }
   };
@@ -370,12 +348,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
     
     let initialGuestAvatar = DEFAULT_GUEST_AVATAR;
     try {
-        // This is the key change: read the avatar from storage when starting a guest session
         const storedAvatar = sessionStorage.getItem(GUEST_AVATAR_URL_STORAGE_KEY);
         if (storedAvatar) {
             initialGuestAvatar = storedAvatar;
         } else {
-            // If nothing is stored, set the default avatar in storage for the next load
             sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
         }
     } catch (e) {
@@ -386,7 +362,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       sessionStorage.setItem(IS_GUEST_STORAGE_KEY, 'true');
       sessionStorage.setItem(GUEST_NAME_STORAGE_KEY, finalGuestName);
-      // The avatar is now correctly set above, so this just confirms it in storage if it was missing.
       sessionStorage.setItem(GUEST_AVATAR_URL_STORAGE_KEY, initialGuestAvatar);
     } catch (e) {
       console.warn("Could not save guest state to sessionStorage", e);
@@ -396,7 +371,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signOutGuest = useCallback(() => {
     clearGuestState();
-    setCurrentUser(null); 
+    setCurrentUser(null);
+    // Reload to ensure all state is cleared and we check for Firebase auth again
+    window.location.reload();
   }, []);
 
   const updateGuestName = useCallback((newName: string) => {
@@ -446,7 +423,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateGuestAvatarUrl,
   };
   
-  if (loading && !isGuest && !needsInitialSetup) {
+  if (loading && !isGuest) {
     return <LoadingScreen />;
   }
   

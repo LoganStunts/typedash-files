@@ -637,12 +637,14 @@ export default function ProfilePage() {
         onOpenChange={setIsLoginDialogOpen}
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
         onGuestContinue={() => setIsLoginDialogOpen(false)}
+        isOnline={isOnline}
     />
     <SignupDialog
         isOpen={isSignupDialogOpen}
         onOpenChange={setIsSignupDialogOpen}
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
         onGuestContinue={() => setIsSignupDialogOpen(false)}
+        isOnline={isOnline}
     />
     
     {isGuest && (
