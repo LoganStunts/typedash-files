@@ -23,15 +23,24 @@ export interface ScoreEntry {
 
 export type NewScoreData = Omit<ScoreEntry, 'id' | 'timestamp' | 'userId' | 'displayName'>;
 
+export type FriendStatus = 'accepted' | 'incoming_pending' | 'outgoing_pending';
+
 export interface Friend {
     friendId: string;
     displayName: string | null;
     photoURL: string | null;
+    status: 'accepted';
+}
+
+export interface FriendRequest {
+    friendId: string;
+    displayName: string | null;
+    photoURL: string | null;
+    status: 'incoming_pending' | 'outgoing_pending';
+    timestamp: Date | Timestamp;
 }
 
 export interface Challenge {
   text: string;
   difficulty: Difficulty;
 }
-
-    

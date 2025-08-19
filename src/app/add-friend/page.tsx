@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { addFriendByToken } from "@/services/friendService";
-import { Loader2, UserPlus, AlertTriangle, Home, UserCircle } from "lucide-react";
+import { Loader2, UserPlus, AlertTriangle, Home, UserCircle, Send } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import LoginDialog from "@/components/LoginDialog";
@@ -14,7 +14,7 @@ import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import TypeDashLogoIcon from "@/components/icons/TypeDashLogoIcon";
 
-type Status = "loading" | "requires_auth" | "adding" | "success" | "error" | "self" | "already_friends";
+type Status = "loading" | "requires_auth" | "sending" | "success" | "error" | "self" | "already_friends" | "request_sent";
 
 interface FriendProfile {
     id: string;
@@ -51,7 +51,7 @@ export default function AddFriendPage() {
       return;
     }
 
-    setStatus("adding");
+    setStatus("sending");
     try {
       const result = await addFriendByToken(token, user);
 
@@ -59,7 +59,7 @@ export default function AddFriendPage() {
         setStatus("success");
         setFriendProfile(result.friendProfile || null);
         setTimeout(() => {
-          router.replace('/profile');
+          router.replace('/');
         }, 3000);
       } else {
         setError(result.error || "An unknown error occurred.");
@@ -140,11 +140,11 @@ export default function AddFriendPage() {
             </div>
           </>
         );
-       case "adding":
+       case "sending":
         return (
             <>
                 <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                <p className="mt-4 text-muted-foreground">Adding friend to your list...</p>
+                <p className="mt-4 text-muted-foreground">Sending friend request...</p>
             </>
         );
       case "success":
@@ -163,14 +163,18 @@ export default function AddFriendPage() {
                         </AvatarFallback>
                     )}
                 </Avatar>
-                <CardTitle className="text-green-600 dark:text-green-400">Friend Added!</CardTitle>
+                <CardTitle className="text-green-600 dark:text-green-400 flex items-center gap-2">
+                    <Send className="h-6 w-6"/>
+                    Friend Request Sent!
+                </CardTitle>
                 <CardDescription>
-                    You are now friends with <strong>{friendProfile?.displayName || 'your new friend'}</strong>. Redirecting you to your profile...
+                    Your friend request to <strong>{friendProfile?.displayName || 'your new friend'}</strong> has been sent. You will be notified when they accept.
                 </CardDescription>
             </>
         );
       case "self":
       case "already_friends":
+      case "request_sent":
       case "error":
         return (
             <>
