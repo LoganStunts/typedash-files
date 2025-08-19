@@ -259,15 +259,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error("Firebase not configured. Login disabled.");
     }
     clearGuestState();
-    const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
-
-    if (!userCredential.user.emailVerified) {
-        await signOut(firebaseAuthInstance);
-        const error = new Error("Email not verified");
-        (error as any).code = "auth/email-not-verified";
-        throw error;
-    }
-    return userCredential;
+    return await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
   };
 
   const logout = async () => {
