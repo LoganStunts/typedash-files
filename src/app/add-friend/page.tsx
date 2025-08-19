@@ -173,8 +173,9 @@ export default function AddFriendPage() {
         isOpen={isLoginDialogOpen}
         onOpenChange={(isOpen) => {
             setIsLoginDialogOpen(isOpen);
+            // If the dialog is being closed after a successful login (or switch),
+            // reload the page to ensure the auth context is up-to-date.
             if (!isOpen) {
-                // After closing dialog, re-check auth status to proceed
                 router.refresh(); 
             }
         }}
@@ -190,6 +191,8 @@ export default function AddFriendPage() {
         isOpen={isSignupDialogOpen}
         onOpenChange={(isOpen) => {
             setIsSignupDialogOpen(isOpen);
+             // If the dialog is being closed after a successful signup (or switch),
+             // reload the page.
              if (!isOpen) {
                 router.refresh(); 
             }
