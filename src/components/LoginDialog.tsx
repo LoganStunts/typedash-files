@@ -110,7 +110,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       onOpenChange(false);
     } catch (error: any) {
       let errorMessage = "Failed to log in. Please try again.";
-      if (error.code === 'auth/invalid-credential') {
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
         errorMessage = "Invalid email or password.";
       } else if (error.code === 'auth/email-not-verified') {
         errorMessage = "Please verify your email address before logging in. Check your inbox for the verification link.";
@@ -138,8 +138,13 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       let errorMessage = "An unexpected error occurred. Please try again.";
       if (error.code === 'auth/invalid-email') {
           errorMessage = "The email address is not validly formatted."
+      } else if (error.code === 'auth/user-not-found') {
+          // This is a good security practice - don't confirm if an email exists or not.
+          // The success message will be shown, giving the same UX as a successful send.
+          setResetEmailSent(true); 
+      } else {
+        setResetError("root.serverError", { type: "manual", message: errorMessage });
       }
-      setResetError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
         setIsLoading(false);
     }
