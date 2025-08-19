@@ -228,22 +228,28 @@ export default function ProfilePage() {
     };
 
     try {
-      // Use the Web Share API if available
       if (navigator.share) {
         await navigator.share(shareData);
-        console.log('Profile shared successfully');
       } else {
         // Fallback for browsers that do not support the Web Share API
-        navigator.clipboard.writeText(profileUrl);
+        await navigator.clipboard.writeText(profileUrl);
         setIsLinkCopied(true);
         setTimeout(() => setIsLinkCopied(false), 2000);
       }
-    } catch (err) {
+    } catch (err: any) {
+      // Don't show an error if the user cancels the share dialog
+      if (err.name === 'AbortError') {
+        return;
+      }
       console.error('Error sharing profile:', err);
-      // Fallback to sharing fails
-      navigator.clipboard.writeText(profileUrl);
-      setIsLinkCopied(true);
-      setTimeout(() => setIsLinkCopied(false), 2000);
+      // Fallback if sharing fails for other reasons
+      try {
+        await navigator.clipboard.writeText(profileUrl);
+        setIsLinkCopied(true);
+        setTimeout(() => setIsLinkCopied(false), 2000);
+      } catch (copyErr) {
+        console.error('Error copying to clipboard after share failed:', copyErr);
+      }
     }
   };
 
