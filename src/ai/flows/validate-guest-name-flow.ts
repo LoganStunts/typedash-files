@@ -27,14 +27,14 @@ export async function validateGuestName(input: ValidateGuestNameInput): Promise<
   if (!input.name || input.name.trim().length < 3) {
     return { isValid: false, reason: "Name must be at least 3 characters long." };
   }
-  if (input.name.trim().length > 20) {
-    return { isValid: false, reason: "Name must be 20 characters or less." };
+  if (input.name.trim().length > 16) {
+    return { isValid: false, reason: "Name must be 16 characters or less." };
   }
 
-  // New validation: Check for allowed characters (no spaces)
-  const nameRegex = /^[a-zA-Z0-9_-]+$/;
+  // New validation: Check for allowed characters (now allows spaces)
+  const nameRegex = /^[a-zA-Z0-9 _-]+$/;
   if (!nameRegex.test(input.name)) {
-    return { isValid: false, reason: "Use only letters, numbers, hyphens, and underscores." };
+    return { isValid: false, reason: "Use only letters, numbers, spaces, hyphens, and underscores." };
   }
 
   // Use the schema to ensure the input for the next step is correct

@@ -22,8 +22,8 @@ import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 const profileSchema = z.object({
   displayName: z.string()
     .min(3, { message: "Name must be at least 3 characters." })
-    .max(20, { message: "Name must be 20 characters or less." })
-    .regex(/^[a-zA-Z0-9_-]+$/, { message: "Name can only contain letters, numbers, hyphens, and underscores." }),
+    .max(16, { message: "Name must be 16 characters or less." })
+    .regex(/^[a-zA-Z0-9 _-]+$/, { message: "Name can only contain letters, numbers, spaces, hyphens, and underscores." }),
 });
 
 type ProfileFormInputs = z.infer<typeof profileSchema>;
@@ -57,8 +57,8 @@ export default function CompleteProfileDialog({ isOpen, isOnline }: CompleteProf
       // Suggest a sanitized version of the display name.
       const suggestedName = currentUser.displayName
         .split(' ')[0] // Take the first name
-        .replace(/[^a-zA-Z0-9_-]/g, '') // Sanitize
-        .substring(0, 20); // Truncate
+        .replace(/[^a-zA-Z0-9 _-]/g, '') // Sanitize to allowed chars
+        .substring(0, 16); // Truncate
       reset({ displayName: suggestedName });
     }
   }, [isOpen, currentUser, reset]);
@@ -134,7 +134,7 @@ export default function CompleteProfileDialog({ isOpen, isOnline }: CompleteProf
                 autoFocus
               />
               <p className="text-xs text-muted-foreground pt-1">
-                Use only letters, numbers, hyphens (-), and underscores (_).
+                Up to 16 characters. Use letters, numbers, spaces, hyphens (-), and underscores (_).
               </p>
               {errors.displayName && <p className="text-sm text-destructive mt-1">{errors.displayName.message}</p>}
             </div>
