@@ -96,7 +96,7 @@ export async function addFriendByToken(token: string, currentUser: User): Promis
         const friendUserFriendRef = doc(db, USERS_COLLECTION, friendId, FRIENDS_SUBCOLLECTION, currentUser.uid);
         batch.set(friendUserFriendRef, {
             displayName: currentUser.displayName,
-            photoURL: currentUser.photoURL || null,
+            photoURL: currentUser.photoURL,
             friendId: currentUser.uid,
         });
 
