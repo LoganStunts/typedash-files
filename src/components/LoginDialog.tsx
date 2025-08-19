@@ -129,33 +129,26 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     clearResetErrors("root.serverError");
     try {
       await sendPasswordReset(data.email);
-      // If the promise resolves, it means the request was made successfully.
-      // Firebase doesn't throw an error for non-existent users for security.
       setResetEmailSent(true); 
     } catch (error: any) {
       console.error("Password reset error:", error);
       let errorMessage = "An unexpected error occurred. Please try again.";
       switch (error.code) {
         case 'auth/user-not-found':
-          // For security, treat this as a success.
           setResetEmailSent(true);
-          break;
+          return;
         case 'auth/invalid-email':
           errorMessage = "The email address is not validly formatted.";
-          setResetError("root.serverError", { type: "manual", message: errorMessage });
           break;
         case 'auth/missing-continue-uri':
-          errorMessage = "Configuration error: The continue URL is missing. Please contact support.";
-          setResetError("root.serverError", { type: "manual", message: errorMessage });
-          break;
         case 'auth/invalid-continue-uri':
-          errorMessage = "Configuration error: The continue URL is invalid. Check 'Authorized domains' in Firebase.";
-          setResetError("root.serverError", { type: "manual", message: errorMessage });
+          errorMessage = "Configuration error: The continue URL is invalid. Please check 'Authorized domains' in the Firebase console.";
           break;
         default:
-          setResetError("root.serverError", { type: "manual", message: errorMessage });
+          // Keep the generic error for any other unhandled Firebase error.
           break;
       }
+       setResetError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
         if (resetEmailSent) {
           setTimeout(() => {
@@ -377,3 +370,5 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
+
+    
