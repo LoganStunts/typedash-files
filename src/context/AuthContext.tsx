@@ -258,6 +258,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     try {
       await sendEmailVerification(userCredential.user);
+      console.log("Verification email sent.");
     } catch (e) {
       console.warn("Could not send verification email.", e);
     }
