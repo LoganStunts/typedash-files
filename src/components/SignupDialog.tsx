@@ -25,7 +25,7 @@ const signupSchema = z.object({
   displayName: z.string()
     .min(3, { message: "Name must be at least 3 characters" })
     .max(20, { message: "Name must be 20 characters or less" })
-    .regex(/^[a-zA-Z0-9_-]+$/, { message: "Use only letters, numbers, hyphens, and underscores." }),
+    .regex(/^[a-zA-Z0-9_-]+$/, { message: "Name can only contain letters, numbers, hyphens, and underscores." }),
   email: z.string().email({ message: "Invalid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   confirmPassword: z.string(),
@@ -193,6 +193,9 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
             <div className="space-y-2">
               <Label htmlFor="displayName-signup">Display Name</Label>
               <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("displayName")} />
+              <p className="text-xs text-muted-foreground pt-1">
+                Use only letters, numbers, hyphens (-), and underscores (_).
+              </p>
               {errors.displayName && <p className="text-sm text-destructive">{errors.displayName.message}</p>}
             </div>
             <div className="space-y-2">

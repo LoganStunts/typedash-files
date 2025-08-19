@@ -23,7 +23,7 @@ const profileSchema = z.object({
   displayName: z.string()
     .min(3, { message: "Name must be at least 3 characters." })
     .max(20, { message: "Name must be 20 characters or less." })
-    .regex(/^[a-zA-Z0-9_-]+$/, { message: "Use only letters, numbers, hyphens, and underscores." }),
+    .regex(/^[a-zA-Z0-9_-]+$/, { message: "Name can only contain letters, numbers, hyphens, and underscores." }),
 });
 
 type ProfileFormInputs = z.infer<typeof profileSchema>;
@@ -133,6 +133,9 @@ export default function CompleteProfileDialog({ isOpen, isOnline }: CompleteProf
                 onChange={() => clearErrors("displayName")}
                 autoFocus
               />
+              <p className="text-xs text-muted-foreground pt-1">
+                Use only letters, numbers, hyphens (-), and underscores (_).
+              </p>
               {errors.displayName && <p className="text-sm text-destructive mt-1">{errors.displayName.message}</p>}
             </div>
             
