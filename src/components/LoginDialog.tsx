@@ -132,7 +132,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       await sendPasswordReset(data.email);
       setResetEmailSent(true); 
       setTimeout(() => {
-        window.location.reload();
+        onOpenChange(false);
       }, 3000);
     } catch (error: any) {
       console.error("Password reset error:", error);
@@ -229,7 +229,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                   <p className="text-sm text-muted-foreground px-4">
                     If an account exists for this email, a reset link has been sent. Please check your inbox (and spam folder).
                   </p>
-                   <p className="text-xs text-muted-foreground pt-4">This dialog will close and reload the page shortly...</p>
+                   <p className="text-xs text-muted-foreground pt-4">This dialog will close shortly...</p>
               </div>
             ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>

@@ -22,6 +22,8 @@ interface FriendProfile {
     photoURL: string | null;
 }
 
+const FRIEND_TOKEN_SESSION_KEY = "typedash-friend-token";
+
 export default function AddFriendPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -38,11 +40,27 @@ export default function AddFriendPage() {
 
   const processFriendRequest = useCallback(async () => {
     if (!token) {
+        try {
+            // If no token in URL, check sessionStorage (for after login redirect)
+            const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
+            if (storedToken) {
+                sessionStorage.removeItem(FRIEND_TOKEN_SESSION_KEY);
+                router.replace(`/add-friend?token=${storedToken}`);
+                return;
+            }
+        } catch (e) {
+            console.warn("Could not access sessionStorage", e);
+        }
         setError("No friend token provided. The link may be invalid.");
         setStatus("error");
         return;
     }
     if (!currentUser) {
+        try {
+            sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, token);
+        } catch (e) {
+            console.warn("Could not save friend token to sessionStorage", e);
+        }
         setStatus("requires_auth");
         return;
     }
@@ -173,10 +191,14 @@ export default function AddFriendPage() {
         isOpen={isLoginDialogOpen}
         onOpenChange={(isOpen) => {
             setIsLoginDialogOpen(isOpen);
-            // If the dialog is being closed after a successful login (or switch),
-            // reload the page to ensure the auth context is up-to-date.
             if (!isOpen) {
-                router.refresh(); 
+               // On close, check for the token and redirect if it exists
+                try {
+                    const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
+                    if (storedToken && currentUser) {
+                        router.replace(`/add-friend?token=${storedToken}`);
+                    }
+                } catch (e) { console.warn(e); }
             }
         }}
         onSwitchToSignup={() => { setIsLoginDialogOpen(false); setIsSignupDialogOpen(true); }}
@@ -191,10 +213,14 @@ export default function AddFriendPage() {
         isOpen={isSignupDialogOpen}
         onOpenChange={(isOpen) => {
             setIsSignupDialogOpen(isOpen);
-             // If the dialog is being closed after a successful signup (or switch),
-             // reload the page.
              if (!isOpen) {
-                router.refresh(); 
+                // On close, check for the token and redirect if it exists
+                try {
+                    const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
+                    if (storedToken && currentUser) {
+                        router.replace(`/add-friend?token=${storedToken}`);
+                    }
+                } catch (e) { console.warn(e); }
             }
         }}
         onSwitchToLogin={() => { setIsSignupDialogOpen(false); setIsLoginDialogOpen(true); }}
