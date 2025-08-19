@@ -142,10 +142,11 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       let errorMessage = `Failed to sign up with ${provider}. Please try again.`;
-      if (error.code === 'auth/account-exists-with-different-credential') {
-        errorMessage = 'An account already exists with this email using a different sign-in method. Try logging in with that method.';
+      if (error.code === 'auth/account-exists-with-different-credential' || error.name === 'AccountExistsWithPassword') {
+        errorMessage = 'An account already exists with this email using a different sign-in method. Please sign in with the original method.';
       } else if (error.code === 'auth/popup-closed-by-user') {
-        errorMessage = 'Sign-up popup closed before completion.';
+        console.log('Sign-up popup closed by user.');
+        errorMessage = ''; // Clear any previous error message
       } else if (error.code === 'auth/cancelled-popup-request') {
         errorMessage = 'Sign-up process was cancelled. Only one popup can be open at a time.';
       } else if (error.code === 'auth/operation-not-allowed') {
@@ -153,7 +154,9 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook signup failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
-       setError("root.serverError", { type: "manual", message: errorMessage });
+      if (errorMessage) {
+          setError("root.serverError", { type: "manual", message: errorMessage });
+      }
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);

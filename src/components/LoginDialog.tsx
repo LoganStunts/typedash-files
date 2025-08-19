@@ -110,7 +110,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       onOpenChange(false);
     } catch (error: any) {
       let errorMessage = "Failed to log in. Please try again.";
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
+      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
         errorMessage = "Invalid email or password.";
       } else if (error.code === 'auth/email-not-verified') {
         errorMessage = "Please verify your email address before logging in. Check your inbox for the verification link.";
@@ -135,6 +135,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       let errorMessage = "An unexpected error occurred. Please try again.";
       switch (error.code) {
         case 'auth/user-not-found':
+          // For security, we don't tell the user if the email exists or not.
+          // The success message will handle this case implicitly.
           setResetEmailSent(true);
           return;
         case 'auth/invalid-email':
@@ -171,10 +173,13 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       onOpenChange(false);
     } catch (error: any) {
        let errorMessage = `Failed to sign in with ${provider}. Please try again.`;
-       if (error.code === 'auth/account-exists-with-different-credential') {
-        errorMessage = 'An account already exists with the same email address but different sign-in credentials. Try signing in with a different method linked to this email.';
+       if (error.code === 'auth/account-exists-with-different-credential' || error.name === 'AccountExistsWithPassword') {
+        errorMessage = 'An account already exists with this email using a different sign-in method. Please sign in with the original method.';
       } else if (error.code === 'auth/popup-closed-by-user') {
-        errorMessage = 'Sign-in popup closed before completion.';
+        // This is often not a "real" error, so we can be less aggressive with the message.
+        // It's better to just reset the loading state and let the user try again.
+        console.log('Sign-in popup closed by user.');
+        errorMessage = ''; // Clear any previous error message
       } else if (error.code === 'auth/cancelled-popup-request') {
         errorMessage = 'Sign-in process was cancelled. Only one popup can be open at a time.';
       } else if (error.code === 'auth/operation-not-allowed') {
@@ -182,7 +187,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       } else if (error.code === 'auth/invalid-credential' && (provider === 'facebook')) {
          errorMessage = 'Facebook login failed. This often means your Facebook App ID/Secret is not correctly configured in Firebase, or your Facebook App settings (like OAuth redirect URIs) are incorrect. Please check both your Firebase and Facebook Developer dashboards.';
       }
-      setError("root.serverError", { type: "manual", message: errorMessage });
+      
+      if (errorMessage) {
+          setError("root.serverError", { type: "manual", message: errorMessage });
+      }
     } finally {
       if (provider === "google") setIsGoogleLoading(false);
       if (provider === "facebook") setIsFacebookLoading(false);
@@ -370,5 +378,3 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </Dialog>
   );
 }
-
-    

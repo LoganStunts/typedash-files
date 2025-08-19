@@ -17,6 +17,9 @@ import {
   sendPasswordResetEmail,
   getRedirectResult,
   deleteUser,
+  fetchSignInMethodsForEmail,
+  linkWithCredential,
+  OAuthProvider,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, Unsubscribe, DocumentData } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -49,8 +52,8 @@ interface AuthContextType {
   login: (email: string, pass: string) => Promise<UserCredential>;
   signup: (email: string, pass: string, displayName: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
-  signInWithGoogle: () => Promise<UserCredential>;
-  signInWithFacebook: () => Promise<UserCredential>;
+  signInWithGoogle: () => Promise<UserCredential | null>;
+  signInWithFacebook: () => Promise<UserCredential | null>;
   sendPasswordReset: (email: string) => Promise<void>;
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
   deleteCurrentUser: () => Promise<void>;
@@ -175,9 +178,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       if (user) {
-        await updateUserDocument(user);
-
+        // If it's a new user from a social provider, the doc might not exist yet.
+        // The updateUserDocument call will handle creating it.
         const userDocRef = doc(db, "users", user.uid);
+        const docSnap = await getDoc(userDocRef);
+        if (!docSnap.exists()) {
+          await updateUserDocument(user);
+        }
+
         firestoreUnsubscribe = onSnapshot(userDocRef, (docSnap) => {
           if (docSnap.exists()) {
               const data = docSnap.data();
@@ -193,8 +201,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
               };
               setCurrentUser(appUser);
           } else {
+              // This case might happen briefly before the document is created.
+              // It's also a fallback if onSnapshot fails initially.
               setCurrentUser(user);
-              setNeedsInitialSetup(true);
+              setNeedsInitialSetup(true); // Assume setup is needed if doc is missing
           }
           setLoading(false);
         }, (error) => {
@@ -241,8 +251,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
+    // Manually update the profile immediately after creation, before Firestore trigger.
+    await updateProfile(userCredential.user, { displayName });
     await updateUserDocument(userCredential.user, { displayName, photoURL: null });
-    await setUserSetupComplete(userCredential.user.uid, displayName);
 
     try {
       await sendEmailVerification(userCredential.user);
@@ -283,13 +294,36 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await sendPasswordResetEmail(firebaseAuthInstance, email);
   };
 
-  const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider) => {
+  const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider): Promise<UserCredential | null> => {
     if (!firebaseAuthInstance) {
       throw new Error("Firebase not configured.");
     }
     clearGuestState();
-    return await signInWithPopup(firebaseAuthInstance, provider);
-  };
+    try {
+        const result = await signInWithPopup(firebaseAuthInstance, provider);
+        await updateUserDocument(result.user);
+        return result;
+    } catch (error: any) {
+        if (error.code === 'auth/account-exists-with-different-credential' && error.customData?.email) {
+            const email = error.customData.email;
+            const methods = await fetchSignInMethodsForEmail(firebaseAuthInstance, email);
+
+            if (methods.includes('password') && firebaseAuthInstance.currentUser) {
+                // This logic is complex and best handled inside a component with user interaction.
+                // For now, we'll re-throw a more specific error to be handled by the dialog.
+                // The ideal flow is to prompt the user to sign in with their password to link accounts.
+                const specificError = new Error("This email is registered with a password. Please log in with your password to link your social account.");
+                specificError.name = 'AccountExistsWithPassword';
+                throw specificError;
+            } else {
+                 throw error;
+            }
+        } else {
+            // Re-throw other errors to be caught by the calling component
+            throw error;
+        }
+    }
+};
 
   const signInWithGoogle = () => handleSocialSignIn(new GoogleAuthProvider());
   const signInWithFacebook = () => handleSocialSignIn(new FacebookAuthProvider());
