@@ -129,23 +129,39 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     clearResetErrors("root.serverError");
     try {
       await sendPasswordReset(data.email);
+      // If the promise resolves, it means the request was made successfully.
+      // Firebase doesn't throw an error for non-existent users for security.
       setResetEmailSent(true); 
-      setTimeout(() => {
-        onOpenChange(false);
-      }, 3000);
     } catch (error: any) {
       console.error("Password reset error:", error);
       let errorMessage = "An unexpected error occurred. Please try again.";
-      if (error.code === 'auth/invalid-email') {
-          errorMessage = "The email address is not validly formatted."
-      } else if (error.code === 'auth/user-not-found') {
-          // This is a good security practice - don't confirm if an email exists or not.
-          // The success message will be shown, giving the same UX as a successful send.
-          setResetEmailSent(true); 
-      } else {
-        setResetError("root.serverError", { type: "manual", message: errorMessage });
+      switch (error.code) {
+        case 'auth/user-not-found':
+          // For security, treat this as a success.
+          setResetEmailSent(true);
+          break;
+        case 'auth/invalid-email':
+          errorMessage = "The email address is not validly formatted.";
+          setResetError("root.serverError", { type: "manual", message: errorMessage });
+          break;
+        case 'auth/missing-continue-uri':
+          errorMessage = "Configuration error: The continue URL is missing. Please contact support.";
+          setResetError("root.serverError", { type: "manual", message: errorMessage });
+          break;
+        case 'auth/invalid-continue-uri':
+          errorMessage = "Configuration error: The continue URL is invalid. Check 'Authorized domains' in Firebase.";
+          setResetError("root.serverError", { type: "manual", message: errorMessage });
+          break;
+        default:
+          setResetError("root.serverError", { type: "manual", message: errorMessage });
+          break;
       }
     } finally {
+        if (resetEmailSent) {
+          setTimeout(() => {
+            onOpenChange(false);
+          }, 3000);
+        }
         setIsLoading(false);
     }
   };
