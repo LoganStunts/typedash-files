@@ -4,8 +4,8 @@ import withPWAInit from "@ducanh2912/next-pwa";
 
 const withPWA = withPWAInit({
   dest: "public",
-  disable: false, // Explicitly enable PWA for production builds
-  reloadOnOnline: false,
+  disable: process.env.NODE_ENV === "development", // Disable PWA in development
+  reloadOnOnline: true,
   cacheOnFrontEndNav: true,
   aggressiveFrontEndNavCaching: true,
   workboxOptions: {
