@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit, Ban, WifiOff } from "lucide-react";
+import { RefreshCcw, Loader2, TimerIcon, Trophy, Languages, Lightbulb, SkipForward, UploadCloud, UserCircle, BrainCircuit, Ban, WifiOff, Share2, Check } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -224,6 +224,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   const [score, setScore] = useState<number>(0);
   const [finalStats, setFinalStats] = useState<{ correct: number, incorrect: number, correctChars: number, incorrectChars: number, complexity: number } | null>(null);
   const [isCheating, setIsCheating] = useState(false);
+  const [isShareCopied, setIsShareCopied] = useState(false);
 
   const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
@@ -256,6 +257,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     setScore(0);
     setFinalStats(null);
     setIsCheating(false);
+    setIsShareCopied(false);
     setTimeRemaining(TEST_DURATION_SECONDS);
     setElapsedTime(0);
     setTestStartTime(null);
@@ -632,6 +634,33 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     }
   };
 
+  const handleShareScore = async () => {
+    const shareText = `I just scored ${score} points with ${wpm} WPM and ${accuracy}% accuracy on TypeDash! Can you beat my score?`;
+    const shareUrl = window.location.href;
+
+    const shareData = {
+        title: 'My TypeDash Score!',
+        text: shareText,
+        url: shareUrl,
+    };
+
+    try {
+        if (navigator.share) {
+            await navigator.share(shareData);
+        } else {
+            await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+            setIsShareCopied(true);
+            setTimeout(() => setIsShareCopied(false), 2000);
+        }
+    } catch (err) {
+        console.error('Error sharing score:', err);
+        // Fallback for failed share
+        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+        setIsShareCopied(true);
+        setTimeout(() => setIsShareCopied(false), 2000);
+    }
+  };
+
 
   const handleDifficultyChange = (newDifficulty: Difficulty) => {
     setSelectedDifficulty(newDifficulty);
@@ -909,9 +938,15 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                         </div>
                         <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                           {!isChallengePractice && (
+                            <>
                             <Button onClick={() => setIsScoreboardOpen(true)} variant="outline" size="sm" className="text-primary border-primary hover:bg-primary/10 w-full sm:w-auto">
                               <Trophy className="mr-1.5 h-4 w-4" /> View Leaderboards
                             </Button>
+                             <Button onClick={handleShareScore} variant="outline" size="sm" className="bg-accent/10 border-accent/20 w-full sm:w-auto">
+                               {isShareCopied ? <Check className="mr-2 h-4 w-4" /> : <Share2 className="mr-2 h-4 w-4" />}
+                               {isShareCopied ? "Copied!" : "Share Score"}
+                            </Button>
+                            </>
                           )}
                         </div>
                       </>
@@ -957,6 +992,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           setChallenge({ text, difficulty });
           setIsScoreboardOpen(false);
         }}
+        isOnline={isOnline}
       />
       <AlertDialog open={postScoreDialogOpen} onOpenChange={setPostScoreDialogOpen}>
         <AlertDialogContent>
