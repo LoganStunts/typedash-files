@@ -12,6 +12,7 @@ import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import TypeDashLogoIcon from "@/components/icons/TypeDashLogoIcon";
 
 type Status = "loading" | "requires_auth" | "adding" | "success" | "error" | "self" | "already_friends";
 
@@ -90,9 +91,17 @@ export default function AddFriendPage() {
       case "requires_auth":
         return (
           <>
-            <UserPlus className="h-12 w-12 text-primary" />
-            <CardTitle className="mt-4">Log in to add a friend</CardTitle>
-            <CardDescription>You need to be logged in to add friends. Please log in or create an account to continue.</CardDescription>
+            <div className="flex items-center gap-3 mb-2 text-primary">
+                <TypeDashLogoIcon className="h-10 w-10" />
+                <span className="text-2xl font-bold font-headline">TypeDash</span>
+            </div>
+            <CardTitle className="mt-4 flex items-center gap-2">
+                <UserPlus className="h-6 w-6" />
+                Log in to Add a Friend
+            </CardTitle>
+            <CardDescription className="max-w-sm">
+                To connect with friends on TypeDash, you need to be logged in. Please log in to your account or create a new one to continue.
+            </CardDescription>
             <div className="flex gap-4 mt-6">
                 <Button onClick={() => setIsLoginDialogOpen(true)}>Login</Button>
                 <Button variant="outline" onClick={() => setIsSignupDialogOpen(true)}>Sign Up</Button>
@@ -175,6 +184,7 @@ export default function AddFriendPage() {
              setError("Guests cannot add friends. Please sign up or log in.");
              setIsLoginDialogOpen(false);
         }}
+        isOnline={true}
       />
       <SignupDialog
         isOpen={isSignupDialogOpen}
@@ -190,6 +200,7 @@ export default function AddFriendPage() {
              setError("Guests cannot add friends. Please sign up or log in.");
              setIsSignupDialogOpen(false);
         }}
+        isOnline={true}
       />
     </>
   );
