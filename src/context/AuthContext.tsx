@@ -304,17 +304,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await updateUserDocument(result.user);
         return result;
     } catch (error: any) {
-        if (error.code === 'auth/account-exists-with-different-credential' && error.customData?.email) {
+        if (error.code === 'auth/account-exists-with-different-credential' && error.customData?.email && error.customData.credential) {
             const email = error.customData.email;
+            const credential = error.customData.credential;
             const methods = await fetchSignInMethodsForEmail(firebaseAuthInstance, email);
 
             if (methods.includes('password') && firebaseAuthInstance.currentUser) {
-                // This logic is complex and best handled inside a component with user interaction.
-                // For now, we'll re-throw a more specific error to be handled by the dialog.
-                // The ideal flow is to prompt the user to sign in with their password to link accounts.
-                const specificError = new Error("This email is registered with a password. Please log in with your password to link your social account.");
-                specificError.name = 'AccountExistsWithPassword';
-                throw specificError;
+                 try {
+                    await linkWithCredential(firebaseAuthInstance.currentUser, credential);
+                    // The onAuthStateChanged listener will handle the user update.
+                    return null; // Return null as signInWithPopup didn't complete
+                } catch (linkError) {
+                    console.error("Error linking credential:", linkError);
+                    throw linkError; // re-throw to be caught by the UI
+                }
             } else {
                  throw error;
             }
@@ -323,6 +326,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             throw error;
         }
     }
+    return null;
 };
 
   const signInWithGoogle = () => handleSocialSignIn(new GoogleAuthProvider());

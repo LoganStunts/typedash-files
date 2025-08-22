@@ -135,19 +135,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       let errorMessage = "An unexpected error occurred. Please try again.";
       switch (error.code) {
         case 'auth/user-not-found':
-          // For security, we don't tell the user if the email exists or not.
-          // The success message will handle this case implicitly.
-          setResetEmailSent(true);
-          return;
+          errorMessage = "No account found with this email address.";
+          break;
         case 'auth/invalid-email':
           errorMessage = "The email address is not validly formatted.";
           break;
-        case 'auth/missing-continue-uri':
-        case 'auth/invalid-continue-uri':
-          errorMessage = "Configuration error: The continue URL is invalid. Please check 'Authorized domains' in the Firebase console.";
-          break;
         default:
-          // Keep the generic error for any other unhandled Firebase error.
           break;
       }
        setResetError("root.serverError", { type: "manual", message: errorMessage });
@@ -176,10 +169,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
        if (error.code === 'auth/account-exists-with-different-credential' || error.name === 'AccountExistsWithPassword') {
         errorMessage = 'An account already exists with this email using a different sign-in method. Please sign in with the original method.';
       } else if (error.code === 'auth/popup-closed-by-user') {
-        // This is often not a "real" error, so we can be less aggressive with the message.
-        // It's better to just reset the loading state and let the user try again.
         console.log('Sign-in popup closed by user.');
-        errorMessage = ''; // Clear any previous error message
+        errorMessage = ''; 
       } else if (error.code === 'auth/cancelled-popup-request') {
         errorMessage = 'Sign-in process was cancelled. Only one popup can be open at a time.';
       } else if (error.code === 'auth/operation-not-allowed') {
@@ -248,7 +239,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                   <CheckCircle className="h-10 w-10 text-green-500" />
                   <p className="font-medium text-lg">Success!</p>
                   <p className="text-sm text-muted-foreground px-4">
-                    If an account exists for this email, a reset link has been sent. Please check your inbox (and spam folder).
+                    A password reset link has been sent to your email. Please check your inbox (and spam folder).
                   </p>
                    <p className="text-xs text-muted-foreground pt-4">This dialog will close shortly...</p>
               </div>
