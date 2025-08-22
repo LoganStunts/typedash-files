@@ -79,6 +79,7 @@ export default function ResetPasswordPage() {
     try {
       await confirmPasswordReset(auth, oobCode, data.password);
       setStatus("success");
+      reset(); // Explicitly reset the form state on success
     } catch (error: any) {
       setStatus("error");
       let msg = "An unexpected error occurred. Please try again.";
