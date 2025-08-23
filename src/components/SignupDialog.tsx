@@ -19,13 +19,8 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { validateUserName } from "@/ai/flows/validate-user-name-flow";
 
 const signupSchema = z.object({
-  displayName: z.string()
-    .min(3, { message: "Name must be at least 3 characters" })
-    .max(16, { message: "Name must be 16 characters or less" })
-    .regex(/^[a-zA-Z0-9 _-]+$/, { message: "Name can only contain letters, numbers, spaces, hyphens, and underscores." }),
   email: z.string().email({ message: "Invalid email address" }),
   password: z.string().min(6, { message: "Password must be at least 6 characters" }),
   confirmPassword: z.string(),
@@ -66,7 +61,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   } = useForm<SignupFormInputs>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      displayName: "",
       email: "",
       agreeToTOS: false,
     }
@@ -98,17 +92,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
     clearErrors();
 
     try {
-      const validationResult = await validateUserName({ name: data.displayName });
-      if (!validationResult.isValid) {
-        setError("displayName", {
-          type: "manual",
-          message: validationResult.reason || "This name is not available.",
-        });
-        setIsLoading(false);
-        return;
-      }
-      
-      await signup(data.email, data.password, data.displayName);
+      await signup(data.email, data.password);
       onOpenChange(false); // Close dialog on success
     } catch (error: any) {
       if (error.code === 'auth/email-already-in-use') {
@@ -193,14 +177,6 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
                     <p>{errors.root.serverError.message}</p>
                 </div>
             )}
-            <div className="space-y-2">
-              <Label htmlFor="displayName-signup">Display Name</Label>
-              <Input id="displayName-signup" type="text" {...register("displayName")} placeholder="Your public name" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("displayName")} />
-              <p className="text-xs text-muted-foreground pt-1">
-                Up to 16 characters. Use letters, numbers, spaces, hyphens (-), and underscores (_).
-              </p>
-              {errors.displayName && <p className="text-sm text-destructive">{errors.displayName.message}</p>}
-            </div>
             <div className="space-y-2">
               <Label htmlFor="email-signup">Email</Label>
               <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("email")} />

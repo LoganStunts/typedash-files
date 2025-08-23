@@ -50,7 +50,7 @@ interface AuthContextType {
   guestAvatarUrl: string | null;
   needsInitialSetup: boolean;
   login: (email: string, pass: string) => Promise<UserCredential>;
-  signup: (email: string, pass: string, displayName: string) => Promise<UserCredential>;
+  signup: (email: string, pass: string) => Promise<UserCredential>;
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<UserCredential | null>;
   signInWithFacebook: () => Promise<UserCredential | null>;
@@ -244,16 +244,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
   
-  const signup = async (email: string, pass: string, displayName: string) => {
+  const signup = async (email: string, pass: string) => {
     if (!firebaseAuthInstance) {
       return Promise.reject(new Error("Firebase not configured. Signup disabled."));
     }
     clearGuestState();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Manually update the profile immediately after creation, before Firestore trigger.
-    await updateProfile(userCredential.user, { displayName });
-    await updateUserDocument(userCredential.user, { displayName, photoURL: null });
+    // Create the user document but don't set a final display name yet.
+    await updateUserDocument(userCredential.user);
 
     try {
       await sendEmailVerification(userCredential.user);
