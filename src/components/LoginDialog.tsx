@@ -207,9 +207,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent 
         className="sm:max-w-md"
-        showCloseButton={!isForgotPassword}
-        onEscapeKeyDown={isForgotPassword ? (e) => e.preventDefault() : undefined}
-        onPointerDownOutside={isForgotPassword ? (e) => e.preventDefault() : undefined}
+        showCloseButton={false}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
       >
         <DialogHeader className="text-center">
           <DialogTitle className="text-3xl font-headline text-primary">
