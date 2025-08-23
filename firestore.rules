@@ -4,50 +4,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
   
-    // =================================
-    // Public Collections
-    // =================================
-
-    // The main leaderboard is public and can be read by anyone.
-    // Writes are handled by the addOnlineScore logic and should be restricted.
-    // For now, we only allow reads. Writes are handled server-side implicitly or would need a function.
+    // LEADERBOARD: Publicly readable, but only the user can write their own high score.
     match /leaderboard/{userId} {
-      allow read: if true;
-      allow write: if false; // Scores are written from a server-side context or cloud function
+      allow read;
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // =================================
-    // Users Collection
-    // =================================
-
+    // USERS: Public profiles are readable, but only the owner can change their own data.
     match /users/{userId} {
-      // Anyone can read a user's public profile data (displayName, photoURL).
-      allow read: if true;
+      allow read;
+      allow write: if request.auth != null && request.auth.uid == userId;
       
-      // A user can create their own profile document.
-      allow create: if request.auth != null && request.auth.uid == userId;
-      
-      // A user can only update their own profile data.
-      allow update: if request.auth != null && request.auth.uid == userId;
-      
-      // A user can delete their own profile document.
-      allow delete: if request.auth != null && request.auth.uid == userId;
-
-      // --- Subcollections ---
-
-      // Score History: A user can only manage their own scores.
+      // USER SCORE HISTORY: Only the owner can read or write their own scores.
       match /scores/{scoreId} {
-        allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if request.auth != null && request.auth.uid == userId;
       }
       
-      // Friends & Requests: A user can manage their own friend list.
+      // FRIENDS: Only the owner can manage their own friends list.
       match /friends/{friendId} {
-        allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if request.auth != null && request.auth.uid == userId;
       }
-
-      // Blocked list: A user can only manage their own block list.
+      
+      // BLOCKED: Only the owner can manage their block list.
       match /blocked/{blockedId} {
-        allow read, write, delete: if request.auth != null && request.auth.uid == userId;
+         allow read, write: if request.auth != null && request.auth.uid == userId;
       }
     }
   }
