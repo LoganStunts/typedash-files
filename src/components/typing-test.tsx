@@ -115,7 +115,8 @@ const Word = React.memo(function WordDisplay({
       'word-incorrect': status === 'incorrect',
       'word-current': isCurrent,
       'word-upcoming': !isCurrent && !status,
-      'text-3xl sm:text-4xl': difficulty === 'beginner' || difficulty === 'practice',
+      'text-3xl sm:text-4xl': difficulty === 'practice',
+      'text-2xl sm:text-3xl': difficulty === 'beginner',
       'text-xl sm:text-2xl': difficulty === 'intermediate',
       'text-lg sm:text-xl': difficulty === 'expert',
   });
@@ -832,12 +833,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onClick={() => inputRef.current?.focus()}
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    {
-                      "h-[160px]": selectedDifficulty === 'beginner',
-                      "h-[200px] sm:h-[220px]": selectedDifficulty === 'intermediate',
-                      "h-[240px] sm:h-[280px]": selectedDifficulty === 'expert',
-                    },
-                    "landscape:h-[120px] landscape:sm:h-[140px]",
+                    "h-[160px] sm:h-[180px] landscape:h-[120px]",
                     "overflow-y-auto outline-none",
                     (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
