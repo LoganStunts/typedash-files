@@ -100,57 +100,59 @@ const Word = React.memo(function WordDisplay({
   isCurrent,
   status,
   userInputForWord,
+  difficulty,
 }: {
   word: string;
   wordIndex: number;
   isCurrent: boolean;
   status?: 'correct' | 'incorrect';
   userInputForWord: string;
+  difficulty: Difficulty;
 }) {
 
-  if (status === 'correct') {
-    return <span data-word-index={wordIndex} className="p-1 rounded word-correct">{word}</span>;
-  }
-  if (status === 'incorrect') {
-    return <span data-word-index={wordIndex} className="p-1 rounded word-incorrect">{word}</span>;
+  const wordClasses = cn('p-1 rounded', {
+      'word-correct': status === 'correct',
+      'word-incorrect': status === 'incorrect',
+      'word-current': isCurrent,
+      'word-upcoming': !isCurrent && !status,
+      'text-3xl sm:text-4xl': difficulty === 'beginner' || difficulty === 'practice',
+      'text-xl sm:text-2xl': difficulty === 'intermediate',
+      'text-lg sm:text-xl': difficulty === 'expert',
+  });
+
+  if (status === 'correct' || status === 'incorrect' || !isCurrent) {
+    return <span data-word-index={wordIndex} className={wordClasses}>{word}</span>;
   }
 
   // Current word styling
-  if (isCurrent) {
-    return (
-      <span data-word-index={wordIndex} className={'p-1 rounded word-current'}>
-        {word.split('').map((char, charIndex) => {
-          let charStatus = 'upcoming';
-          if (charIndex < userInputForWord.length) {
-            charStatus = userInputForWord[charIndex] === char ? 'char-correct' : 'char-incorrect';
-          }
-          const isCursor = charIndex === userInputForWord.length;
-          return (
-            <span
-              key={charIndex}
-              className={cn(charStatus, {
-                'text-muted-foreground': charStatus === 'upcoming',
-                'cursor': isCursor,
-              })}
-            >
-              {char}
-            </span>
-          );
-        })}
-        {/* Handle extra typed characters */}
-        {userInputForWord.length > word.length && (
-           <span className="char-incorrect">
-             {userInputForWord.substring(word.length)}
-           </span>
-        )}
-      </span>
-    );
-  }
-
-  // Upcoming word
   return (
-    <span data-word-index={wordIndex} className="p-1 rounded word-upcoming">
-      {word}
+    <span data-word-index={wordIndex} className={wordClasses}>
+      {word.split('').map((char, charIndex) => {
+        let charStatus = 'upcoming';
+        if (charIndex < userInputForWord.length) {
+          charStatus = userInputForWord[charIndex] === char ? 'char-correct' : 'char-incorrect';
+        }
+        const isCursor = charIndex === userInputForWord.length;
+        return (
+          <span
+            key={charIndex}
+            className={cn({
+              'text-muted-foreground': charStatus === 'upcoming',
+              'char-correct': charStatus === 'char-correct',
+              'char-incorrect': charStatus === 'char-incorrect',
+              'cursor': isCursor,
+            })}
+          >
+            {char}
+          </span>
+        );
+      })}
+      {/* Handle extra typed characters */}
+      {userInputForWord.length > word.length && (
+         <span className="char-incorrect">
+           {userInputForWord.substring(word.length)}
+         </span>
+      )}
     </span>
   );
 });
@@ -776,7 +778,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onKeyDown={handlePracticeKeyDown}
                   className={cn(
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    "h-[160px] text-3xl sm:h-[180px] sm:text-4xl landscape:h-[120px] landscape:text-2xl",
+                    "h-[160px] sm:h-[180px] landscape:h-[120px]",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                     (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
@@ -794,6 +796,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                           isCurrent={index === currentWordIndex}
                           userInputForWord={userInput}
                           status={wordStatusMap.current.get(wordWithKey.key)}
+                          difficulty={selectedDifficulty}
                         />
                         {' '}
                       </React.Fragment>
@@ -830,11 +833,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[160px] text-3xl sm:h-[180px] sm:text-4xl": selectedDifficulty === 'beginner',
-                      "h-[200px] text-xl sm:h-[220px] sm:text-2xl": selectedDifficulty === 'intermediate',
-                      "h-[240px] text-lg sm:h-[280px] sm:text-xl": selectedDifficulty === 'expert',
+                      "h-[160px]": selectedDifficulty === 'beginner',
+                      "h-[200px] sm:h-[220px]": selectedDifficulty === 'intermediate',
+                      "h-[240px] sm:h-[280px]": selectedDifficulty === 'expert',
                     },
-                    "landscape:h-[120px] landscape:sm:h-[140px] landscape:text-lg",
+                    "landscape:h-[120px] landscape:sm:h-[140px]",
                     "overflow-y-auto outline-none",
                     (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
@@ -858,6 +861,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                                 isCurrent={isCurrent}
                                 status={status}
                                 userInputForWord={isCurrent ? typedWords[standardCurrentWordIndex] : ''}
+                                difficulty={selectedDifficulty}
                               />
                               {' '}
                             </React.Fragment>
@@ -871,11 +875,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   value={fullInput}
                   onChange={handleStandardInputChange}
                   disabled={isLoadingText || words[0]?.word.startsWith("Error:") || testFinished}
-                  className={cn("w-full font-mono", {
-                    "text-3xl sm:text-4xl": selectedDifficulty === 'beginner',
-                    "text-xl sm:text-2xl": selectedDifficulty === 'intermediate',
-                    "text-lg sm:text-xl": selectedDifficulty === 'expert',
-                  })}
+                  className="w-full font-mono text-lg"
                   placeholder={!testStarted ? 'Start typing here...' : ''}
                   autoComplete="off"
                   autoCorrect="off"
@@ -1015,5 +1015,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
-    
