@@ -58,6 +58,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [isResetFailedDialogOpen, setIsResetFailedDialogOpen] = useState(false);
+  const [isResetSuccessDialogOpen, setIsResetSuccessDialogOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -93,6 +94,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         setIsForgotPassword(false); 
         setShowPassword(false);
         setIsResetFailedDialogOpen(false);
+        setIsResetSuccessDialogOpen(false);
       }, 150);
     }
   }, [isOpen, reset, resetResetForm]);
@@ -120,10 +122,10 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
       onOpenChange(false);
     } catch (error: any) {
       let errorMessage = "Failed to log in. Please try again.";
-      if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
-        errorMessage = "Invalid email or password.";
-      } else if (error.code === 'auth/email-not-verified') {
+      if (error.name === 'auth/email-not-verified') {
         errorMessage = "Please verify your email address before logging in. Check your inbox for the verification link.";
+      } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password') {
+        errorMessage = "Invalid email or password.";
       } else if (error.code === 'auth/invalid-api-key') {
         errorMessage = "Firebase API Key is invalid. Please contact support.";
       }
@@ -135,9 +137,23 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const onResetPasswordSubmit: SubmitHandler<ResetPasswordFormInputs> = async (data) => {
     if (!isFirebaseConfigured || !isOnline) return;
-    
-    // Per user request for debugging, this now ONLY opens the "failed" dialog.
-    setIsResetFailedDialogOpen(true);
+    setIsLoading(true);
+    clearResetErrors();
+    try {
+      await sendPasswordReset(data.email);
+      setIsResetSuccessDialogOpen(true);
+    } catch (error: any) {
+      if (error.code === 'auth/user-not-found') {
+        setIsResetFailedDialogOpen(true);
+      } else {
+        setResetError("root.serverError", {
+          type: "manual",
+          message: "Failed to send reset email. Please try again later.",
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
 
@@ -362,6 +378,19 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
             }}>
               Sign Up
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={isResetSuccessDialogOpen} onOpenChange={setIsResetSuccessDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Check Your Email</AlertDialogTitle>
+            <AlertDialogDescription>
+              A password reset link has been sent to your email address if an account exists. Please follow the instructions in the email to reset your password.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setIsResetSuccessDialogOpen(false)}>OK</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

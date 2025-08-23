@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle, Eye, EyeOff, WifiOff } from "lucide-react";
+import { Loader2, AlertTriangle, Eye, EyeOff, WifiOff, CheckCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +48,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
   const [isFacebookLoading, setIsFacebookLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [signupSuccess, setSignupSuccess] = useState(false);
   const { signup, signInWithGoogle, signInWithFacebook, isFirebaseConfigured } = useAuth();
 
   const {
@@ -76,15 +77,16 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
         setIsFacebookLoading(false);
         setShowPassword(false);
         setShowConfirmPassword(false);
+        setSignupSuccess(false);
       }, 150); // Delay slightly to allow closing animation
     }
   }, [isOpen, reset]);
 
   useEffect(() => {
-    if (isSubmitSuccessful) {
+    if (isSubmitSuccessful && signupSuccess) {
         reset();
     }
-  }, [isSubmitSuccessful, reset]);
+  }, [isSubmitSuccessful, signupSuccess, reset]);
 
   const onSubmit: SubmitHandler<SignupFormInputs> = async (data) => {
     if (!isFirebaseConfigured || !isOnline) return;
@@ -93,7 +95,7 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
 
     try {
       await signup(data.email, data.password);
-      onOpenChange(false); // Close dialog on success
+      setSignupSuccess(true);
     } catch (error: any) {
       if (error.code === 'auth/email-already-in-use') {
         setError("email", {
@@ -146,22 +148,35 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
       if (provider === "facebook") setIsFacebookLoading(false);
     }
   };
+  
+  const handleCloseAndSwitchToLogin = () => {
+    onOpenChange(false);
+    // Use a timeout to ensure the signup dialog is closed before the login dialog opens
+    setTimeout(() => {
+        onSwitchToLogin();
+    }, 150);
+  };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-center">
-          <DialogTitle className="text-3xl font-headline text-primary">Create Account</DialogTitle>
-          <DialogDescription>Join TypeDash and start improving your speed.</DialogDescription>
+          <DialogTitle className="text-3xl font-headline text-primary">
+            {signupSuccess ? "Check Your Email" : "Create Account"}
+          </DialogTitle>
+          <DialogDescription>
+            {signupSuccess ? "We've sent a verification link to your email address." : "Join TypeDash and start improving your speed."}
+          </DialogDescription>
         </DialogHeader>
         <div className="px-6 py-4">
-           {!isOnline && (
+           {!isOnline && !signupSuccess && (
              <div className="mb-4 flex items-center justify-center gap-x-2 rounded-md bg-muted p-3 text-sm text-muted-foreground">
                 <WifiOff className="h-4 w-4 flex-shrink-0" />
                 <p>Sign up is unavailable offline.</p>
             </div>
           )}
-          {!isFirebaseConfigured && (
+          {!isFirebaseConfigured && !signupSuccess && (
              <div className="mb-4 p-3 sm:p-4 bg-destructive/10 border border-destructive text-destructive rounded-md flex items-start space-x-2">
               <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-0.5" />
               <div>
@@ -170,137 +185,154 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
               </div>
             </div>
           )}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
-            {errors.root?.serverError && (
-                <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-                    <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                    <p>{errors.root.serverError.message}</p>
-                </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="email-signup">Email</Label>
-              <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("email")} />
-              {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
-            </div>
-            <div className="relative space-y-2">
-              <Label htmlFor="password-signup">Password</Label>
-              <Input
-                id="password-signup"
-                type={showPassword ? 'text' : 'password'}
-                {...register("password")}
-                placeholder="••••••••"
-                disabled={!isFirebaseConfigured || isLoading || !isOnline}
-                className="pr-10"
-                onChange={() => clearErrors("password")}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </Button>
-              {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
-            </div>
-            <div className="relative space-y-2">
-              <Label htmlFor="confirmPassword-signup">Confirm Password</Label>
-              <Input
-                id="confirmPassword-signup"
-                type={showConfirmPassword ? 'text' : 'password'}
-                {...register("confirmPassword")}
-                placeholder="••••••••"
-                disabled={!isFirebaseConfigured || isLoading || !isOnline}
-                className="pr-10"
-                 onChange={() => clearErrors("confirmPassword")}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-              >
-                {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </Button>
-              {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
-            </div>
-
-            <div className="items-top flex space-x-2">
-              <Checkbox 
-                id="agreeToTOS-signup"
-                {...register("agreeToTOS")}
-                onCheckedChange={(checked) => {
-                  setValue("agreeToTOS", checked as boolean, { shouldValidate: true });
-                }}
-                aria-label="Agree to Terms of Service"
-                disabled={!isFirebaseConfigured || !isOnline}
-              />
-              <div className="grid gap-1.5 leading-none">
-                <label
-                  htmlFor="agreeToTOS-signup"
-                  className={`text-sm font-medium leading-none ${!isFirebaseConfigured || !isOnline ? 'text-muted-foreground opacity-50' : 'peer-disabled:cursor-not-allowed peer-disabled:opacity-70'}`}
-                >
-                  I agree to the{" "}
-                  <a href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
-                    Terms of Service
-                  </a>
-                </label>
-                {errors.agreeToTOS && <p className="text-sm text-destructive">{errors.agreeToTOS.message}</p>}
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}>
-              {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up"}
-            </Button>
-          </form>
           
-          <div className="my-4 sm:my-6 relative">
-            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-2 text-muted-foreground">
-                OR SIGN UP WITH
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              onClick={() => handleSocialSignup("google")}
-              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}
-            >
-              {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path></svg>}
-              Sign up with Google
-            </Button>
-            <Button 
-              variant="outline" 
-              className="w-full" 
-              onClick={() => handleSocialSignup("facebook")}
-              disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}
-            >
-              {isFacebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="facebook" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"></path></svg>}
-              Sign up with Facebook
-            </Button>
-          </div>
-        </div>
-        <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
-            <p className="text-center text-sm text-muted-foreground">
-                Already have an account?{" "}
-                <Button variant="link" className="p-0 h-auto text-primary" onClick={onSwitchToLogin} disabled={!isOnline}>
-                    Login
+          {signupSuccess ? (
+            <div className="text-center space-y-4">
+                <CheckCircle className="mx-auto h-16 w-16 text-green-500" />
+                <p className="text-muted-foreground">
+                    Please click the link in the email to verify your account. You can close this window.
+                </p>
+                <Button onClick={handleCloseAndSwitchToLogin} className="w-full">
+                    Return to Login
                 </Button>
-            </p>
-            <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={onGuestContinue}>
-                Or continue as Guest
-            </Button>
-        </DialogFooter>
+            </div>
+          ) : (
+            <>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 sm:space-y-6">
+                {errors.root?.serverError && (
+                    <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+                        <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                        <p>{errors.root.serverError.message}</p>
+                    </div>
+                )}
+                <div className="space-y-2">
+                <Label htmlFor="email-signup">Email</Label>
+                <Input id="email-signup" type="email" {...register("email")} placeholder="you@example.com" disabled={!isFirebaseConfigured || isLoading || !isOnline} onChange={() => clearErrors("email")} />
+                {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
+                </div>
+                <div className="relative space-y-2">
+                <Label htmlFor="password-signup">Password</Label>
+                <Input
+                    id="password-signup"
+                    type={showPassword ? 'text' : 'password'}
+                    {...register("password")}
+                    placeholder="••••••••"
+                    disabled={!isFirebaseConfigured || isLoading || !isOnline}
+                    className="pr-10"
+                    onChange={() => clearErrors("password")}
+                />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </Button>
+                {errors.password && <p className="text-sm text-destructive">{errors.password.message}</p>}
+                </div>
+                <div className="relative space-y-2">
+                <Label htmlFor="confirmPassword-signup">Confirm Password</Label>
+                <Input
+                    id="confirmPassword-signup"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    {...register("confirmPassword")}
+                    placeholder="••••••••"
+                    disabled={!isFirebaseConfigured || isLoading || !isOnline}
+                    className="pr-10"
+                    onChange={() => clearErrors("confirmPassword")}
+                />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="absolute right-1 top-6 h-7 px-2 text-muted-foreground hover:bg-transparent"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                >
+                    {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </Button>
+                {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword.message}</p>}
+                </div>
+
+                <div className="items-top flex space-x-2">
+                <Checkbox 
+                    id="agreeToTOS-signup"
+                    {...register("agreeToTOS")}
+                    onCheckedChange={(checked) => {
+                    setValue("agreeToTOS", checked as boolean, { shouldValidate: true });
+                    }}
+                    aria-label="Agree to Terms of Service"
+                    disabled={!isFirebaseConfigured || !isOnline}
+                />
+                <div className="grid gap-1.5 leading-none">
+                    <label
+                    htmlFor="agreeToTOS-signup"
+                    className={`text-sm font-medium leading-none ${!isFirebaseConfigured || !isOnline ? 'text-muted-foreground opacity-50' : 'peer-disabled:cursor-not-allowed peer-disabled:opacity-70'}`}
+                    >
+                    I agree to the{" "}
+                    <a href="/tos" className="font-medium text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                        Terms of Service
+                    </a>
+                    </label>
+                    {errors.agreeToTOS && <p className="text-sm text-destructive">{errors.agreeToTOS.message}</p>}
+                </div>
+                </div>
+
+                <Button type="submit" className="w-full bg-primary hover:bg-primary/90" disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Sign Up"}
+                </Button>
+            </form>
+            
+            <div className="my-4 sm:my-6 relative">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                <div className="w-full border-t border-border" />
+                </div>
+                <div className="relative flex justify-center text-xs">
+                <span className="bg-background px-2 text-muted-foreground">
+                    OR SIGN UP WITH
+                </span>
+                </div>
+            </div>
+
+            <div className="space-y-3">
+                <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={() => handleSocialSignup("google")}
+                disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}
+                >
+                {isGoogleLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="google" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 512"><path fill="currentColor" d="M488 261.8C488 403.3 391.1 504 248 504 110.8 504 0 393.2 0 256S110.8 8 248 8c66.8 0 123 24.5 166.3 64.9l-67.5 64.9C258.5 52.6 94.3 116.6 94.3 256c0 86.5 69.1 156.6 153.7 156.6 98.2 0 135-70.4 140.8-106.9H248v-85.3h236.1c2.3 12.7 3.9 24.9 3.9 41.4z"></path></svg>}
+                Sign up with Google
+                </Button>
+                <Button 
+                variant="outline" 
+                className="w-full" 
+                onClick={() => handleSocialSignup("facebook")}
+                disabled={isLoading || isGoogleLoading || isFacebookLoading || !isFirebaseConfigured || !isOnline}
+                >
+                {isFacebookLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <svg className="mr-2 h-4 w-4" aria-hidden="true" focusable="false" data-prefix="fab" data-icon="facebook" role="img" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"></path></svg>}
+                Sign up with Facebook
+                </Button>
+            </div>
+            </>
+          )}
+        </div>
+        {!signupSuccess && (
+             <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
+                <p className="text-center text-sm text-muted-foreground">
+                    Already have an account?{" "}
+                    <Button variant="link" className="p-0 h-auto text-primary" onClick={onSwitchToLogin} disabled={!isOnline}>
+                        Login
+                    </Button>
+                </p>
+                <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={onGuestContinue}>
+                    Or continue as Guest
+                </Button>
+            </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );

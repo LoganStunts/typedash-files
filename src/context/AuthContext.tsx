@@ -190,7 +190,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
           if (docSnap.exists()) {
               const data = docSnap.data();
               const hasCompletedSetup = data.hasCompletedSetup === true;
-              setNeedsInitialSetup(!hasCompletedSetup);
+              
+              // Only consider user fully set up if they have also verified their email.
+              const isSetupAndVerified = hasCompletedSetup && (user.emailVerified || user.providerData.some(p => p.providerId !== 'password'));
+              setNeedsInitialSetup(!isSetupAndVerified);
 
               const appUser: AppUser = {
                   ...user,
@@ -251,7 +254,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     const userCredential = await createUserWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Create the user document but don't set a final display name yet.
     await updateUserDocument(userCredential.user);
 
     try {
@@ -259,8 +261,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
       console.log("Verification email sent.");
     } catch (e) {
       console.warn("Could not send verification email.", e);
+      throw e; // Rethrow to inform the user
     }
     
+    // Sign out the user immediately after sending the verification email.
+    // They must log in after verifying.
+    await signOut(firebaseAuthInstance);
+
     return userCredential;
   };
 
@@ -269,7 +276,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw new Error("Firebase not configured. Login disabled.");
     }
     clearGuestState();
-    return await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
+    
+    if (userCredential.user && !userCredential.user.emailVerified) {
+        // Log the user out if their email is not verified
+        await signOut(firebaseAuthInstance);
+        const error = new Error("Email not verified.");
+        error.name = "auth/email-not-verified";
+        throw error;
+    }
+
+    return userCredential;
   };
 
   const logout = async () => {
