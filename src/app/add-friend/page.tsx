@@ -79,18 +79,25 @@ export default function AddFriendPage() {
 
     if (currentUser) {
       // If there's a user, proceed with the token from the URL.
-      processFriendRequest(currentUser);
+      if (token) {
+        processFriendRequest(currentUser);
+      } else {
+        // If logged in but no token, just go home.
+        router.replace('/');
+      }
     } else {
       // No user, check for a token to determine next steps.
       let currentToken = token;
       if (!currentToken) {
         try {
+          // Attempt to get token from session storage (after a login redirect)
           const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
           if (storedToken) {
             sessionStorage.removeItem(FRIEND_TOKEN_SESSION_KEY);
-            // Replace the URL to have the token for the next step, but don't re-trigger this effect in a loop.
+            // Replace the URL to have the token for the next step.
             router.replace(`/add-friend?token=${storedToken}`);
-            return; // Let the page reload with the new URL
+            // This will re-trigger the effect, but next time `token` will exist.
+            return;
           }
         } catch (e) {
           console.warn("Could not access sessionStorage", e);
@@ -99,6 +106,7 @@ export default function AddFriendPage() {
 
       if (currentToken) {
         try {
+          // If token is in the URL but no user, store it and show auth prompt.
           sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, currentToken);
         } catch (e) {
           console.warn("Could not save friend token to sessionStorage", e);
