@@ -191,9 +191,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
               const data = docSnap.data();
               const hasCompletedSetup = data.hasCompletedSetup === true;
               
-              // Only consider user fully set up if they have also verified their email.
-              const isSetupAndVerified = hasCompletedSetup && (user.emailVerified || user.providerData.some(p => p.providerId !== 'password'));
-              setNeedsInitialSetup(!isSetupAndVerified);
+              // A user needs to complete setup only if the flag in the database is false.
+              // Email verification is handled separately at login.
+              setNeedsInitialSetup(!hasCompletedSetup);
 
               const appUser: AppUser = {
                   ...user,
@@ -278,7 +278,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    if (userCredential.user && !userCredential.user.emailVerified) {
+    // Check for email verification only for password-based accounts.
+    const isPasswordProvider = userCredential.user.providerData.some(
+        (provider) => provider.providerId === 'password'
+    );
+
+    if (isPasswordProvider && !userCredential.user.emailVerified) {
         // Log the user out if their email is not verified
         await signOut(firebaseAuthInstance);
         const error = new Error("Email not verified.");
