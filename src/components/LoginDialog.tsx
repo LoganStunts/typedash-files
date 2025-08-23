@@ -57,7 +57,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const { login, signInWithGoogle, signInWithFacebook, sendPasswordReset, isFirebaseConfigured } = useAuth();
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
-  const [resetEmailSent, setResetEmailSent] = useState(false);
   const [isResetFailedDialogOpen, setIsResetFailedDialogOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -92,7 +91,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         setIsGoogleLoading(false);
         setIsFacebookLoading(false);
         setIsForgotPassword(false); 
-        setResetEmailSent(false);
         setShowPassword(false);
         setIsResetFailedDialogOpen(false);
       }, 150);
@@ -137,24 +135,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const onResetPasswordSubmit: SubmitHandler<ResetPasswordFormInputs> = async (data) => {
     if (!isFirebaseConfigured || !isOnline) return;
-    setIsLoading(true);
-    clearResetErrors();
-
-    try {
-      await sendPasswordReset(data.email);
-      setResetEmailSent(true);
-    } catch (error: any) {
-      if (error.code === 'auth/user-not-found') {
-        setIsResetFailedDialogOpen(true);
-      } else {
-        const errorMessage = error.code === 'auth/invalid-email'
-          ? "The email address is not validly formatted."
-          : "An unexpected error occurred. Please try again.";
-        setResetError("root.serverError", { type: "manual", message: errorMessage });
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    
+    // Per user request for debugging, this now ONLY opens the "failed" dialog.
+    setIsResetFailedDialogOpen(true);
   };
 
 
@@ -208,9 +191,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent 
         className="sm:max-w-md"
-        showCloseButton={!isForgotPassword || resetEmailSent}
-        onEscapeKeyDown={isForgotPassword && !resetEmailSent ? (e) => e.preventDefault() : undefined}
-        onPointerDownOutside={isForgotPassword && !resetEmailSent ? (e) => e.preventDefault() : undefined}
+        showCloseButton={!isForgotPassword}
+        onEscapeKeyDown={isForgotPassword ? (e) => e.preventDefault() : undefined}
+        onPointerDownOutside={isForgotPassword ? (e) => e.preventDefault() : undefined}
       >
         <DialogHeader className="text-center">
           <DialogTitle className="text-3xl font-headline text-primary">
@@ -238,15 +221,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
           )}
 
           {isForgotPassword ? (
-            resetEmailSent ? (
-              <div className="flex flex-col items-center justify-center text-center space-y-3 h-48">
-                  <CheckCircle className="h-10 w-10 text-green-500" />
-                  <p className="font-medium text-lg">Success!</p>
-                  <p className="text-sm text-muted-foreground px-4">
-                    If an account exists for your email, a reset link has been sent. Please check your inbox (and spam folder).
-                  </p>
-              </div>
-            ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
               {errorsReset.root?.serverError && (
                   <div className="flex items-center gap-x-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive mb-4">
@@ -263,7 +237,6 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Send Reset Link"}
               </Button>
             </form>
-            )
           ) : (
             <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="space-y-4 sm:space-y-6">
@@ -310,11 +283,9 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         </div>
         <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
           {isForgotPassword ? (
-            !resetEmailSent && (
-              <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => { setIsForgotPassword(false); clearResetErrors(); }}>
-                Back to Login
-              </Button>
-            )
+            <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={() => { setIsForgotPassword(false); clearResetErrors(); }}>
+              Back to Login
+            </Button>
           ) : (
             <>
               <p className="text-center text-sm text-muted-foreground">
@@ -392,5 +363,3 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
     </>
   );
 }
-
-    
