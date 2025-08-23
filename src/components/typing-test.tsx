@@ -830,7 +830,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[140px] text-2xl sm:text-3xl": selectedDifficulty === 'beginner',
+                      "h-[160px] text-3xl sm:h-[180px] sm:text-4xl": selectedDifficulty === 'beginner',
                       "h-[200px] text-xl sm:h-[220px] sm:text-2xl": selectedDifficulty === 'intermediate',
                       "h-[240px] text-lg sm:h-[280px] sm:text-xl": selectedDifficulty === 'expert',
                     },
@@ -872,7 +872,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onChange={handleStandardInputChange}
                   disabled={isLoadingText || words[0]?.word.startsWith("Error:") || testFinished}
                   className={cn("w-full font-mono", {
-                    "text-2xl sm:text-3xl": selectedDifficulty === 'beginner',
+                    "text-3xl sm:text-4xl": selectedDifficulty === 'beginner',
                     "text-xl sm:text-2xl": selectedDifficulty === 'intermediate',
                     "text-lg sm:text-xl": selectedDifficulty === 'expert',
                   })}
@@ -1016,3 +1016,4 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   );
 }
 
+    
