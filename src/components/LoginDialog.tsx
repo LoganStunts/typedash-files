@@ -350,7 +350,12 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setIsResetFailedDialogOpen(false)}>Close</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              setIsResetFailedDialogOpen(false);
+              setIsForgotPassword(false);
+            }}>
+              Login
+            </AlertDialogAction>
             <AlertDialogAction onClick={() => {
               setIsResetFailedDialogOpen(false);
               onSwitchToSignup();
