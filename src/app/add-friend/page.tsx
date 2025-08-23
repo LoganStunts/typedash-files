@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { addFriendByToken } from "@/services/friendService";
-import { Loader2, UserPlus, AlertTriangle, Home, UserCircle, Send } from "lucide-react";
+import { Loader2, UserPlus, AlertTriangle, Home, UserCircle, Send, UserCheck, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import LoginDialog from "@/components/LoginDialog";
@@ -14,7 +14,7 @@ import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import TypeDashLogoIcon from "@/components/icons/TypeDashLogoIcon";
 
-type Status = "loading" | "requires_auth" | "sending" | "success" | "error" | "self" | "already_friends" | "request_sent";
+type Status = "loading" | "requires_auth" | "sending" | "success" | "error" | "self" | "already_friends" | "request_sent" | "blocked";
 
 interface FriendProfile {
     id: string;
@@ -38,13 +38,7 @@ export default function AddFriendPage() {
 
   const token = searchParams.get("token");
 
-  const processFriendRequest = useCallback(async (user: any) => {
-    if (!token) {
-      setError("No friend token provided. The link may be invalid.");
-      setStatus("error");
-      return;
-    }
-    
+  const processFriendRequest = useCallback(async (user: any, tokenToProcess: string) => {
     if (isGuest) {
       setError("Guests cannot add friends. Please sign up or log in to connect with others.");
       setStatus("error");
@@ -53,23 +47,19 @@ export default function AddFriendPage() {
 
     setStatus("sending");
     try {
-      const result = await addFriendByToken(token, user);
+      const result = await addFriendByToken(tokenToProcess, user);
 
-      if (result.success) {
-        setStatus("success");
-        setFriendProfile(result.friendProfile || null);
-        setTimeout(() => {
-          router.replace('/');
-        }, 3000);
-      } else {
-        setError(result.error || "An unknown error occurred.");
-        setStatus(result.status || "error");
+      setFriendProfile(result.friendProfile || null);
+      setStatus(result.status);
+      if (result.error) {
+        setError(result.error);
       }
+      
     } catch (e: any) {
       setError(e.message || "Failed to process friend request.");
       setStatus("error");
     }
-  }, [token, router, isGuest]);
+  }, [isGuest]);
 
 
   useEffect(() => {
@@ -77,49 +67,72 @@ export default function AddFriendPage() {
       return;
     }
 
-    if (currentUser) {
-      // If there's a user, proceed with the token from the URL.
-      if (token) {
-        processFriendRequest(currentUser);
-      } else {
-        // If logged in but no token, just go home.
-        router.replace('/');
-      }
-    } else {
-      // No user, check for a token to determine next steps.
-      let currentToken = token;
-      if (!currentToken) {
+    let tokenFromUrl = token;
+
+    if (currentUser && !isGuest) {
+      let tokenToProcess: string | null = tokenFromUrl;
+      
+      // If no token in URL, check session storage (e.g., after login redirect)
+      if (!tokenToProcess) {
         try {
-          // Attempt to get token from session storage (after a login redirect)
           const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
           if (storedToken) {
+            tokenToProcess = storedToken;
             sessionStorage.removeItem(FRIEND_TOKEN_SESSION_KEY);
-            // Replace the URL to have the token for the next step.
-            router.replace(`/add-friend?token=${storedToken}`);
-            // This will re-trigger the effect, but next time `token` will exist.
-            return;
           }
         } catch (e) {
           console.warn("Could not access sessionStorage", e);
         }
       }
 
-      if (currentToken) {
+      if (tokenToProcess) {
+        processFriendRequest(currentUser, tokenToProcess);
+      } else {
+        // Logged in but no token anywhere, just go home.
+        router.replace('/');
+      }
+
+    } else { // Not logged in or is a guest
+      if (tokenFromUrl) {
         try {
-          // If token is in the URL but no user, store it and show auth prompt.
-          sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, currentToken);
+          sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, tokenFromUrl);
         } catch (e) {
           console.warn("Could not save friend token to sessionStorage", e);
         }
-        setStatus("requires_auth");
+        // If they are a guest, show error. Otherwise, require auth.
+        if (isGuest) {
+            setError("Guests cannot add friends. Please sign up or log in to connect with others.");
+            setStatus("error");
+        } else {
+            setStatus("requires_auth");
+        }
       } else {
+        // No user, no token, invalid state.
         setError("No friend token provided. The link may be invalid.");
         setStatus("error");
       }
     }
-  }, [authLoading, currentUser, token, processFriendRequest, router]);
+  }, [authLoading, currentUser, token, processFriendRequest, router, isGuest]);
 
   const renderContent = () => {
+    const FriendAvatar = () => {
+       const isUrl = friendProfile?.photoURL && friendProfile.photoURL.startsWith('http');
+       return (
+            <Avatar className="h-24 w-24 mb-4 ring-4 ring-primary ring-offset-2 ring-offset-background">
+                {isUrl ? (
+                    <>
+                        <AvatarImage src={friendProfile?.photoURL!} alt={friendProfile?.displayName || "Friend"} />
+                        <AvatarFallback className="text-4xl">{friendProfile?.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
+                    </>
+                ) : (
+                    <AvatarFallback className="bg-transparent text-6xl">
+                        {friendProfile?.photoURL || <UserCircle className="h-20 w-20" />}
+                    </AvatarFallback>
+                )}
+            </Avatar>
+       );
+    };
+
     switch (status) {
       case "loading":
         return (
@@ -156,21 +169,9 @@ export default function AddFriendPage() {
             </>
         );
       case "success":
-        const isUrl = friendProfile?.photoURL && friendProfile.photoURL.startsWith('http');
         return (
             <>
-                 <Avatar className="h-24 w-24 mb-4 ring-4 ring-green-500 ring-offset-2 ring-offset-background">
-                    {isUrl ? (
-                        <>
-                            <AvatarImage src={friendProfile?.photoURL!} alt={friendProfile?.displayName || "Friend"} />
-                            <AvatarFallback className="text-4xl">{friendProfile?.displayName?.substring(0, 2).toUpperCase()}</AvatarFallback>
-                        </>
-                    ) : (
-                        <AvatarFallback className="bg-transparent text-6xl">
-                            {friendProfile?.photoURL || <UserCircle className="h-20 w-20" />}
-                        </AvatarFallback>
-                    )}
-                </Avatar>
+                <FriendAvatar />
                 <CardTitle className="text-green-600 dark:text-green-400 flex items-center gap-2">
                     <Send className="h-6 w-6"/>
                     Friend Request Sent!
@@ -178,11 +179,51 @@ export default function AddFriendPage() {
                 <CardDescription>
                     Your friend request to <strong>{friendProfile?.displayName || 'your new friend'}</strong> has been sent. You will be notified when they accept.
                 </CardDescription>
+                 <Button asChild variant="outline" className="mt-6">
+                    <Link href="/">
+                        <Home className="mr-2 h-4 w-4" /> Go to Homepage
+                    </Link>
+                </Button>
+            </>
+        );
+      case "already_friends":
+        return (
+           <>
+                <FriendAvatar />
+                <CardTitle className="text-primary flex items-center gap-2">
+                    <UserCheck className="h-6 w-6"/>
+                    Already Friends
+                </CardTitle>
+                <CardDescription>
+                    You are already friends with <strong>{friendProfile?.displayName || 'this user'}</strong>.
+                </CardDescription>
+                 <Button asChild variant="outline" className="mt-6">
+                    <Link href="/">
+                        <Home className="mr-2 h-4 w-4" /> Go to Homepage
+                    </Link>
+                </Button>
+            </>
+        );
+      case "request_sent":
+         return (
+           <>
+                <FriendAvatar />
+                <CardTitle className="text-primary flex items-center gap-2">
+                    <CheckCircle className="h-6 w-6"/>
+                    Request Already Sent
+                </CardTitle>
+                <CardDescription>
+                    You have already sent a friend request to <strong>{friendProfile?.displayName || 'this user'}</strong>. They will appear in your friends list when they accept.
+                </CardDescription>
+                 <Button asChild variant="outline" className="mt-6">
+                    <Link href="/">
+                        <Home className="mr-2 h-4 w-4" /> Go to Homepage
+                    </Link>
+                </Button>
             </>
         );
       case "self":
-      case "already_friends":
-      case "request_sent":
+      case "blocked":
       case "error":
         return (
             <>

@@ -24,7 +24,7 @@ const BLOCKED_SUBCOLLECTION = "blocked";
 interface AddFriendResult {
     success: boolean;
     error?: string;
-    status?: "self" | "already_friends" | "request_sent" | "error" | "blocked";
+    status: "self" | "already_friends" | "request_sent" | "error" | "blocked" | "success";
     friendProfile?: {
         id: string;
         displayName: string;
@@ -71,16 +71,21 @@ export async function addFriendByToken(token: string, currentUser: User): Promis
         }
 
         const friendId = friendUserDoc.id;
+        const friendProfile = {
+            id: friendId,
+            displayName: friendUserDoc.displayName,
+            photoURL: friendUserDoc.photoURL || null
+        };
 
         if (friendId === currentUser.uid) {
-            return { success: false, error: "You cannot add yourself as a friend.", status: "self" };
+            return { success: false, error: "You cannot add yourself as a friend.", status: "self", friendProfile };
         }
 
         // Check if the current user is blocked by the target user
         const isBlockedByTargetRef = doc(db, USERS_COLLECTION, friendId, BLOCKED_SUBCOLLECTION, currentUser.uid);
         const isBlockedByTargetDoc = await getDoc(isBlockedByTargetRef);
         if (isBlockedByTargetDoc.exists()) {
-             return { success: false, error: "You are unable to send a friend request to this user.", status: "blocked" };
+             return { success: false, error: "You are unable to send a friend request to this user.", status: "blocked", friendProfile };
         }
 
 
@@ -90,13 +95,15 @@ export async function addFriendByToken(token: string, currentUser: User): Promis
         if (friendshipDoc.exists()) {
              const data = friendshipDoc.data();
              if (data.status === 'accepted') {
-                return { success: false, error: "You are already friends with this user.", status: "already_friends" };
+                return { success: true, status: "already_friends", friendProfile };
              }
              if (data.status === 'outgoing_pending') {
-                return { success: false, error: "You have already sent a friend request to this user.", status: "request_sent" };
+                return { success: true, status: "request_sent", friendProfile };
              }
               if (data.status === 'incoming_pending') {
-                return { success: false, error: "This user has already sent you a friend request. Check your pending requests to accept.", status: "request_sent" };
+                 // Auto-accept the request instead of showing an error
+                await acceptFriendRequest(currentUser.uid, friendId);
+                return { success: true, status: "already_friends", friendProfile };
              }
         }
         
@@ -127,11 +134,7 @@ export async function addFriendByToken(token: string, currentUser: User): Promis
         return { 
             success: true,
             status: "success",
-            friendProfile: {
-                id: friendId,
-                displayName: friendUserDoc.displayName,
-                photoURL: friendUserDoc.photoURL || null
-            }
+            friendProfile
         };
 
     } catch (error) {
