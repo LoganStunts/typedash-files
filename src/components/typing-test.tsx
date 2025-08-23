@@ -776,7 +776,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onKeyDown={handlePracticeKeyDown}
                   className={cn(
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    "text-lg h-[140px] sm:text-xl sm:h-[160px] md:text-2xl md:h-[180px] landscape:h-[120px] landscape:text-lg",
+                    "h-[160px] text-xl sm:h-[180px] sm:text-2xl landscape:h-[120px] landscape:text-lg",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                     (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
@@ -831,8 +831,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
                       "h-[140px] text-lg sm:text-xl": selectedDifficulty === 'beginner',
-                      "h-[200px] sm:h-[220px] text-base sm:text-lg": selectedDifficulty === 'intermediate',
-                      "h-[240px] sm:h-[280px] text-base sm:text-lg": selectedDifficulty === 'expert',
+                      "h-[200px] text-base sm:h-[220px] sm:text-lg": selectedDifficulty === 'intermediate',
+                      "h-[240px] text-base sm:h-[280px]": selectedDifficulty === 'expert',
                     },
                     "landscape:h-[120px] landscape:sm:h-[140px] landscape:text-base",
                     "overflow-y-auto outline-none",
@@ -873,7 +873,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   disabled={isLoadingText || words[0]?.word.startsWith("Error:") || testFinished}
                   className={cn("w-full font-mono", {
                     "text-lg sm:text-xl": selectedDifficulty === 'beginner',
-                    "text-base sm:text-lg": selectedDifficulty !== 'beginner'
+                    "text-base sm:text-lg": selectedDifficulty === 'intermediate',
+                    "text-base": selectedDifficulty === 'expert',
                   })}
                   placeholder={!testStarted ? 'Start typing here...' : ''}
                   autoComplete="off"
