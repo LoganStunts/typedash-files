@@ -18,6 +18,16 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const loginSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
@@ -48,6 +58,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [isResetFailedDialogOpen, setIsResetFailedDialogOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -83,6 +94,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         setIsForgotPassword(false); 
         setResetEmailSent(false);
         setShowPassword(false);
+        setIsResetFailedDialogOpen(false);
       }, 150);
     }
   }, [isOpen, reset, resetResetForm]);
@@ -130,19 +142,17 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
 
     try {
       await sendPasswordReset(data.email);
-      // SUCCESS: Only set to true if the await call completes without error.
       setResetEmailSent(true);
     } catch (error: any) {
-      // FAILURE: Catch the error and set an appropriate message.
-      let errorMessage = "An unexpected error occurred. Please try again.";
       if (error.code === 'auth/user-not-found') {
-        errorMessage = "No account found with this email address.";
-      } else if (error.code === 'auth/invalid-email') {
-        errorMessage = "The email address is not validly formatted.";
+        setIsResetFailedDialogOpen(true);
+      } else {
+        const errorMessage = error.code === 'auth/invalid-email'
+          ? "The email address is not validly formatted."
+          : "An unexpected error occurred. Please try again.";
+        setResetError("root.serverError", { type: "manual", message: errorMessage });
       }
-      setResetError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
-      // This ALWAYS runs, regardless of success or failure.
       setIsLoading(false);
     }
   };
@@ -194,6 +204,7 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   };
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent 
         className="sm:max-w-md"
@@ -359,5 +370,27 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={isResetFailedDialogOpen} onOpenChange={setIsResetFailedDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Account Not Found</AlertDialogTitle>
+            <AlertDialogDescription>
+              A password reset link was not sent because there is no account registered with this email address. Please try a different email or sign up for a new account.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsResetFailedDialogOpen(false)}>Close</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              setIsResetFailedDialogOpen(false);
+              onSwitchToSignup();
+            }}>
+              Sign Up
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
+
+    
