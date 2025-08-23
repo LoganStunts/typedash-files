@@ -126,31 +126,24 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
   const onResetPasswordSubmit: SubmitHandler<ResetPasswordFormInputs> = async (data) => {
     if (!isFirebaseConfigured || !isOnline) return;
     setIsLoading(true);
-    clearResetErrors("root.serverError");
+    clearResetErrors();
+
     try {
       await sendPasswordReset(data.email);
-      setResetEmailSent(true); 
+      // SUCCESS: Only set to true if the await call completes without error.
+      setResetEmailSent(true);
     } catch (error: any) {
-      console.error("Password reset error:", error);
+      // FAILURE: Catch the error and set an appropriate message.
       let errorMessage = "An unexpected error occurred. Please try again.";
-      switch (error.code) {
-        case 'auth/user-not-found':
-          errorMessage = "No account found with this email address.";
-          break;
-        case 'auth/invalid-email':
-          errorMessage = "The email address is not validly formatted.";
-          break;
-        default:
-          break;
+      if (error.code === 'auth/user-not-found') {
+        errorMessage = "No account found with this email address.";
+      } else if (error.code === 'auth/invalid-email') {
+        errorMessage = "The email address is not validly formatted.";
       }
-       setResetError("root.serverError", { type: "manual", message: errorMessage });
+      setResetError("root.serverError", { type: "manual", message: errorMessage });
     } finally {
-        if (resetEmailSent) {
-          setTimeout(() => {
-            onOpenChange(false);
-          }, 3000);
-        }
-        setIsLoading(false);
+      // This ALWAYS runs, regardless of success or failure.
+      setIsLoading(false);
     }
   };
 
@@ -239,9 +232,8 @@ export default function LoginDialog({ isOpen, onOpenChange, onSwitchToSignup, on
                   <CheckCircle className="h-10 w-10 text-green-500" />
                   <p className="font-medium text-lg">Success!</p>
                   <p className="text-sm text-muted-foreground px-4">
-                    A password reset link has been sent to your email. Please check your inbox (and spam folder).
+                    If an account exists for your email, a reset link has been sent. Please check your inbox (and spam folder).
                   </p>
-                   <p className="text-xs text-muted-foreground pt-4">This dialog will close shortly...</p>
               </div>
             ) : (
             <form onSubmit={handleSubmitReset(onResetPasswordSubmit)}>
