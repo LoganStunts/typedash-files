@@ -115,7 +115,7 @@ const Word = React.memo(function WordDisplay({
       'word-incorrect': status === 'incorrect',
       'word-current': isCurrent,
       'word-upcoming': !isCurrent && !status,
-      'text-3xl sm:text-4xl': difficulty === 'practice',
+      'text-2xl sm:text-3xl': difficulty === 'practice',
       'text-2xl sm:text-3xl': difficulty === 'beginner',
       'text-xl sm:text-2xl': difficulty === 'intermediate',
       'text-lg sm:text-xl': difficulty === 'expert',
