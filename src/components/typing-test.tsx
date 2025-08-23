@@ -776,7 +776,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onKeyDown={handlePracticeKeyDown}
                   className={cn(
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
-                    "h-[160px] text-2xl sm:h-[180px] sm:text-3xl landscape:h-[120px] landscape:text-xl",
+                    "h-[160px] text-3xl sm:h-[180px] sm:text-4xl landscape:h-[120px] landscape:text-2xl",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
                     (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
@@ -830,11 +830,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   className={cn(
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     {
-                      "h-[140px] text-xl sm:text-2xl": selectedDifficulty === 'beginner',
-                      "h-[200px] text-lg sm:h-[220px] sm:text-xl": selectedDifficulty === 'intermediate',
-                      "h-[240px] text-base sm:h-[280px] sm:text-lg": selectedDifficulty === 'expert',
+                      "h-[140px] text-2xl sm:text-3xl": selectedDifficulty === 'beginner',
+                      "h-[200px] text-xl sm:h-[220px] sm:text-2xl": selectedDifficulty === 'intermediate',
+                      "h-[240px] text-lg sm:h-[280px] sm:text-xl": selectedDifficulty === 'expert',
                     },
-                    "landscape:h-[120px] landscape:sm:h-[140px] landscape:text-base",
+                    "landscape:h-[120px] landscape:sm:h-[140px] landscape:text-lg",
                     "overflow-y-auto outline-none",
                     (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
                   )}
@@ -872,9 +872,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   onChange={handleStandardInputChange}
                   disabled={isLoadingText || words[0]?.word.startsWith("Error:") || testFinished}
                   className={cn("w-full font-mono", {
-                    "text-xl sm:text-2xl": selectedDifficulty === 'beginner',
-                    "text-lg sm:text-xl": selectedDifficulty === 'intermediate',
-                    "text-base sm:text-lg": selectedDifficulty === 'expert',
+                    "text-2xl sm:text-3xl": selectedDifficulty === 'beginner',
+                    "text-xl sm:text-2xl": selectedDifficulty === 'intermediate',
+                    "text-lg sm:text-xl": selectedDifficulty === 'expert',
                   })}
                   placeholder={!testStarted ? 'Start typing here...' : ''}
                   autoComplete="off"
@@ -1016,4 +1016,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   );
 }
 
-    
