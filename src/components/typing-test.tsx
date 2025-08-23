@@ -115,10 +115,9 @@ const Word = React.memo(function WordDisplay({
       'word-incorrect': status === 'incorrect',
       'word-current': isCurrent,
       'word-upcoming': !isCurrent && !status,
-      'text-2xl sm:text-3xl': difficulty === 'practice',
-      'text-2xl sm:text-3xl': difficulty === 'beginner',
-      'text-xl sm:text-2xl': difficulty === 'intermediate',
-      'text-lg sm:text-xl': difficulty === 'expert',
+      'text-xl sm:text-2xl': difficulty === 'practice' || difficulty === 'beginner',
+      'text-lg sm:text-xl': difficulty === 'intermediate',
+      'text-base sm:text-lg': difficulty === 'expert',
   });
 
   if (status === 'correct' || status === 'incorrect' || !isCurrent) {
