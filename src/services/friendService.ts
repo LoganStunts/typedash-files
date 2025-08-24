@@ -33,44 +33,41 @@ interface AddFriendResult {
 }
 
 /**
- * Finds a user by their unique profile token.
- * @param token The profile token to search for.
+ * Finds a user by their UID.
+ * @param uid The user ID to search for.
  * @returns The user document data if found, otherwise null.
  */
-async function findUserByToken(token: string) {
+async function findUserById(uid: string) {
     if (!db) throw new Error("Database not initialized.");
     
-    const usersRef = collection(db, USERS_COLLECTION);
-    const q = query(usersRef, where("profileToken", "==", token), limit(1));
-    const querySnapshot = await getDocs(q);
+    const userDocRef = doc(db, USERS_COLLECTION, uid);
+    const userDoc = await getDoc(userDocRef);
 
-    if (querySnapshot.empty) {
+    if (!userDoc.exists()) {
         return null;
     }
-    const userDoc = querySnapshot.docs[0];
     return { id: userDoc.id, ...userDoc.data() };
 }
 
 
 /**
  * Sends a friend request from one user to another.
- * @param token The profile token of the user to be added.
+ * @param friendId The UID of the user to be added.
  * @param currentUser The currently authenticated user who is adding the friend.
  * @returns An object indicating the result of the operation.
  */
-export async function addFriendByToken(token: string, currentUser: User): Promise<AddFriendResult> {
+export async function addFriendById(friendId: string, currentUser: User): Promise<AddFriendResult> {
     if (!db) {
         return { success: false, error: "Database not configured.", status: "error" };
     }
 
     try {
-        const friendUserDoc = await findUserByToken(token);
+        const friendUserDoc = await findUserById(friendId);
 
         if (!friendUserDoc) {
             return { success: false, error: "Friend not found. The link may be expired or incorrect.", status: "error" };
         }
 
-        const friendId = friendUserDoc.id;
         const friendProfile = {
             id: friendId,
             displayName: friendUserDoc.displayName,
@@ -138,7 +135,7 @@ export async function addFriendByToken(token: string, currentUser: User): Promis
         };
 
     } catch (error) {
-        console.error("Error adding friend by token:", error);
+        console.error("Error adding friend by ID:", error);
         return { success: false, error: "An internal error occurred while adding the friend.", status: "error" };
     }
 }
@@ -279,3 +276,5 @@ export async function blockUser(currentUserId: string, friendIdToBlock: string):
         blockedAt: serverTimestamp(),
     }).commit();
 }
+
+    

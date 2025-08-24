@@ -4,7 +4,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { addFriendByToken } from "@/services/friendService";
+import { addFriendById } from "@/services/friendService";
 import { Loader2, UserPlus, AlertTriangle, Home, UserCircle, Send, UserCheck, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ interface FriendProfile {
     photoURL: string | null;
 }
 
-const FRIEND_TOKEN_SESSION_KEY = "typedash-friend-token";
+const FRIEND_UID_SESSION_KEY = "typedash-friend-uid";
 
 export default function AddFriendPage() {
   const router = useRouter();
@@ -36,9 +36,9 @@ export default function AddFriendPage() {
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
 
-  const token = searchParams.get("token");
+  const uidFromUrl = searchParams.get("uid");
 
-  const processFriendRequest = useCallback(async (user: any, tokenToProcess: string) => {
+  const processFriendRequest = useCallback(async (user: any, uidToProcess: string) => {
     if (isGuest) {
       setError("Guests cannot add friends. Please sign up or log in to connect with others.");
       setStatus("error");
@@ -47,7 +47,7 @@ export default function AddFriendPage() {
 
     setStatus("sending");
     try {
-      const result = await addFriendByToken(tokenToProcess, user);
+      const result = await addFriendById(uidToProcess, user);
 
       setFriendProfile(result.friendProfile || null);
       setStatus(result.status);
@@ -67,38 +67,43 @@ export default function AddFriendPage() {
       return;
     }
 
-    let tokenFromUrl = token;
+    // This logic runs when the page loads.
+    // We check for a UID from the URL first.
+    let uidToProcess: string | null = uidFromUrl;
 
+    // If the user is logged in, we can proceed.
     if (currentUser && !isGuest) {
-      let tokenToProcess: string | null = tokenFromUrl;
-      
-      // If no token in URL, check session storage (e.g., after login redirect)
-      if (!tokenToProcess) {
+      // If there's no UID in the URL, check session storage (e.g., after login redirect)
+      if (!uidToProcess) {
         try {
-          const storedToken = sessionStorage.getItem(FRIEND_TOKEN_SESSION_KEY);
-          if (storedToken) {
-            tokenToProcess = storedToken;
-            sessionStorage.removeItem(FRIEND_TOKEN_SESSION_KEY);
+          const storedUid = sessionStorage.getItem(FRIEND_UID_SESSION_KEY);
+          if (storedUid) {
+            uidToProcess = storedUid;
+            sessionStorage.removeItem(FRIEND_UID_SESSION_KEY); // Clean up after use
           }
         } catch (e) {
           console.warn("Could not access sessionStorage", e);
         }
       }
 
-      if (tokenToProcess) {
-        processFriendRequest(currentUser, tokenToProcess);
+      // If we have a UID from either source, process it.
+      if (uidToProcess) {
+        processFriendRequest(currentUser, uidToProcess);
       } else {
-        // Logged in but no token anywhere, just go home.
-        router.replace('/');
+        // Logged in but no UID anywhere, this is an invalid state.
+        setError("No friend ID provided. The link may be invalid.");
+        setStatus("error");
       }
 
-    } else { // Not logged in or is a guest
-      if (tokenFromUrl) {
+    } else { // Not logged in, or is a guest.
+      if (uidFromUrl) {
         try {
-          sessionStorage.setItem(FRIEND_TOKEN_SESSION_KEY, tokenFromUrl);
+          // Store the UID for after they log in or sign up.
+          sessionStorage.setItem(FRIEND_UID_SESSION_KEY, uidFromUrl);
         } catch (e) {
-          console.warn("Could not save friend token to sessionStorage", e);
+          console.warn("Could not save friend UID to sessionStorage", e);
         }
+        
         // If they are a guest, show error. Otherwise, require auth.
         if (isGuest) {
             setError("Guests cannot add friends. Please sign up or log in to connect with others.");
@@ -107,12 +112,12 @@ export default function AddFriendPage() {
             setStatus("requires_auth");
         }
       } else {
-        // No user, no token, invalid state.
-        setError("No friend token provided. The link may be invalid.");
+        // No user, no UID, invalid state.
+        setError("No friend ID provided. The link may be invalid.");
         setStatus("error");
       }
     }
-  }, [authLoading, currentUser, token, processFriendRequest, router, isGuest]);
+  }, [authLoading, currentUser, uidFromUrl, processFriendRequest, router, isGuest]);
 
   const renderContent = () => {
     const FriendAvatar = () => {
@@ -279,3 +284,5 @@ export default function AddFriendPage() {
     </>
   );
 }
+
+    

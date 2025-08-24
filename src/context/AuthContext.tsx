@@ -37,7 +37,6 @@ interface UpdateProfileData {
 
 // This interface combines Firebase Auth user data with our custom Firestore data
 export interface AppUser extends User {
-  profileToken?: string;
   hasCompletedSetup?: boolean;
 }
 
@@ -116,7 +115,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
             userData.email = user.email;
             userData.photoURL = photoToSave;
             userData.createdAt = serverTimestamp();
-            userData.profileToken = `${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 9)}`;
             userData.hasCompletedSetup = false; // New users must complete setup
 
             await setDoc(userDocRef, userData);
@@ -199,7 +197,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
                   ...user,
                   displayName: data.displayName || user.displayName,
                   photoURL: data.photoURL || user.photoURL,
-                  profileToken: data.profileToken || undefined,
                   hasCompletedSetup: hasCompletedSetup,
               };
               setCurrentUser(appUser);
@@ -480,3 +477,5 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+    

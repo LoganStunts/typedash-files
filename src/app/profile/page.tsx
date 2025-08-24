@@ -209,13 +209,12 @@ export default function ProfilePage() {
     }
   }, [authLoading, currentUser, isGuest, currentGuestName, guestAvatarUrl, isFirebaseConfigured, isOnline]);
 
-  // This separate effect now correctly handles generating the URL when the token becomes available.
   useEffect(() => {
-    if (currentUser?.profileToken) {
+    if (currentUser?.uid) {
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      setProfileUrl(`${origin}/add-friend?token=${currentUser.profileToken}`);
+      setProfileUrl(`${origin}/add-friend?uid=${currentUser.uid}`);
     }
-  }, [currentUser?.profileToken]);
+  }, [currentUser?.uid]);
 
 
   const handleShare = async () => {
@@ -687,3 +686,5 @@ export default function ProfilePage() {
     </>
   );
 }
+
+    
