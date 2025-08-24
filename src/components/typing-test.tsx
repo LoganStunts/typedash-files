@@ -654,12 +654,20 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
             setIsShareCopied(true);
             setTimeout(() => setIsShareCopied(false), 2000);
         }
-    } catch (err) {
+    } catch (err: any) {
+        // Don't show an error if the user cancels the share dialog
+        if (err.name === 'AbortError') {
+          return;
+        }
         console.error('Error sharing score:', err);
-        // Fallback for failed share
-        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
-        setIsShareCopied(true);
-        setTimeout(() => setIsShareCopied(false), 2000);
+        // Fallback for other errors or if sharing fails.
+        try {
+            await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+            setIsShareCopied(true);
+            setTimeout(() => setIsShareCopied(false), 2000);
+        } catch (copyErr) {
+            console.error('Error copying to clipboard after share failed:', copyErr);
+        }
     }
   };
 
@@ -1010,3 +1018,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
+
+    
