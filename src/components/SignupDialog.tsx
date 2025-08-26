@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/context/AuthContext";
-import { Loader2, AlertTriangle, Eye, EyeOff, WifiOff, CheckCircle } from "lucide-react";
+import { Loader2, AlertTriangle, Eye, EyeOff, WifiOff, CheckCircle, ArrowLeft } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -160,7 +160,12 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent 
+        className="sm:max-w-md"
+        showCloseButton={false}
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <DialogHeader className="text-center">
           <DialogTitle className="text-3xl font-headline text-primary">
             {signupSuccess ? "Check Your Email" : "Create Account"}
@@ -322,12 +327,9 @@ export default function SignupDialog({ isOpen, onOpenChange, onSwitchToLogin, on
         </div>
         {!signupSuccess && (
              <DialogFooter className="px-6 pb-4 sm:flex-col sm:items-center sm:space-y-2">
-                <p className="text-center text-sm text-muted-foreground">
-                    Already have an account?{" "}
-                    <Button variant="link" className="p-0 h-auto text-primary" onClick={onSwitchToLogin} disabled={!isOnline}>
-                        Login
-                    </Button>
-                </p>
+                <Button variant="outline" onClick={onSwitchToLogin} disabled={!isOnline}>
+                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Login
+                </Button>
                 <Button variant="link" className="p-0 h-auto text-sm text-primary" onClick={onGuestContinue}>
                     Or continue as Guest
                 </Button>
