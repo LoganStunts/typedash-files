@@ -199,7 +199,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                 setTimeout(() => setIsLinkCopied(false), 2000);
             }
         } catch (err: any) {
-             // Don't show an error if the user cancels the share dialog
+            // Don't show an error if the user cancels the share dialog
             if (err.name === 'AbortError') {
                 return;
             }
