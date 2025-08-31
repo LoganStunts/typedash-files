@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   description: 'Test your typing speed and accuracy.',
   manifest: '/manifest.json',
   icons: {
-    icon: '/TD.svg',
-    apple: '/TD.svg',
+    icon: '/TD-512.png',
+    apple: '/TD-512.png',
   },
   appleWebApp: {
     capable: true,
