@@ -174,9 +174,9 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
     const [isLinkCopied, setIsLinkCopied] = useState(false);
 
     useEffect(() => {
-        if (currentUser?.uid) {
-        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-        setProfileUrl(`${origin}/add-friend?uid=${currentUser.uid}`);
+        if (currentUser?.uid && isOpen) {
+            const origin = typeof window !== 'undefined' ? window.location.origin : '';
+            setProfileUrl(`${origin}/add-friend?uid=${currentUser.uid}`);
         }
     }, [currentUser?.uid, isOpen]);
 
@@ -199,10 +199,12 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                 setTimeout(() => setIsLinkCopied(false), 2000);
             }
         } catch (err: any) {
+            // Don't show an error if the user cancels the share dialog
             if (err.name === 'AbortError') {
                 return;
             }
             console.error('Error sharing profile:', err);
+            // Fallback if sharing fails for other reasons
             try {
                 await navigator.clipboard.writeText(profileUrl);
                 setIsLinkCopied(true);
@@ -430,4 +432,5 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
             </AlertDialog>
         </>
     );
-}
+
+    
