@@ -29,6 +29,7 @@ import { addLocalScore, addOnlineScore, getOnlineHighscoreForUser } from "@/serv
 import type { NewScoreData, Difficulty, Challenge } from "@/types";
 import ScoreboardDialog from "./ScoreboardDialog";
 import { Input } from './ui/input';
+import AdBanner from './AdBanner';
 
 const COMMON_WORDS_EN = [
     'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I', 'it', 'for', 'not', 'on', 'with', 'he', 'as', 'you', 'do', 'at', 'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she', 'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there', 'their', 'what', 'so', 'up', 'out', 'if', 'about', 'who', 'get', 'which', 'go', 'me', 'when', 'make', 'can', 'like', 'time', 'no', 'just', 'him', 'know', 'take', 'people', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than', 'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two', 'how', 'our', 'work', 'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give', 'day', 'most', 'us'
@@ -244,6 +245,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   
   const isPracticeMode = selectedDifficulty === 'practice';
   const isChallengePractice = !!challenge;
+  const adsClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
+  const adsSlotId = process.env.NEXT_PUBLIC_ADSENSE_AD_SLOT_ID;
   
   const resetTest = useCallback((isNewTest: boolean = false) => {
     setTestStarted(false);
@@ -637,6 +640,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   };
 
   const handleShareScore = async () => {
+    if (!testFinished) return;
     const shareText = `I just scored ${score} points with ${wpm} WPM and ${accuracy}% accuracy on TypeDash! Can you beat my score?`;
     const shareUrl = window.location.href;
 
@@ -647,27 +651,28 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     };
 
     try {
-        if (navigator.share) {
-            await navigator.share(shareData);
-        } else {
-            await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
-            setIsShareCopied(true);
-            setTimeout(() => setIsShareCopied(false), 2000);
-        }
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+        setIsShareCopied(true);
+        setTimeout(() => setIsShareCopied(false), 2000);
+      }
     } catch (err: any) {
-        // Don't show an error if the user cancels the share dialog
-        if (err.name === 'AbortError') {
-          return;
-        }
-        console.error('Error sharing score:', err);
-        // Fallback for other errors or if sharing fails.
-        try {
+      // Don't show an error if the user cancels the share dialog
+      if (err.name === 'AbortError') {
+        console.log('Share was cancelled by the user.');
+        return;
+      }
+      console.error('Error sharing score:', err);
+      // Fallback for other errors or if sharing fails.
+      try {
             await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
             setIsShareCopied(true);
             setTimeout(() => setIsShareCopied(false), 2000);
-        } catch (copyErr) {
-            console.error('Error copying to clipboard after share failed:', copyErr);
-        }
+      } catch (copyErr) {
+        console.error('Error copying to clipboard after share failed:', copyErr);
+      }
     }
   };
 
@@ -940,6 +945,14 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                           <div><span className="font-semibold">Correct words:</span> <span className="text-green-600 dark:text-green-400 float-right">{finalStats?.correct ?? 0}</span></div>
                           <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
                         </div>
+                        
+                        {adsClientId && adsSlotId && selectedDifficulty !== 'practice' && (
+                            <AdBanner
+                                data-ad-client={adsClientId}
+                                data-ad-slot={adsSlotId}
+                            />
+                        )}
+
                         <div className="mt-4 flex flex-col sm:flex-row justify-center items-center gap-2 sm:gap-3">
                           {!isChallengePractice && (
                             <>
@@ -1018,5 +1031,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
-    

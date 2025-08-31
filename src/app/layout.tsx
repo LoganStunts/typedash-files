@@ -30,7 +30,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const googleAdsClientId = 'pub-9258873814142104'; 
+  const googleAdsClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID; 
 
   return (
     <html lang="en" suppressHydrationWarning>
