@@ -21,10 +21,11 @@ import {
   linkWithCredential,
   OAuthProvider,
 } from "firebase/auth";
-import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, Unsubscribe, DocumentData } from "firebase/firestore";
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, Unsubscribe, DocumentData, Timestamp } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
 import { deleteUserScores } from "@/services/scoreService";
-import { deleteUserDocument, setUserSetupComplete } from "@/services/userService";
+import { deleteUserDocument, setUserSetupComplete, updateUserSubscription } from "@/services/userService";
+import type { Subscription } from "@/types";
 
 
 // Default avatar for guests if none is set.
@@ -38,6 +39,7 @@ interface UpdateProfileData {
 // This interface combines Firebase Auth user data with our custom Firestore data
 export interface AppUser extends User {
   hasCompletedSetup?: boolean;
+  subscription?: Subscription;
 }
 
 interface AuthContextType {
@@ -57,6 +59,7 @@ interface AuthContextType {
   updateUserProfile: (data: UpdateProfileData) => Promise<void>;
   deleteCurrentUser: () => Promise<void>;
   completeInitialSetup: (displayName: string) => Promise<void>;
+  activateSubscription: () => Promise<void>;
   signInAsGuest: (name?: string) => void;
   signOutGuest: () => void;
   updateGuestName: (newName: string) => void;
@@ -116,6 +119,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             userData.photoURL = photoToSave;
             userData.createdAt = serverTimestamp();
             userData.hasCompletedSetup = false; // New users must complete setup
+            userData.subscription = { status: 'inactive', expiryDate: null }; // Default subscription state
 
             await setDoc(userDocRef, userData);
             
@@ -189,20 +193,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
               const data = docSnap.data();
               const hasCompletedSetup = data.hasCompletedSetup === true;
               
-              // A user needs to complete setup only if the flag in the database is false.
-              // Email verification is handled separately at login.
               setNeedsInitialSetup(!hasCompletedSetup);
+
+              let sub: Subscription = { status: 'inactive', expiryDate: null };
+              if (data.subscription) {
+                  sub.status = data.subscription.status;
+                  // Convert Firestore Timestamp to JS Date
+                  if (data.subscription.expiryDate && data.subscription.expiryDate instanceof Timestamp) {
+                      sub.expiryDate = data.subscription.expiryDate.toDate();
+                  } else {
+                      sub.expiryDate = null;
+                  }
+              }
 
               const appUser: AppUser = {
                   ...user,
                   displayName: data.displayName || user.displayName,
                   photoURL: data.photoURL || user.photoURL,
                   hasCompletedSetup: hasCompletedSetup,
+                  subscription: sub,
               };
               setCurrentUser(appUser);
           } else {
-              // This case might happen briefly before the document is created.
-              // It's also a fallback if onSnapshot fails initially.
               setCurrentUser(user);
               setNeedsInitialSetup(true); // Assume setup is needed if doc is missing
           }
@@ -261,8 +273,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       throw e; // Rethrow to inform the user
     }
     
-    // Sign out the user immediately after sending the verification email.
-    // They must log in after verifying.
     await signOut(firebaseAuthInstance);
 
     return userCredential;
@@ -275,13 +285,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     clearGuestState();
     const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, pass);
     
-    // Check for email verification only for password-based accounts.
     const isPasswordProvider = userCredential.user.providerData.some(
         (provider) => provider.providerId === 'password'
     );
 
     if (isPasswordProvider && !userCredential.user.emailVerified) {
-        // Log the user out if their email is not verified
         await signOut(firebaseAuthInstance);
         const error = new Error("Email not verified.");
         error.name = "auth/email-not-verified";
@@ -330,17 +338,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
             if (methods.includes('password') && firebaseAuthInstance.currentUser) {
                  try {
                     await linkWithCredential(firebaseAuthInstance.currentUser, credential);
-                    // The onAuthStateChanged listener will handle the user update.
-                    return null; // Return null as signInWithPopup didn't complete
+                    return null;
                 } catch (linkError) {
                     console.error("Error linking credential:", linkError);
-                    throw linkError; // re-throw to be caught by the UI
+                    throw linkError;
                 }
             } else {
                  throw error;
             }
         } else {
-            // Re-throw other errors to be caught by the calling component
             throw error;
         }
     }
@@ -363,6 +369,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
           throw new Error("User not authenticated or DB not available.");
       }
       await setUserSetupComplete(currentUser.uid, displayName);
+  };
+
+  const activateSubscription = async () => {
+    if (!currentUser || !db) {
+      throw new Error("User must be logged in to subscribe.");
+    }
+    const expiryDate = new Date();
+    expiryDate.setFullYear(expiryDate.getFullYear() + 1);
+    await updateUserSubscription(currentUser.uid, {
+      status: 'active',
+      expiryDate,
+    });
   };
 
   const deleteCurrentUserFunc = async () => {
@@ -420,7 +438,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const signOutGuest = useCallback(() => {
     clearGuestState();
     setCurrentUser(null);
-    // Reload to ensure all state is cleared and we check for Firebase auth again
     window.location.reload();
   }, []);
 
@@ -465,6 +482,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     updateUserProfile: updateUserProfileFunc,
     deleteCurrentUser: deleteCurrentUserFunc,
     completeInitialSetup,
+    activateSubscription,
     signInAsGuest,
     signOutGuest,
     updateGuestName,
@@ -477,5 +495,3 @@ export function AuthProvider({ children }: AuthProviderProps) {
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-    

@@ -44,3 +44,8 @@ export interface Challenge {
   text: string;
   difficulty: Difficulty;
 }
+
+export interface Subscription {
+  status: 'active' | 'inactive';
+  expiryDate: Date | Timestamp | null;
+}

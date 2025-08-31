@@ -245,6 +245,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   
   const isPracticeMode = selectedDifficulty === 'practice';
   const isChallengePractice = !!challenge;
+  const isSubscribed = currentUser?.subscription?.status === 'active';
   const adsClientId = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
   const adsSlotId = process.env.NEXT_PUBLIC_ADSENSE_AD_SLOT_ID;
   
@@ -946,7 +947,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                           <div><span className="font-semibold">Incorrect words:</span> <span className="text-destructive float-right">{finalStats?.incorrect ?? 0}</span></div>
                         </div>
                         
-                        {adsClientId && adsSlotId && selectedDifficulty !== 'practice' && (
+                        {adsClientId && adsSlotId && selectedDifficulty !== 'practice' && !isSubscribed && (
                             <AdBanner
                                 data-ad-client={adsClientId}
                                 data-ad-slot={adsSlotId}

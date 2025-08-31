@@ -5,7 +5,7 @@ import { useState, useEffect, ChangeEvent, KeyboardEvent, useCallback } from "re
 import TypingTest from "@/components/typing-test";
 import { useAuth } from "@/context/AuthContext";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users } from "lucide-react";
+import { LogOut, Trophy, Sun, Moon, Laptop, AlertTriangle, Settings, Keyboard, Bluetooth, User, Globe, Bell, BellOff, Lightbulb, Loader2, Trash2, Users, Zap } from "lucide-react";
 import ScoreboardDialog from "@/components/ScoreboardDialog";
 import LoginDialog from "@/components/LoginDialog";
 import SignupDialog from "@/components/SignupDialog";
@@ -49,6 +49,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import FriendActivityDialog from "@/components/FriendActivityDialog";
 import type { Challenge } from "@/types";
 import CompleteProfileDialog from "@/components/CompleteProfileDialog";
+import SubscriptionDialog from "@/components/SubscriptionDialog";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -76,6 +77,7 @@ export default function Home() {
 
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
+  const [isSubscriptionDialogOpen, setIsSubscriptionDialogOpen] = useState(false);
   const [isInitialCheckComplete, setIsInitialCheckComplete] = useState(false);
   const [typingTestRefreshTrigger, setTypingTestRefreshTrigger] = useState(0);
 
@@ -92,6 +94,7 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState(true);
 
   const vapidKeyExists = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.trim() !== "";
+  const isSubscribed = currentUser?.subscription?.status === 'active';
 
   const refreshTypingTest = useCallback(() => {
     setTypingTestRefreshTrigger(prev => prev + 1);
@@ -408,6 +411,7 @@ export default function Home() {
         }}
         isOnline={isOnline}
     />
+    <SubscriptionDialog isOpen={isSubscriptionDialogOpen} onOpenChange={setIsSubscriptionDialogOpen} />
     <AlertDialog open={isDeleteAccountDialogOpen} onOpenChange={setIsDeleteAccountDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -458,6 +462,15 @@ export default function Home() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <NotificationMenuItem />
+              {currentUser && !isGuest && (
+                 <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setIsSubscriptionDialogOpen(true)}>
+                    <Zap className="mr-2 h-4 w-4" />
+                    {isSubscribed ? "Manage Subscription" : "Go Ad-Free"}
+                  </DropdownMenuItem>
+                </>
+              )}
               
               {currentUser && isFirebaseConfigured && (
                 <>
@@ -632,5 +645,3 @@ export default function Home() {
     </>
   );
 }
-
-    

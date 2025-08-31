@@ -11,6 +11,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { updateProfile, getAuth } from "firebase/auth";
+import type { Subscription } from "@/types";
 
 const USERS_COLLECTION = "users";
 
@@ -116,4 +117,20 @@ export async function isDisplayNameUnique(displayName: string, userIdToExclude?:
   }
 }
 
-    
+/**
+ * Updates a user's subscription status in Firestore.
+ * @param userId The UID of the user.
+ * @param subscription The new subscription object.
+ */
+export async function updateUserSubscription(userId: string, subscription: Subscription): Promise<void> {
+    if (!db) {
+        throw new Error("Database not initialized.");
+    }
+    const userDocRef = doc(db, USERS_COLLECTION, userId);
+    await updateDoc(userDocRef, {
+        subscription: {
+            status: subscription.status,
+            expiryDate: subscription.expiryDate,
+        }
+    });
+}
