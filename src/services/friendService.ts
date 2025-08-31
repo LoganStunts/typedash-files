@@ -100,6 +100,7 @@ export async function addFriendById(friendId: string, currentUser: User): Promis
               if (data.status === 'incoming_pending') {
                  // Auto-accept the request instead of showing an error
                 await acceptFriendRequest(currentUser.uid, friendId);
+                // Return 'already_friends' since the request is now accepted.
                 return { success: true, status: "already_friends", friendProfile };
              }
         }
@@ -225,7 +226,7 @@ export async function acceptFriendRequest(currentUserId: string, friendId: strin
     const currentUserFriendRef = doc(db, USERS_COLLECTION, currentUserId, FRIENDS_SUBCOLLECTION, friendId);
     batch.update(currentUserFriendRef, { status: "accepted", timestamp: serverTimestamp() });
 
-    const friendUserFriendRef = doc(db, USERS_COLLECTION, friendId, FRIENDS_SUBCOLLECTION, currentUserId);
+    const friendUserFriendRef = doc(db, USERS_COLlection, friendId, FRIENDS_SUBCOLLECTION, currentUserId);
     batch.update(friendUserFriendRef, { status: "accepted", timestamp: serverTimestamp() });
     
     await batch.commit();
@@ -276,5 +277,3 @@ export async function blockUser(currentUserId: string, friendIdToBlock: string):
         blockedAt: serverTimestamp(),
     }).commit();
 }
-
-    

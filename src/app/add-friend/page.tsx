@@ -38,7 +38,9 @@ export default function AddFriendPage() {
 
   const uidFromUrl = searchParams.get("uid");
 
-  const processFriendRequest = useCallback(async (user: any, uidToProcess: string) => {
+  // Note: No useCallback here because this function depends on `isGuest` which changes.
+  // The useEffect that calls it is correctly configured to re-run when `isGuest` changes.
+  const processFriendRequest = async (user: any, uidToProcess: string) => {
     if (isGuest) {
       setError("Guests cannot add friends. Please sign up or log in to connect with others.");
       setStatus("error");
@@ -48,18 +50,16 @@ export default function AddFriendPage() {
     setStatus("sending");
     try {
       const result = await addFriendById(uidToProcess, user);
-
       setFriendProfile(result.friendProfile || null);
       setStatus(result.status);
       if (result.error) {
         setError(result.error);
       }
-      
     } catch (e: any) {
       setError(e.message || "Failed to process friend request.");
       setStatus("error");
     }
-  }, [isGuest]);
+  };
 
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function AddFriendPage() {
         setStatus("error");
       }
     }
-  }, [authLoading, currentUser, uidFromUrl, processFriendRequest, router, isGuest]);
+  }, [authLoading, currentUser, uidFromUrl, isGuest]);
 
   const renderContent = () => {
     const FriendAvatar = () => {
@@ -284,5 +284,3 @@ export default function AddFriendPage() {
     </>
   );
 }
-
-    
