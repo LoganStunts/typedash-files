@@ -686,5 +686,3 @@ export default function ProfilePage() {
     </>
   );
 }
-
-    

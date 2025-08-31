@@ -14,7 +14,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Loader2, RefreshCcw, UserCircle, Users, Share2, WifiOff, UserMinus, UserCheck, X, Trash2, Send, Inbox, Ban, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Loader2, RefreshCcw, UserCircle, Users, Share2, WifiOff, UserMinus, UserCheck, X, Trash2, Send, Inbox, Ban, ArrowUpRight, ArrowDownLeft, Check } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDistanceToNow } from "date-fns";
 import WaveIcon from "./icons/WaveIcon";
@@ -169,6 +169,50 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
     const [actionTarget, setActionTarget] = useState<{ id: string, name: string } | null>(null);
     const [isRemoveAlertOpen, setIsRemoveAlertOpen] = useState(false);
     const [isBlockAlertOpen, setIsBlockAlertOpen] = useState(false);
+    
+    const [profileUrl, setProfileUrl] = useState<string | null>(null);
+    const [isLinkCopied, setIsLinkCopied] = useState(false);
+
+    useEffect(() => {
+        if (currentUser?.uid) {
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        setProfileUrl(`${origin}/add-friend?uid=${currentUser.uid}`);
+        }
+    }, [currentUser?.uid, isOpen]);
+
+
+    const handleShare = async () => {
+        if (!profileUrl || !currentUser?.displayName) return;
+
+        const shareData = {
+            title: 'TypeDash Friend Request',
+            text: `Add me as a friend on TypeDash!`,
+            url: profileUrl,
+        };
+
+        try {
+            if (navigator.share) {
+                await navigator.share(shareData);
+            } else {
+                await navigator.clipboard.writeText(profileUrl);
+                setIsLinkCopied(true);
+                setTimeout(() => setIsLinkCopied(false), 2000);
+            }
+        } catch (err: any) {
+            if (err.name === 'AbortError') {
+                return;
+            }
+            console.error('Error sharing profile:', err);
+            try {
+                await navigator.clipboard.writeText(profileUrl);
+                setIsLinkCopied(true);
+                setTimeout(() => setIsLinkCopied(false), 2000);
+            } catch (copyErr) {
+                console.error('Error copying to clipboard after share failed:', copyErr);
+            }
+        }
+    };
+
 
     const fetchData = useCallback(async () => {
         if (!currentUser || !isOnline) {
@@ -294,11 +338,9 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                                                     <p className="font-semibold text-lg text-foreground">It's a bit quiet here...</p>
                                                     <p className="text-sm">Share your profile link to add friends and see their latest high scores!</p>
                                                 </div>
-                                                <Button asChild onClick={() => onOpenChange(false)}>
-                                                    <Link href="/profile">
-                                                        <Share2 className="mr-2 h-4 w-4" />
-                                                        Share Profile Link
-                                                    </Link>
+                                                <Button onClick={handleShare}>
+                                                    {isLinkCopied ? <Check className="mr-2 h-4 w-4" /> : <Share2 className="mr-2 h-4 w-4" />}
+                                                    {isLinkCopied ? "Copied!" : "Share Invite Link"}
                                                 </Button>
                                             </div>
                                         ) : (
