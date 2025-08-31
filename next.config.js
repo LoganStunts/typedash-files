@@ -19,6 +19,9 @@ const withPWA = require("@ducanh2912/next-pwa").default({
       source: "/TD-512.png",
       sizes: [64, 96, 128, 192, 256, 384, 512],
     },
+    manifest: {
+      orientation: 'landscape',
+    },
   },
 });
 
