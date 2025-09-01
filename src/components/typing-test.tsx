@@ -239,6 +239,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   const [postScoreDialogOpen, setPostScoreDialogOpen] = useState(false);
   const latestScoreData = useRef<NewScoreData | null>(null);
 
+  const [canStartNewTest, setCanStartNewTest] = useState(false);
+  const [newTestCountdown, setNewTestCountdown] = useState(5);
+
   const wordDisplayRef = useRef<HTMLDivElement>(null); // For word container
   const inputRef = useRef<HTMLInputElement>(null); // For standard mode focus
   const { currentUser, isGuest, guestName, guestAvatarUrl, isFirebaseConfigured } = useAuth();
@@ -272,6 +275,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     latestScoreData.current = null;
     setCorrectedErrors(0);
     previousInput.current = "";
+    setCanStartNewTest(false);
+    setNewTestCountdown(5);
 
 
     if (isNewTest && challenge) {
@@ -523,8 +528,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   
 
   useEffect(() => {
-    // Only add the listener if the test has finished.
-    if (!testFinished) return;
+    // Only add the listener if the test is finished and the delay is over.
+    if (!testFinished || !canStartNewTest) return;
   
     const handleKeyPress = (event: KeyboardEvent) => {
       // Check if the event target is an input field, if so, do nothing.
@@ -539,11 +544,33 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   
     window.addEventListener('keydown', handleKeyPress);
   
-    // This is the cleanup function. It runs when the dependencies change or the component unmounts.
+    // This is the cleanup function.
     return () => {
       window.removeEventListener('keydown', handleKeyPress);
     };
-  }, [testFinished, loadNewTest, selectedLanguage, selectedDifficulty]);
+  }, [testFinished, canStartNewTest, loadNewTest, selectedLanguage, selectedDifficulty]);
+
+  useEffect(() => {
+    // This effect handles the 5-second delay after a test finishes.
+    if (testFinished) {
+      setCanStartNewTest(false); // Ensure it's false initially
+      setNewTestCountdown(5);
+      
+      const countdownInterval = setInterval(() => {
+          setNewTestCountdown(prev => prev - 1);
+      }, 1000);
+
+      const enableTimeout = setTimeout(() => {
+        setCanStartNewTest(true);
+        clearInterval(countdownInterval);
+      }, 5000);
+
+      return () => {
+          clearTimeout(enableTimeout);
+          clearInterval(countdownInterval);
+      };
+    }
+  }, [testFinished]);
   
   const handlePracticeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (testFinished || isLoadingText || words[0]?.word.startsWith("Error:") || currentWordIndex >= words.length) return;
@@ -967,7 +994,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                       </>
                     )}
                     <div className="flex items-center justify-center gap-3 pt-4 border-t border-border/50">
-                        <Button onClick={handleTryAgain} variant="outline" size="lg">
+                        <Button onClick={handleTryAgain} variant="outline" size="lg" disabled={!canStartNewTest}>
                             <RefreshCcw className="mr-2 h-5 w-5" />
                             Try Again
                         </Button>
@@ -975,11 +1002,23 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                           onClick={() => loadNewTest(selectedLanguage, selectedDifficulty)} 
                           variant="default" 
                           size="lg" 
-                          className="bg-primary hover:bg-primary/90"
-                          disabled={isLoadingText}
+                          className="bg-primary hover:bg-primary/90 relative"
+                          disabled={isLoadingText || !canStartNewTest}
                         >
-                            {isLoadingText ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <RefreshCcw className="mr-2 h-5 w-5" />}
-                            New Test
+                            {!canStartNewTest && (
+                                <div 
+                                    className="absolute inset-0 bg-primary/50" 
+                                    style={{ width: `${(1 - newTestCountdown / 5) * 100}%` }}
+                                />
+                            )}
+                            <span className="relative z-10 flex items-center">
+                                {isLoadingText ? (
+                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                ) : (
+                                    <RefreshCcw className="mr-2 h-5 w-5" />
+                                )}
+                                {canStartNewTest ? 'New Test' : `Next in ${newTestCountdown}`}
+                            </span>
                         </Button>
                     </div>
                      <p className="text-xs text-muted-foreground pt-4">
@@ -1029,5 +1068,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
-    
