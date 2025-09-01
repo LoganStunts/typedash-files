@@ -1,13 +1,9 @@
 
 const withPWA = require("@ducanh2912/next-pwa").default({
   dest: "public",
-  disable: process.env.NODE_ENV === "development",
-  // cacheOnFrontEndNav: true, // This can cause issues with stale content.
-  // aggressiveFrontEndNavCaching: true, // This is often the culprit for ChunkLoadErrors.
   reloadOnOnline: true,
   workboxOptions: {
     disableDevLogs: true,
-    // A network-first strategy for navigation requests ensures the latest HTML is always fetched.
     runtimeCaching: [
       {
         urlPattern: ({ request }) => request.mode === 'navigate',
@@ -46,8 +42,11 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  experimental: {
+    // This is required to allow the development server to be accessed from the cloud environment.
+    allowedDevOrigins: ["https://*.cloudworkstations.dev"],
+  },
   images: {
-    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
