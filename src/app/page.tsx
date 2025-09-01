@@ -541,7 +541,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="w-full max-w-3xl space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24 landscape:mt-8 landscape:space-y-4">
+      <div className="flex flex-col w-full max-w-3xl flex-grow justify-center space-y-6 sm:space-y-8 text-center mt-20 sm:mt-24 landscape:mt-8 landscape:space-y-4">
         <header className="flex flex-col items-center">
           <Image
             src="/TDHeader.png"
@@ -620,7 +620,7 @@ export default function Home() {
           </div>
         )}
       </div>
-      <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground landscape:hidden">
+      <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground">
         <Link href="/tos" className="hover:text-primary hover:underline mx-2">
           Terms of Service
         </Link>
@@ -645,3 +645,5 @@ export default function Home() {
     </>
   );
 }
+
+    
