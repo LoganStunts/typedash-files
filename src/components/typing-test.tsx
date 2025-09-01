@@ -984,10 +984,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
             </Card>
           )}
            <div className="flex flex-wrap justify-center gap-2 pt-2">
-             <Button onClick={() => handleDifficultyChange('practice')} variant={selectedDifficulty === 'practice' ? 'default' : 'outline'} size="sm">Practice</Button>
-             <Button onClick={() => handleDifficultyChange('beginner')} variant={selectedDifficulty === 'beginner' ? 'default' : 'outline'} size="sm">Beginner</Button>
-             <Button onClick={() => handleDifficultyChange('intermediate')} variant={selectedDifficulty === 'intermediate' ? 'default' : 'outline'} size="sm">Intermediate</Button>
-             <Button onClick={() => handleDifficultyChange('expert')} variant={selectedDifficulty === 'expert' ? 'default' : 'outline'} size="sm">Expert</Button>
+             <Button onClick={() => handleDifficultyChange('practice')} variant={selectedDifficulty === 'practice' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Practice</Button>
+             <Button onClick={() => handleDifficultyChange('beginner')} variant={selectedDifficulty === 'beginner' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Beginner</Button>
+             <Button onClick={() => handleDifficultyChange('intermediate')} variant={selectedDifficulty === 'intermediate' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Intermediate</Button>
+             <Button onClick={() => handleDifficultyChange('expert')} variant={selectedDifficulty === 'expert' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Expert</Button>
           </div>
         </CardContent>
       </Card>
@@ -1021,4 +1021,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
