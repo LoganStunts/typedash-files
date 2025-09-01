@@ -229,7 +229,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   const [isCheating, setIsCheating] = useState(false);
   const [isShareCopied, setIsShareCopied] = useState(false);
 
-  const [isLoadingText, setIsLoadingText] = useState<boolean>(true);
+  const [isLoadingText, setIsLoadingText] = useState<boolean>(false);
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState<string>("en");
   const [selectedDifficulty, setSelectedDifficulty] = useState<Difficulty>('intermediate');
@@ -286,6 +286,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
 
     const lang = languageToLoad || selectedLanguage;
     const diff = difficultyToLoad || selectedDifficulty;
+    setSelectedDifficulty(diff); // Ensure difficulty is set
 
     const focusCorrectElement = () => {
       setTimeout(() => {
@@ -335,32 +336,22 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
   }, [selectedLanguage, selectedDifficulty, resetTest]);
 
   useEffect(() => {
-    const init = async () => {
-      let initialDifficulty: Difficulty = 'intermediate';
-      try {
-        const savedDifficulty = localStorage.getItem("typedash-difficulty") as Difficulty | null;
-        if (savedDifficulty && ['beginner', 'intermediate', 'expert', 'practice'].includes(savedDifficulty)) {
-          initialDifficulty = savedDifficulty;
+    // This effect now only runs if there is an incoming challenge
+    const initChallenge = () => {
+        if (challenge) {
+            const challengeWords = challenge.text.trim().split(/\s+/).filter(Boolean);
+            const wordsWithKeys = challengeWords.map((word, index) => ({ word, key: `${index}-${word}` }));
+            setWords(wordsWithKeys);
+            setSelectedDifficulty(challenge.difficulty);
+            originalChallengeText.current = challengeWords.join(' ');
+            setIsLoadingText(false);
+            resetTest();
+        } else {
+            // Clear words if there is no challenge, so the user can select a difficulty
+            setWords([]);
         }
-      } catch (e) {
-        console.warn("Could not read difficulty from localStorage", e);
-      }
-
-      if (challenge) {
-        const challengeWords = challenge.text.trim().split(/\s+/).filter(Boolean);
-        const wordsWithKeys = challengeWords.map((word, index) => ({ word, key: `${index}-${word}` }));
-        setWords(wordsWithKeys);
-        setSelectedDifficulty(challenge.difficulty);
-        originalChallengeText.current = challengeWords.join(' ');
-        setIsLoadingText(false);
-        resetTest();
-      } else {
-        setSelectedDifficulty(initialDifficulty);
-        await loadNewTest(selectedLanguage, initialDifficulty);
-      }
     };
-    init();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    initChallenge();
   }, [challenge, triggerRefresh]);
 
 
@@ -688,7 +679,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
 
   const handleLanguageChange = (newLanguage: string) => {
     setSelectedLanguage(newLanguage);
-    loadNewTest(newLanguage, selectedDifficulty);
+    if(words.length > 0) { // Only auto-load if a test is already present
+      loadNewTest(newLanguage, selectedDifficulty);
+    }
   };
   
   const handleTryAgain = () => {
@@ -729,24 +722,13 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
             <div className="flex flex-col items-center sm:items-start">
               <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
-              {!isLoadingText && !words[0]?.word.startsWith("Error:") && !testFinished && (
+              {!isLoadingText && !words[0]?.word.startsWith("Error:") && !testFinished && words.length > 0 && (
                 <p className="text-sm text-muted-foreground mt-1">
                   {isChallengePractice ? `${words.length} words (Practice - No Saving)` : `${words.length} words`}
                 </p>
               )}
             </div>
             <div className="flex gap-2 w-full sm:w-auto">
-              <Select value={selectedDifficulty} onValueChange={(value) => handleDifficultyChange(value as Difficulty)} disabled={isChallengePractice}>
-                <SelectTrigger className="w-full sm:w-[140px] text-xs sm:text-sm" aria-label="Select difficulty">
-                  <SelectValue placeholder="Difficulty" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="practice">Practice</SelectItem>
-                  <SelectItem value="beginner">Beginner</SelectItem>
-                  <SelectItem value="intermediate">Intermediate</SelectItem>
-                  <SelectItem value="expert">Expert</SelectItem>
-                </SelectContent>
-              </Select>
               <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={isChallengePractice}>
                 <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
@@ -784,7 +766,26 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           </div>
 
           {!testFinished ? (
-            isPracticeMode && !isChallengePractice ? (
+            words.length === 0 || isLoadingText ? (
+                <div className={cn(
+                    "flex flex-col items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input",
+                    "h-[160px] sm:h-[180px] landscape:h-[120px]"
+                )}>
+                  {isLoadingText ? (
+                     <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                  ) : (
+                    <div className="flex flex-col items-center gap-4">
+                        <p className="text-lg font-semibold text-muted-foreground">Choose a difficulty to begin</p>
+                        <div className="flex flex-wrap justify-center gap-2">
+                           <Button onClick={() => loadNewTest(selectedLanguage, 'practice')} variant="outline">Practice</Button>
+                           <Button onClick={() => loadNewTest(selectedLanguage, 'beginner')} variant="outline">Beginner</Button>
+                           <Button onClick={() => loadNewTest(selectedLanguage, 'intermediate')} variant="outline">Intermediate</Button>
+                           <Button onClick={() => loadNewTest(selectedLanguage, 'expert')} variant="outline">Expert</Button>
+                        </div>
+                    </div>
+                  )}
+                </div>
+            ) : isPracticeMode && !isChallengePractice ? (
               <>
                 <div
                   ref={wordDisplayRef}
@@ -794,12 +795,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                     "flex flex-wrap items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     "h-[160px] sm:h-[180px] landscape:h-[120px]",
                     "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
-                    (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
+                    words[0]?.word.startsWith("Error:") && "text-muted-foreground"
                   )}
                 >
-                  {isLoadingText ? (
-                    <span className="animate-pulse">Loading...</span>
-                  ) : words[0]?.word.startsWith("Error:") ? (
+                  {words[0]?.word.startsWith("Error:") ? (
                       <span className="text-destructive">{words[0].word}</span>
                   ) : (
                     words.map((wordWithKey, index) => (
@@ -848,12 +847,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                     "flex flex-wrap items-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input font-mono select-none cursor-text",
                     "h-[160px] sm:h-[180px] landscape:h-[120px]",
                     "overflow-y-auto outline-none",
-                    (isLoadingText || words[0]?.word.startsWith("Error:")) && "text-muted-foreground"
+                    words[0]?.word.startsWith("Error:") && "text-muted-foreground"
                   )}
                 >
-                    {isLoadingText ? (
-                      <span className="animate-pulse">Loading...</span>
-                    ) : words[0]?.word.startsWith("Error:") ? (
+                    {words[0]?.word.startsWith("Error:") ? (
                         <span className="text-destructive">{words.map(w => w.word).join(' ')}</span>
                     ) : (
                        words.map((wordData, index) => {
@@ -1032,3 +1029,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
+
+    
