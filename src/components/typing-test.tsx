@@ -800,14 +800,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           </div>
 
           {!testFinished ? (
-            <div className={cn(
-                    "flex flex-col items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input",
-                    {
-                        "h-[120px] sm:h-[140px] landscape:h-[100px]": selectedDifficulty === 'practice' || selectedDifficulty === 'beginner',
-                        "h-[160px] sm:h-[180px] landscape:h-[120px]": selectedDifficulty === 'intermediate',
-                        "h-[200px] sm:h-[220px] landscape:h-[150px]": selectedDifficulty === 'expert',
-                    }
-                )}>
+             <div className="flex flex-col items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input min-h-[140px] sm:min-h-[180px] landscape:min-h-[120px]">
                   {isLoadingText ? (
                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   ) : isPracticeMode && !isChallengePractice ? (
@@ -819,7 +812,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                         className={cn(
                           "flex flex-wrap items-center justify-center leading-relaxed font-mono select-none cursor-text w-full h-full",
                           "overflow-y-auto outline-none focus:ring-2 focus:ring-ring",
-                          words[0]?.word.startsWith("Error:") && "text-muted-foreground"
+                           words[0]?.word.startsWith("Error:") && "text-muted-foreground"
                         )}
                       >
                         {words[0]?.word.startsWith("Error:") ? (
