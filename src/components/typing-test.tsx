@@ -802,7 +802,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           {!testFinished ? (
             <div className={cn(
                     "flex flex-col items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input",
-                    "h-[160px] sm:h-[180px] landscape:h-[120px]"
+                    {
+                        "h-[120px] sm:h-[140px] landscape:h-[100px]": selectedDifficulty === 'practice' || selectedDifficulty === 'beginner',
+                        "h-[160px] sm:h-[180px] landscape:h-[120px]": selectedDifficulty === 'intermediate',
+                        "h-[200px] sm:h-[220px] landscape:h-[150px]": selectedDifficulty === 'expert',
+                    }
                 )}>
                   {isLoadingText ? (
                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -1012,5 +1016,3 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
-
-    
