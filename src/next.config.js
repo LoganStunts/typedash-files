@@ -1,6 +1,7 @@
 
 const withPWA = require("@ducanh2912/next-pwa").default({
   dest: "public",
+  disable: process.env.NODE_ENV === 'development',
   reloadOnOnline: true,
   workboxOptions: {
     disableDevLogs: true,
@@ -11,8 +12,26 @@ const withPWA = require("@ducanh2912/next-pwa").default({
         options: {
           cacheName: 'pages',
           networkTimeoutSeconds: 10,
+        },
+      },
+      {
+        urlPattern: /\.(?:js|css)$/,
+        handler: 'StaleWhileRevalidate',
+        options: {
+          cacheName: 'static-assets',
           expiration: {
-            maxEntries: 50,
+            maxEntries: 60,
+            maxAgeSeconds: 30 * 24 * 60 * 60, // 30 Days
+          },
+        },
+      },
+      {
+        urlPattern: /\.(?:png|gif|jpg|jpeg|svg|ico)$/,
+        handler: 'CacheFirst',
+        options: {
+          cacheName: 'images',
+          expiration: {
+            maxEntries: 60,
             maxAgeSeconds: 30 * 24 * 60 * 60, // 30 Days
           },
         },
@@ -45,8 +64,6 @@ const nextConfig = {
   experimental: {
     // This property is currently empty but kept for potential future use.
   },
-  // This is required to allow the development server to be accessed from the cloud environment.
-  allowedDevOrigins: ["https://*.cloudworkstations.dev"],
   images: {
     remotePatterns: [
       {
