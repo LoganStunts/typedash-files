@@ -449,10 +449,10 @@ export default function Home() {
             </AlertDialogHeader>
             <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => { setIsGuestFriendInfoDialogOpen(false); setIsLoginDialogOpen(true); }}>
+                <AlertDialogAction onClick={() => { setIsGuestFriendInfoDialogOpen(false); setIsLoginDialogOpen(true); }} className={buttonVariants({ size: 'sm' })}>
                 Log In
                 </AlertDialogAction>
-                <AlertDialogAction onClick={() => { setIsGuestFriendInfoDialogOpen(false); setIsSignupDialogOpen(true); }} className={buttonVariants({variant: 'default'})}>
+                <AlertDialogAction onClick={() => { setIsGuestFriendInfoDialogOpen(false); setIsSignupDialogOpen(true); }} className={buttonVariants({variant: 'default', size: 'sm'})}>
                 Sign Up
                 </AlertDialogAction>
             </AlertDialogFooter>
