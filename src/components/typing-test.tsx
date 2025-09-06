@@ -771,11 +771,11 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   <SelectItem value="pt">Português</SelectItem>
                 </SelectContent>
               </Select>
-              <div className="flex flex-wrap justify-center gap-2">
-                 <Button onClick={() => handleDifficultyChange('practice')} variant={selectedDifficulty === 'practice' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Practice</Button>
-                 <Button onClick={() => handleDifficultyChange('beginner')} variant={selectedDifficulty === 'beginner' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Beginner</Button>
-                 <Button onClick={() => handleDifficultyChange('intermediate')} variant={selectedDifficulty === 'intermediate' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Intermediate</Button>
-                 <Button onClick={() => handleDifficultyChange('expert')} variant={selectedDifficulty === 'expert' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Expert</Button>
+               <div className="flex flex-wrap justify-center gap-2">
+                 <Button onClick={() => handleDifficultyChange('practice')} variant={selectedDifficulty === 'practice' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice || testStarted}>Practice</Button>
+                 <Button onClick={() => handleDifficultyChange('beginner')} variant={selectedDifficulty === 'beginner' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice || testStarted}>Beginner</Button>
+                 <Button onClick={() => handleDifficultyChange('intermediate')} variant={selectedDifficulty === 'intermediate' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice || testStarted}>Intermediate</Button>
+                 <Button onClick={() => handleDifficultyChange('expert')} variant={selectedDifficulty === 'expert' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice || testStarted}>Expert</Button>
               </div>
             </div>
           </div>
@@ -800,7 +800,10 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
           </div>
 
           {!testFinished ? (
-             <div className="flex flex-col items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input min-h-[140px] sm:min-h-[180px] landscape:min-h-[120px]">
+             <div className={cn(
+                "flex flex-col items-center justify-center leading-relaxed p-2 sm:p-3 border rounded-md bg-input",
+                isPracticeMode ? 'h-[180px]' : 'min-h-[180px]'
+             )}>
                   {isLoadingText ? (
                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
                   ) : isPracticeMode && !isChallengePractice ? (
@@ -1009,3 +1012,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
+
+    
