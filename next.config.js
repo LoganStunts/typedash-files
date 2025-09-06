@@ -43,9 +43,10 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   experimental: {
-    // This is required to allow the development server to be accessed from the cloud environment.
-    allowedDevOrigins: ["https://*.cloudworkstations.dev"],
+    // This property is currently empty but kept for potential future use.
   },
+  // This is required to allow the development server to be accessed from the cloud environment.
+  allowedDevOrigins: ["https://*.cloudworkstations.dev"],
   images: {
     remotePatterns: [
       {
