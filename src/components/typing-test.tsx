@@ -747,8 +747,8 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     <>
       <Card className="w-full shadow-xl">
         <CardHeader>
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-            <div className="flex flex-col items-center sm:items-start">
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div className="flex flex-col items-center sm:items-start flex-grow">
               <CardTitle className="text-center text-2xl sm:text-3xl md:text-4xl font-headline text-primary">Typing Challenge</CardTitle>
               {!isLoadingText && !words[0]?.word.startsWith("Error:") && !testFinished && words.length > 0 && (
                 <p className="text-sm text-muted-foreground mt-1">
@@ -756,9 +756,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                 </p>
               )}
             </div>
-            <div className="flex gap-2 w-full sm:w-auto">
+            <div className="flex flex-col items-center gap-2 w-full sm:w-auto">
               <Select value={selectedLanguage} onValueChange={handleLanguageChange} disabled={isChallengePractice}>
-                <SelectTrigger className="w-full sm:w-[130px] text-xs sm:text-sm" aria-label="Select language">
+                <SelectTrigger className="w-full sm:w-auto text-xs sm:text-sm" aria-label="Select language">
                   <Languages className="h-4 w-4 mr-2 text-muted-foreground" />
                   <SelectValue placeholder="Language" />
                 </SelectTrigger>
@@ -771,6 +771,12 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                   <SelectItem value="pt">Português</SelectItem>
                 </SelectContent>
               </Select>
+              <div className="flex flex-wrap justify-center gap-2">
+                 <Button onClick={() => handleDifficultyChange('practice')} variant={selectedDifficulty === 'practice' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Practice</Button>
+                 <Button onClick={() => handleDifficultyChange('beginner')} variant={selectedDifficulty === 'beginner' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Beginner</Button>
+                 <Button onClick={() => handleDifficultyChange('intermediate')} variant={selectedDifficulty === 'intermediate' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Intermediate</Button>
+                 <Button onClick={() => handleDifficultyChange('expert')} variant={selectedDifficulty === 'expert' ? 'default' : 'outline'} size="sm" disabled={isChallengePractice}>Expert</Button>
+              </div>
             </div>
           </div>
         </CardHeader>
@@ -971,24 +977,9 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
                      <p className="text-xs text-muted-foreground pt-4">
                         Press <kbd>Spacebar</kbd> or <kbd>Enter</kbd> to start the next test.
                     </p>
-                    {!isCheating && typingTip && (
-                        <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground mt-4 pt-4 border-t border-border/50">
-                            <div className="flex items-center gap-2">
-                                <Lightbulb className="h-5 w-5 text-yellow-400" />
-                                <p className="font-semibold">Typing Tip:</p>
-                            </div>
-                            <p className="px-2">{typingTip}</p>
-                        </div>
-                    )}
                 </CardContent>
             </Card>
           )}
-           <div className="flex flex-wrap justify-center gap-2 pt-2">
-             <Button onClick={() => handleDifficultyChange('practice')} variant={selectedDifficulty === 'practice' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Practice</Button>
-             <Button onClick={() => handleDifficultyChange('beginner')} variant={selectedDifficulty === 'beginner' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Beginner</Button>
-             <Button onClick={() => handleDifficultyChange('intermediate')} variant={selectedDifficulty === 'intermediate' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Intermediate</Button>
-             <Button onClick={() => handleDifficultyChange('expert')} variant={selectedDifficulty === 'expert' ? 'default' : 'outline'} size="sm" disabled={testStarted && !testFinished && isChallengePractice}>Expert</Button>
-          </div>
         </CardContent>
       </Card>
       <ScoreboardDialog 
@@ -1021,3 +1012,5 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     </>
   );
 }
+
+    
