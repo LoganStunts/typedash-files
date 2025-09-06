@@ -565,6 +565,15 @@ export default function Home() {
           isOnline={isOnline}
         />
 
+        {dailyTip && (
+          <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <Lightbulb className="h-5 w-5 text-yellow-400 flex-shrink-0" />
+              <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
+            </div>
+          </div>
+        )}
+
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
             <p className="text-md font-semibold text-primary flex items-center justify-center"><Globe className="mr-2 h-5 w-5"/>Compete Online!</p>
@@ -611,14 +620,6 @@ export default function Home() {
           </div>
         )}
       </div>
-      {dailyTip && (
-        <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center mt-6">
-          <div className="flex items-center justify-center gap-2">
-            <Lightbulb className="h-5 w-5 text-yellow-400 flex-shrink-0" />
-            <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
-          </div>
-        </div>
-      )}
       <footer className="w-full text-center p-4 mt-auto text-sm text-muted-foreground">
         <Link href="/tos" className="hover:text-primary hover:underline mx-2">
           Terms of Service
@@ -644,3 +645,5 @@ export default function Home() {
     </>
   );
 }
+
+    
