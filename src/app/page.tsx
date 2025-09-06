@@ -565,14 +565,12 @@ export default function Home() {
           isOnline={isOnline}
         />
 
-        {dailyTip && (
-          <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
-            <div className="flex items-center justify-center gap-2">
-              <Lightbulb className="h-5 w-5 text-yellow-400 flex-shrink-0" />
-              <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
-            </div>
+        <div className="w-full max-w-2xl mx-auto p-3 rounded-md bg-accent/10 border border-accent/20 text-center">
+          <div className="flex items-center justify-center gap-2">
+            <Lightbulb className="h-5 w-5 text-yellow-400 flex-shrink-0" />
+            <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
           </div>
-        )}
+        </div>
 
         { !loading && !currentUser && !isGuest && isFirebaseConfigured && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">
