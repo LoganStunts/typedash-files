@@ -42,6 +42,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -74,6 +75,7 @@ export default function Home() {
   const [guestNameInput, setGuestNameInput] = useState("");
   const [guestNameError, setGuestNameError] = useState<string | null>(null);
   const [isGuestLoading, setIsGuestLoading] = useState(false);
+  const [isGuestFriendInfoDialogOpen, setIsGuestFriendInfoDialogOpen] = useState(false);
 
   const [isLoginDialogOpen, setIsLoginDialogOpen] = useState(false);
   const [isSignupDialogOpen, setIsSignupDialogOpen] = useState(false);
@@ -436,6 +438,27 @@ export default function Home() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    
+    <AlertDialog open={isGuestFriendInfoDialogOpen} onOpenChange={setIsGuestFriendInfoDialogOpen}>
+        <AlertDialogContent>
+            <AlertDialogHeader>
+                <AlertDialogTitle>Friends Feature</AlertDialogTitle>
+                <AlertDialogDescription>
+                To add friends, view their activity, and share your profile, you need a TypeDash account. Sign up to save your scores online and connect with the community!
+                </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => { setIsGuestFriendInfoDialogOpen(false); setIsLoginDialogOpen(true); }}>
+                Log In
+                </AlertDialogAction>
+                <AlertDialogAction onClick={() => { setIsGuestFriendInfoDialogOpen(false); setIsSignupDialogOpen(true); }} className={buttonVariants({variant: 'default'})}>
+                Sign Up
+                </AlertDialogAction>
+            </AlertDialogFooter>
+        </AlertDialogContent>
+    </AlertDialog>
+
 
     <main className="relative flex min-h-screen flex-col items-center p-4 sm:p-8 bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <div className="w-full flex justify-between items-center p-3 sm:p-4 absolute top-0 left-0 right-0 z-10">
@@ -497,7 +520,7 @@ export default function Home() {
               className="text-muted-foreground hover:text-primary px-2"
               onClick={() => {
                 if (isGuest) {
-                  setIsLoginDialogOpen(true);
+                  setIsGuestFriendInfoDialogOpen(true);
                 } else {
                   setIsFriendFeedOpen(true);
                 }
