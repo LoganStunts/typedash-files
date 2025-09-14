@@ -3,4 +3,5 @@
 import './flows/generate-typing-text-flow';
 import './flows/validate-user-name-flow';
 import './flows/validate-guest-name-flow';
+import './flows/analyze-typing-rhythm-flow';
 
