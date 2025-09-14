@@ -48,9 +48,10 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import FriendActivityDialog from "@/components/FriendActivityDialog";
-import type { Challenge } from "@/types";
+import type { Challenge, NewScoreData } from "@/types";
 import CompleteProfileDialog from "@/components/CompleteProfileDialog";
 import SubscriptionDialog from "@/components/SubscriptionDialog";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
@@ -94,6 +95,8 @@ export default function Home() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState(true);
+
+  const [latestTestResult, setLatestTestResult] = useState<any>(null);
 
   const vapidKeyExists = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.trim() !== "";
   const isSubscribed = currentUser?.subscription?.status === 'active';
@@ -590,6 +593,7 @@ export default function Home() {
           onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
           challenge={challenge}
           onChallengeCompleted={() => setChallenge(null)}
+          onTestComplete={(result) => setLatestTestResult(result)}
           triggerRefresh={typingTestRefreshTrigger}
           isOnline={isOnline}
         />
@@ -600,6 +604,19 @@ export default function Home() {
             <p className="text-sm text-foreground/90 text-left">{dailyTip}</p>
           </div>
         </div>
+
+        {latestTestResult && (
+            <Card className="w-full max-w-2xl mx-auto">
+                <CardHeader>
+                    <CardTitle className="text-lg font-semibold">Latest Test Result</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <pre className="text-sm bg-muted/50 p-4 rounded-md overflow-x-auto">
+                        {JSON.stringify(latestTestResult, null, 2)}
+                    </pre>
+                </CardContent>
+            </Card>
+        )}
 
         {isGuest && (
           <div className="mt-6 p-4 border rounded-md bg-card shadow-md text-center">

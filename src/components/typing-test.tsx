@@ -81,6 +81,7 @@ interface TypingTestProps {
   onOpenSignupDialog: () => void;
   challenge: Challenge | null;
   onChallengeCompleted: () => void;
+  onTestComplete: (result: any) => void;
   triggerRefresh?: number;
   isOnline: boolean;
 }
@@ -201,7 +202,7 @@ const calculateComplexity = (text: string) => {
     return Math.min(Math.max(multiplier, 1.0), 1.5); // Ensure it's between 1.0 and 1.5
 };
 
-export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, challenge, onChallengeCompleted, triggerRefresh, isOnline }: TypingTestProps) {
+export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, challenge, onChallengeCompleted, onTestComplete, triggerRefresh, isOnline }: TypingTestProps) {
   const [words, setWords] = useState<WordWithKey[]>([]);
   const originalChallengeText = useRef<string>("");
   
@@ -260,6 +261,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     setFullInput("");
     if (isNewTest) {
       originalChallengeText.current = "";
+      onTestComplete(null);
     }
     setWpm(0);
     setAccuracy(100);
@@ -282,7 +284,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     if (isNewTest && challenge) {
       onChallengeCompleted();
     }
-  }, [challenge, onChallengeCompleted]);
+  }, [challenge, onChallengeCompleted, onTestComplete]);
   
   const loadNewTest = useCallback(async (languageToLoad?: string, difficultyToLoad?: Difficulty) => {
     setIsLoadingText(true);
@@ -457,28 +459,30 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     setWpm(finalWpm);
     setAccuracy(finalAccuracy);
     setScore(finalScore);
-    setFinalStats({ correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0, complexity: complexityMultiplier });
+    const stats = { correct: correctWords, incorrect: incorrectWords, correctChars: correctCharsForWPM, incorrectChars: 0, complexity: complexityMultiplier };
+    setFinalStats(stats);
     
+    const scoreData: NewScoreData = {
+        wpm: finalWpm,
+        accuracy: finalAccuracy,
+        score: finalScore,
+        uncorrectedErrors: incorrectWords, 
+        correctedErrors: correctedErrors,
+        timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
+        challengeWordCount: originalWords.length,
+        challengeText: originalChallengeText.current,
+        difficulty: selectedDifficulty,
+        complexityMultiplier: complexityMultiplier,
+        userPhotoUrl: currentUser?.photoURL || guestAvatarUrl || null,
+    };
+
+    onTestComplete(scoreData);
+
     // Anti-cheat check
     if (finalWpm > MAX_WPM_LIMIT) {
         setIsCheating(true);
         // Don't save score if cheating is detected
     } else if (!isChallengePractice) {
-        const currentUserPhotoUrl = currentUser?.photoURL || guestAvatarUrl || null;
-        const scoreData: NewScoreData = {
-          wpm: finalWpm,
-          accuracy: finalAccuracy,
-          score: finalScore,
-          uncorrectedErrors: incorrectWords, 
-          correctedErrors: correctedErrors,
-          timeTaken: `${Math.round(elapsedTimeSeconds)}s`,
-          challengeWordCount: originalWords.length,
-          challengeText: originalChallengeText.current,
-          difficulty: selectedDifficulty,
-          complexityMultiplier: complexityMultiplier,
-          userPhotoUrl: currentUserPhotoUrl,
-        };
-        
         if (currentUser) {
             addOnlineScore(scoreData, currentUser);
         } else {
@@ -500,7 +504,7 @@ export default function TypingTest({ onOpenLoginDialog, onOpenSignupDialog, chal
     if (challenge) {
       onChallengeCompleted();
     }
-  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, isChallengePractice, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onChallengeCompleted, challenge, correctedErrors]);
+  }, [testFinished, testStartTime, elapsedTime, currentWordIndex, words, fullInput, isPracticeMode, isChallengePractice, selectedDifficulty, currentUser, guestName, guestAvatarUrl, isFirebaseConfigured, onChallengeCompleted, challenge, correctedErrors, onTestComplete]);
 
   const handlePostScore = async () => {
     if (!latestScoreData.current || !currentUser) return;
