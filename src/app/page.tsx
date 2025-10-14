@@ -51,7 +51,7 @@ import FriendActivityDialog from "@/components/FriendActivityDialog";
 import type { Challenge, NewScoreData } from "@/types";
 import CompleteProfileDialog from "@/components/CompleteProfileDialog";
 import SubscriptionDialog from "@/components/SubscriptionDialog";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const TYPING_TIPS = [
   "Focus on accuracy, not speed. Speed will naturally increase as your accuracy improves.",
