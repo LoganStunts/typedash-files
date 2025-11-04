@@ -7,6 +7,45 @@ To get started, take a look at `src/app/page.tsx`.
 
 ---
 
+## Local AI Development with Genkit
+
+This project uses **Genkit** to power its AI features. You can run Genkit locally to test and debug your AI flows without needing to deploy to Firebase. This provides a much faster development cycle.
+
+### Step 1: Set Your Gemini API Key
+
+1.  Obtain a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
+2.  Create a file named `.env.local` in the root of the project if it doesn't already exist.
+3.  Add your API key to the `.env.local` file:
+
+    ```env
+    # .env.local
+    GEMINI_API_KEY=PASTE_YOUR_API_KEY_HERE
+    ```
+
+    Genkit will automatically use this environment variable to authenticate with the Gemini API.
+
+### Step 2: Run the Genkit Developer UI
+
+In a new terminal window, start the Genkit development server. This will also launch the Developer UI, which is a web-based tool for inspecting and debugging your AI flows.
+
+```bash
+npm run genkit:watch
+```
+
+This command will start a server, typically on `http://localhost:4000`, where you can view your registered flows, see trace data for each execution, and manually run your flows for testing.
+
+### Step 3: Run the Next.js Application
+
+In a separate terminal window, start the Next.js development server as you normally would:
+
+```bash
+npm run dev
+```
+
+Your Next.js app (running on `http://localhost:3000` by default) will now communicate with your local Genkit server. When you use features in the app that trigger AI flows (like generating a new typing test), you will see the traces appear in the Genkit Developer UI in real-time.
+
+---
+
 ## Enabling Push Notifications (Required for Full Functionality)
 
 This project is set up to support web push notifications for reminders. **This feature will not work, and the "Enable Notifications" button will be disabled, until you generate and add VAPID keys to your project.**
