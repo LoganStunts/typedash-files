@@ -20,6 +20,7 @@ import {
   fetchSignInMethodsForEmail,
   linkWithCredential,
   OAuthProvider,
+  signInWithCredential,
 } from "firebase/auth";
 import { doc, setDoc, getDoc, updateDoc, serverTimestamp, onSnapshot, Unsubscribe, DocumentData, Timestamp } from "firebase/firestore";
 import LoadingScreen from "@/components/LoadingScreen";
@@ -322,7 +323,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const handleSocialSignIn = async (provider: GoogleAuthProvider | FacebookAuthProvider): Promise<UserCredential | null> => {
     if (!firebaseAuthInstance) {
-      throw new Error("Firebase not configured.");
+        throw new Error("Firebase not configured.");
     }
     clearGuestState();
     try {
@@ -330,27 +331,42 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await updateUserDocument(result.user);
         return result;
     } catch (error: any) {
-        if (error.code === 'auth/account-exists-with-different-credential' && error.customData?.email && error.customData.credential) {
+        if (error.code === 'auth/account-exists-with-different-credential') {
             const email = error.customData.email;
-            const credential = error.customData.credential;
+            if (!email) throw new Error("Email not available from provider.");
+
             const methods = await fetchSignInMethodsForEmail(firebaseAuthInstance, email);
 
-            if (methods.includes('password') && firebaseAuthInstance.currentUser) {
-                 try {
-                    await linkWithCredential(firebaseAuthInstance.currentUser, credential);
-                    return null;
-                } catch (linkError) {
-                    console.error("Error linking credential:", linkError);
-                    throw linkError;
+            // For simplicity, we'll prompt for password if 'password' is a method.
+            // A more complex solution could show all available methods.
+            if (methods.includes('password')) {
+                const password = prompt(`An account already exists for ${email}. Please enter your password to link your accounts.`);
+                if (password) {
+                    try {
+                        const userCredential = await signInWithEmailAndPassword(firebaseAuthInstance, email, password);
+                        // Link the new credential
+                        const newCredential = error.customData.credential;
+                        if(newCredential) {
+                            await linkWithCredential(userCredential.user, newCredential);
+                        }
+                        return userCredential;
+                    } catch (signInError) {
+                        console.error("Sign-in for linking failed:", signInError);
+                        throw new Error("Incorrect password. Could not link accounts.");
+                    }
+                } else {
+                    throw new Error("Password not provided. Accounts not linked.");
                 }
             } else {
-                 throw error;
+                // If the existing method is another social provider, link directly if possible
+                // This requires the user to already be logged in, which they aren't.
+                // A more robust solution might redirect them to sign in with the other provider first.
+                throw new Error(`An account already exists with this email. Please sign in using ${methods.join(", ")} to link your accounts.`);
             }
-        } else {
-            throw error;
         }
+        // Re-throw other errors
+        throw error;
     }
-    return null;
 };
 
   const signInWithGoogle = () => handleSocialSignIn(new GoogleAuthProvider());
