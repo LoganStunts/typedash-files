@@ -1,4 +1,3 @@
-
 # Firebase Studio
 
 This is a Next.js starter project for Firebase Studio.
@@ -14,25 +13,25 @@ This project uses **Genkit** to power its AI features. You can run Genkit locall
 ### Step 1: Set Your Gemini API Key
 
 1.  Obtain a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
-2.  Create a file named `.env.local` in the root of the project if it doesn't already exist.
-3.  Add your API key to the `.env.local` file:
-
-    ```env
-    # .env.local
-    GEMINI_API_KEY=PASTE_YOUR_API_KEY_HERE
+2.  Create a file named `.env.local` in the root of the project if it doesn't already exist. You can do this from your terminal:
+    ```bash
+    touch .env.local
     ```
-
+3.  Add your API key to the `.env.local` file. You can use the following command, making sure to replace `PASTE_YOUR_API_KEY_HERE` with your actual key:
+    ```bash
+    echo "GEMINI_API_KEY=PASTE_YOUR_API_KEY_HERE" > .env.local
+    ```
     Genkit will automatically use this environment variable to authenticate with the Gemini API.
 
 ### Step 2: Run the Genkit Developer UI
 
-In a new terminal window, start the Genkit development server. This will also launch the Developer UI, which is a web-based tool for inspecting and debugging your AI flows.
+In a new terminal window, start the Genkit development server. This will also launch the Developer UI, a web-based tool for inspecting and debugging your AI flows.
 
 ```bash
 npm run genkit:watch
 ```
 
-This command will start a server, typically on `http://localhost:4000`, where you can view your registered flows, see trace data for each execution, and manually run your flows for testing.
+This command starts a server, typically on `http://localhost:4000`, where you can view your registered flows, see trace data for each execution, and manually run your flows for testing.
 
 ### Step 3: Run the Next.js Application
 
@@ -75,5 +74,3 @@ VAPID_PRIVATE_KEY=PASTE_YOUR_PRIVATE_KEY_HERE
 ```
 
 After adding the keys and restarting your development server, the "Enable Notifications" button in the app's settings menu will become active and allow users to subscribe.
-
-    
