@@ -36,7 +36,9 @@ const withPWA = require("@ducanh2912/next-pwa").default({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  images: {
+    unoptimized: true,
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -46,18 +48,9 @@ const nextConfig = {
   experimental: {
     // This property is currently empty but kept for potential future use.
   },
+  outputFileTracingRoot: require('path').join(__dirname, './'),
   // This is required to allow the development server to be accessed from the cloud environment.
   allowedDevOrigins: ["https://*.cloudworkstations.dev"],
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'placehold.co',
-        port: '',
-        pathname: '/**',
-      },
-    ],
-  },
 };
 
 module.exports = withPWA(nextConfig);

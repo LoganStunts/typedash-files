@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { getOnlineHighscoreForUser } from "@/services/scoreService";
 import { getFriends, getFriendRequests, acceptFriendRequest, declineOrCancelFriendRequest, blockUser, removeFriend } from "@/services/friendService";
+import { getChallenges, updateChallengeStatus } from "@/services/challengeService";
 import type { ScoreEntry, Challenge, Friend, FriendRequest } from "@/types";
 import {
   Dialog,
@@ -14,7 +15,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Loader2, RefreshCcw, UserCircle, Users, Share2, WifiOff, UserMinus, UserCheck, X, Trash2, Send, Inbox, Ban, ArrowUpRight, ArrowDownLeft, Check } from "lucide-react";
+import { Loader2, RefreshCcw, UserCircle, Users, Share2, WifiOff, UserMinus, UserCheck, X, Trash2, Send, Inbox, Ban, ArrowUpRight, ArrowDownLeft, Check, Swords } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { formatDistanceToNow } from "date-fns";
 import WaveIcon from "./icons/WaveIcon";
@@ -157,11 +158,50 @@ const RequestItem = ({ request, onAccept, onDecline, type }: { request: FriendRe
     );
 }
 
+const ChallengeItem = ({ challenge, onAccept, onDecline }: { challenge: any, onAccept: (challenge: any) => void, onDecline: (challengeId: string) => void }) => {
+    const isUrl = challenge.challengerPhotoUrl && challenge.challengerPhotoUrl.startsWith('http');
+    const displayName = challenge.challengerName || 'Anonymous';
+    const fallback = displayName ? displayName.substring(0, 2).toUpperCase() : <UserCircle className="h-6 w-6" />;
+    
+    return (
+        <div className="flex items-center gap-3 p-3 hover:bg-muted/50 rounded-lg transition-colors">
+             <Avatar className="h-12 w-12">
+                {isUrl ? (
+                <>
+                    <AvatarImage src={challenge.challengerPhotoUrl || undefined} alt={displayName} />
+                    <AvatarFallback>{fallback}</AvatarFallback>
+                </>
+                ) : (
+                <AvatarFallback className="bg-transparent text-3xl">
+                    {challenge.challengerPhotoUrl || fallback}
+                </AvatarFallback>
+                )}
+            </Avatar>
+            <div className="flex-grow text-sm">
+                <p className="font-semibold text-primary">{displayName} challenged you!</p>
+                 <p className="text-xs text-muted-foreground flex items-center">
+                    <Swords className="h-3 w-3 mr-1 text-yellow-500"/>
+                    {challenge.difficulty} &bull; {formatDistanceToNow(new Date(challenge.timestamp.toDate()), { addSuffix: true })}
+                </p>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button size="sm" onClick={() => onAccept(challenge)}>
+                    <UserCheck className="mr-2 h-4 w-4"/> Accept
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => onDecline(challenge.id)}>
+                   <X className="mr-2 h-4 w-4"/> Decline
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPractice, isOnline }: FriendActivityDialogProps) {
     const { currentUser } = useAuth();
     const [friendsWithActivity, setFriendsWithActivity] = useState<FriendWithActivity[]>([]);
     const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([]);
     const [outgoingRequests, setOutgoingRequests] = useState<FriendRequest[]>([]);
+    const [challenges, setChallenges] = useState<any[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("friends");
@@ -225,9 +265,10 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         setError(null);
         try {
             // Fetch all data in parallel
-            const [friends, requests] = await Promise.all([
+            const [friends, requests, challengesResult] = await Promise.all([
                 getFriends(currentUser.uid),
-                getFriendRequests(currentUser.uid)
+                getFriendRequests(currentUser.uid),
+                getChallenges(currentUser.uid)
             ]);
 
             const friendsWithScores = await Promise.all(
@@ -246,6 +287,9 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
             setFriendsWithActivity(friendsWithScores);
             setIncomingRequests(requests.incoming);
             setOutgoingRequests(requests.outgoing);
+            if (challengesResult.success) {
+                setChallenges(challengesResult.challenges);
+            }
         } catch (err) {
             console.error(err);
             setError("Could not load friend activity.");
@@ -271,6 +315,17 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         await declineOrCancelFriendRequest(currentUser.uid, friendId);
         fetchData(); // Refresh data
     };
+
+    const handleAcceptChallenge = async (challenge: any) => {
+        onStartPractice(challenge.challengeText, challenge.difficulty);
+        await updateChallengeStatus(challenge.id, 'accepted');
+        onOpenChange(false);
+    };
+
+    const handleDeclineChallenge = async (challengeId: string) => {
+        await updateChallengeStatus(challengeId, 'declined');
+        fetchData();
+    };
     
     const handleRemove = async () => {
         if (!currentUser || !actionTarget) return;
@@ -292,7 +347,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
         return null;
     }
     
-    const totalPending = incomingRequests.length + outgoingRequests.length;
+    const totalPending = incomingRequests.length + outgoingRequests.length + challenges.length;
     
     return (
         <>
@@ -313,7 +368,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                             <TabsTrigger value="friends">Friends ({friendsWithActivity.length})</TabsTrigger>
                             <TabsTrigger value="pending">
                                 Pending ({totalPending})
-                                {incomingRequests.length > 0 && <span className="ml-2 h-2 w-2 rounded-full bg-primary animate-pulse" />}
+                                {(incomingRequests.length > 0 || challenges.length > 0) && <span className="ml-2 h-2 w-2 rounded-full bg-primary animate-pulse" />}
                             </TabsTrigger>
                         </TabsList>
                         
@@ -366,14 +421,22 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                                         ) : totalPending === 0 ? (
                                             <div className="text-center text-muted-foreground py-8 px-4 space-y-4">
                                                 <Inbox className="h-16 w-16 mx-auto text-primary/30" />
-                                                <p className="font-semibold text-lg text-foreground">No Pending Requests</p>
-                                                <p className="text-sm">You have no new friend requests right now.</p>
+                                                <p className="font-semibold text-lg text-foreground">No Pending Items</p>
+                                                <p className="text-sm">You have no new friend requests or challenges right now.</p>
                                             </div>
                                         ) : (
                                             <div className="space-y-4">
+                                                {challenges.length > 0 && (
+                                                    <div>
+                                                        <h3 className="text-sm font-semibold text-muted-foreground px-3 py-2">Challenges ({challenges.length})</h3>
+                                                        <div className="space-y-2">
+                                                            {challenges.map(challenge => <ChallengeItem key={challenge.id} challenge={challenge} onAccept={handleAcceptChallenge} onDecline={handleDeclineChallenge} />)}
+                                                        </div>
+                                                    </div>
+                                                )}
                                                 {incomingRequests.length > 0 && (
                                                     <div>
-                                                        <h3 className="text-sm font-semibold text-muted-foreground px-3 py-2">Incoming ({incomingRequests.length})</h3>
+                                                        <h3 className="text-sm font-semibold text-muted-foreground px-3 py-2">Incoming Requests ({incomingRequests.length})</h3>
                                                         <div className="space-y-2">
                                                             {incomingRequests.map(req => <RequestItem key={req.friendId} request={req} onAccept={handleAccept} onDecline={handleDecline} type="incoming" />)}
                                                         </div>
@@ -382,7 +445,7 @@ export default function FriendActivityDialog({ isOpen, onOpenChange, onStartPrac
                                                 {outgoingRequests.length > 0 && (
                                                     <div>
                                                         {incomingRequests.length > 0 && <Separator className="my-2" />}
-                                                        <h3 className="text-sm font-semibold text-muted-foreground px-3 py-2">Sent ({outgoingRequests.length})</h3>
+                                                        <h3 className="text-sm font-semibold text-muted-foreground px-3 py-2">Sent Requests ({outgoingRequests.length})</h3>
                                                         <div className="space-y-2">
                                                             {outgoingRequests.map(req => <RequestItem key={req.friendId} request={req} onDecline={handleDecline} type="outgoing" />)}
                                                         </div>

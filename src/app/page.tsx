@@ -97,6 +97,7 @@ export default function Home() {
   const [isOnline, setIsOnline] = useState(true);
 
   const [latestTestResult, setLatestTestResult] = useState<any>(null);
+  const [isScoreDetailsOpen, setIsScoreDetailsOpen] = useState(false);
 
   const vapidKeyExists = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY.trim() !== "";
   const isSubscribed = currentUser?.subscription?.status === 'active';
@@ -109,6 +110,11 @@ export default function Home() {
     setChallenge({ text, difficulty });
     setIsScoreboardOpen(false); 
     setIsFriendFeedOpen(false);
+  };
+
+  const handleTestComplete = (result: NewScoreData) => {
+    setLatestTestResult(result);
+    setIsScoreDetailsOpen(true);
   };
 
   useEffect(() => {
@@ -180,37 +186,33 @@ export default function Home() {
 
   const handleWelcomeDialogSubmit = async (e?: React.FormEvent<HTMLFormElement>) => {
     e?.preventDefault();
-    await handleWelcomeDialogAction("guest");
-  };
+    setIsGuestLoading(true);
+    setGuestNameError(null);
+    try {
+      const nameToCheck = guestNameInput.trim() || "Guest";
+      // Use the new, guest-specific validation flow
+      const validationResult = await validateGuestName({ name: nameToCheck });
 
-  const handleWelcomeDialogAction = async (action: "guest" | "login") => {
-    if (action === "guest") {
-      setIsGuestLoading(true);
-      setGuestNameError(null);
-      try {
-        const nameToCheck = guestNameInput.trim() || "Guest";
-        // Use the new, guest-specific validation flow
-        const validationResult = await validateGuestName({ name: nameToCheck });
-
-        if (!validationResult.isValid) {
-          setGuestNameError(validationResult.reason || "This name is not appropriate. Please choose another.");
-          setIsGuestLoading(false);
-          return;
-        }
-
-        signInAsGuest(nameToCheck); 
-        setShowWelcomeDialog(false);
-      } catch (error) {
-        console.error("Error validating guest name:", error);
-        setGuestNameError("Could not verify name. Please try again.");
-      } finally {
+      if (!validationResult.isValid) {
+        setGuestNameError(validationResult.reason || "This name is not appropriate. Please choose another.");
         setIsGuestLoading(false);
+        return;
       }
-    } else if (action === "login") {
+
+      signInAsGuest(nameToCheck); 
       setShowWelcomeDialog(false);
-      setIsLoginDialogOpen(true);
+    } catch (error) {
+      console.error("Error validating guest name:", error);
+      setGuestNameError("Could not verify name. Please try again.");
+    } finally {
+      setIsGuestLoading(false);
     }
   };
+
+  const handleLoginRedirect = () => {
+    setShowWelcomeDialog(false);
+    setIsLoginDialogOpen(true);
+  }
   
   const urlBase64ToUint8Array = (base64String: string) => {
     const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -325,7 +327,7 @@ export default function Home() {
 
   return (
     <>
-    <Dialog open={showWelcomeDialog} onOpenChange={(open) => { if (!open) { handleWelcomeDialogAction("guest") } }}>
+    <Dialog open={showWelcomeDialog} onOpenChange={setShowWelcomeDialog}>
       <DialogContent 
         showCloseButton={false} 
         onEscapeKeyDown={(e) => e.preventDefault()} 
@@ -383,7 +385,7 @@ export default function Home() {
                     <span className="bg-background px-2 text-muted-foreground">OR</span>
                 </div>
             </div>
-            <Button onClick={() => handleWelcomeDialogAction("login")} variant="outline" className="w-full" disabled={isGuestLoading || !isOnline}>
+            <Button onClick={handleLoginRedirect} variant="outline" className="w-full" disabled={isGuestLoading || !isOnline}>
                 Sign In / Sign Up
             </Button>
             {!isOnline && (
@@ -593,7 +595,7 @@ export default function Home() {
           onOpenSignupDialog={() => setIsSignupDialogOpen(true)}
           challenge={challenge}
           onChallengeCompleted={() => setChallenge(null)}
-          onTestComplete={(result) => setLatestTestResult(result)}
+          onTestComplete={handleTestComplete}
           triggerRefresh={typingTestRefreshTrigger}
           isOnline={isOnline}
         />
@@ -606,16 +608,12 @@ export default function Home() {
         </div>
 
         {latestTestResult && (
-            <Card className="w-full max-w-2xl mx-auto">
-                <CardHeader>
-                    <CardTitle className="text-lg font-semibold">Latest Test Result</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <pre className="text-sm bg-muted/50 p-4 rounded-md overflow-x-auto">
-                        {JSON.stringify(latestTestResult, null, 2)}
-                    </pre>
-                </CardContent>
-            </Card>
+            <ScoreDetailsDialog
+                isOpen={isScoreDetailsOpen}
+                onOpenChange={setIsScoreDetailsOpen}
+                score={latestTestResult}
+                onStartPractice={handleStartPractice}
+            />
         )}
 
         {isGuest && (

@@ -31,12 +31,23 @@ if (apiKey && apiKey.trim() !== "") {
   auth = getAuth(app);
   db = getFirestore(app); // Initialize Firestore
 
-  // Initialize App Check only on the client side and if the key exists
-  if (typeof window !== 'undefined' && appCheckKey && appCheckKey.trim() !== "") {
-    appCheck = initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(appCheckKey),
-      isTokenAutoRefreshEnabled: true,
-    });
+  // Initialize App Check only on the client side
+  if (typeof window !== 'undefined') {
+    // Use debug provider if in development
+    if (process.env.NODE_ENV === 'development') {
+      console.log("Enabling App Check debug mode.");
+      (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    }
+
+    if (appCheckKey && appCheckKey.trim() !== "") {
+      console.log("Initializing App Check with reCAPTCHA v3 provider.");
+      appCheck = initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider(appCheckKey),
+        isTokenAutoRefreshEnabled: true,
+      });
+    } else {
+      console.warn("App Check not initialized. No appCheckKey provided.");
+    }
   }
 
 } else {

@@ -358,7 +358,7 @@ export default function ProfilePage() {
     <>
     <main 
       className="flex min-h-screen flex-col items-center justify-center p-4 bg-background"
-      onClick={isGuest ? handleBackgroundClick : undefined}
+      onClick={handleBackgroundClick}
     >
       <div className="w-full max-w-lg space-y-4">
       <Card className="shadow-xl">

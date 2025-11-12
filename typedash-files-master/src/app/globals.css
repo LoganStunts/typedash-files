@@ -1,0 +1,138 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 
+  The font-family rule for body was removed from here because 
+  it's already handled by the `font-body` Tailwind class 
+  applied in src/app/layout.tsx, which uses the 'Inter' font 
+  defined in tailwind.config.ts. This avoids redundancy.
+*/
+
+@layer base {
+  :root {
+    --background: 220 40% 92%; /* Dimmer Soft Blue */
+    --foreground: 210 10% 23%; /* Dark Gray for text */
+    --card: 220 30% 98%; /* Very Light Off-White to make card pop */
+    --card-foreground: 210 10% 23%; /* Dark Gray */
+    --popover: 220 30% 98%; /* Match card color */
+    --popover-foreground: 210 10% 23%; /* Dark Gray */
+    --primary: 207 88% 68%; /* #64B5F6 Calm Blue */
+    --primary-foreground: 210 20% 98%; /* Almost White */
+    --secondary: 220 20% 90%; /* Darker off-white */
+    --secondary-foreground: 210 10% 23%; /* Dark Gray */
+    --muted: 220 20% 86%; /* Darker Muted gray */
+    --muted-foreground: 220 10% 45%; /* Darker Muted Gray */
+    --accent: 34 100% 65%; /* #FFB74D Orange */
+    --accent-foreground: 24 95% 15%; /* Dark Brown/Black */
+    --destructive: 0 72% 51%; /* Red */
+    --destructive-foreground: 0 0% 98%; /* Almost White */
+    --border: 220 25% 88%; /* Darker border */
+    --input: 220 40% 94%; /* A color between the background and card to create depth */
+    --ring: 207 88% 68%; /* #64B5F6 Calm Blue for focus rings */
+    
+    --chart-1: 12 76% 61%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 37% 24%;
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+
+    --sidebar-background: 220 30% 95%;
+    --sidebar-foreground: 210 10% 23%;
+    --sidebar-primary: 207 88% 68%;
+    --sidebar-primary-foreground: 210 20% 98%;
+    --sidebar-accent: 220 20% 90%;
+    --sidebar-accent-foreground: 210 10% 23%;
+    --sidebar-border: 220 25% 88%;
+    --sidebar-ring: 207 88% 68%;
+  }
+
+  .dark {
+    --background: 210 10% 15%; /* Dark Gray for dark mode background */
+    --foreground: 210 20% 96.1%; /* Light Gray for dark mode text */
+    --card: 210 10% 20%; /* Slightly lighter dark gray for cards */
+    --card-foreground: 210 20% 96.1%;
+    --popover: 210 10% 20%;
+    --popover-foreground: 210 20% 96.1%;
+    --primary: 207 88% 68%; /* Calm Blue */
+    --primary-foreground: 210 20% 5%; /* Very Dark for text on primary in dark */
+    --secondary: 210 10% 25%; /* Darker secondary */
+    --secondary-foreground: 210 20% 96.1%;
+    --muted: 210 10% 30%; /* Darker muted */
+    --muted-foreground: 210 20% 75%;
+    --accent: 34 100% 65%; /* Orange */
+    --accent-foreground: 24 95% 15%; /* Dark Brown/Black */
+    --destructive: 0 62.8% 50.6%; /* Red */
+    --destructive-foreground: 0 0% 98%;
+    --border: 210 10% 30%;
+    --input: 210 10% 25%;
+    --ring: 207 88% 68%; /* Calm Blue for focus rings */
+
+    --sidebar-background: 210 10% 20%;
+    --sidebar-foreground: 210 20% 96.1%;
+    --sidebar-primary: 207 88% 68%;
+    --sidebar-primary-foreground: 210 20% 5%;
+    --sidebar-accent: 210 10% 25%;
+    --sidebar-accent-foreground: 210 20% 96.1%;
+    --sidebar-border: 210 10% 30%;
+    --sidebar-ring: 207 88% 68%;
+  }
+
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  kbd {
+    @apply rounded-md border bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground shadow-sm border-b-2;
+  }
+}
+
+/* Custom styles for word states in the new TypingTest */
+.word-current {
+  @apply text-primary underline underline-offset-4 decoration-2 rounded;
+}
+
+.word-correct {
+  @apply text-green-600;
+}
+.dark .word-correct {
+  @apply text-green-400;
+}
+
+.word-incorrect {
+  @apply text-destructive underline decoration-destructive/70 decoration-2 underline-offset-2;
+}
+
+.word-upcoming {
+  @apply text-muted-foreground;
+}
+
+/* Custom styles for character states */
+.char-correct {
+  @apply text-green-600 dark:text-green-400;
+}
+
+.char-incorrect {
+  @apply text-destructive bg-destructive/10 rounded-sm;
+}
+
+.cursor {
+  @apply relative;
+}
+
+.cursor::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 10%;
+  bottom: 10%;
+  width: 2px;
+  background-color: hsl(var(--primary));
+  animation: blink-caret 1s step-end infinite;
+}
+    
